@@ -4,6 +4,7 @@ import importlib.util
 import io
 import ipaddress
 import json
+import plistlib
 from pathlib import Path
 import subprocess
 import tempfile
@@ -16,6 +17,21 @@ spec.loader.exec_module(carter)
 
 
 class CarterTests(unittest.TestCase):
+    def test_standard_screen_sharing_repeat_never_requests_sudo(self):
+        data = plistlib.dumps({'hostSettings': {'preventHighPerformanceConnections': True}})
+        with patch.object(carter.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, data)) as run:
+            carter.configure_standard_screen_sharing()
+            self.assertEqual(run.call_count, 1)
+            self.assertNotIn('sudo', run.call_args.args[0])
+
+    def test_standard_screen_sharing_merges_one_key_and_verifies_persistence(self):
+        with patch.object(carter, 'standard_screen_sharing_enabled', side_effect=[False, True]), \
+             patch.object(carter.subprocess, 'run') as run:
+            carter.configure_standard_screen_sharing()
+            self.assertEqual(run.call_args.args[0], ['sudo', '/usr/bin/defaults', 'write',
+                carter.SCREEN_SHARING_DOMAIN, 'hostSettings', '-dict-add',
+                'preventHighPerformanceConnections', '-bool', 'true'])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
@@ -120,6 +136,7 @@ class CarterTests(unittest.TestCase):
              patch.object(carter.os, 'geteuid', return_value=501), \
              patch.object(carter, 'local_addresses', return_value={ipaddress.ip_address('192.168.1.185')}), \
              patch.object(carter, 'capture', return_value='evan'), \
+             patch.object(carter, 'configure_standard_screen_sharing'), \
              contextlib.redirect_stdout(io.StringIO()):
             carter.server_setup(False)
             carter.server_setup(False)

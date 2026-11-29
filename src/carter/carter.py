@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import shlex
 import socket
@@ -20,10 +21,31 @@ from urllib.parse import quote
 ROOT = Path(__file__).resolve().parent
 CONFIG = Path.home() / '.config/carter/config.json'
 KEY = Path.home() / '.ssh/carter'
+SCREEN_SHARING_DOMAIN = '/Library/Preferences/com.apple.ScreenSharingServer'
 
 
 class Refused(Exception):
     pass
+
+
+def standard_screen_sharing_enabled():
+    result = subprocess.run(['/usr/bin/defaults', 'export', SCREEN_SHARING_DOMAIN, '-'],
+                            capture_output=True)
+    if result.returncode:
+        return False
+    settings = plistlib.loads(result.stdout).get('hostSettings', {})
+    return settings.get('preventHighPerformanceConnections') is True
+
+
+def configure_standard_screen_sharing():
+    """Run only in Carter's local setup; preserve other server host settings."""
+    if standard_screen_sharing_enabled():
+        return
+    subprocess.run(['sudo', '/usr/bin/defaults', 'write', SCREEN_SHARING_DOMAIN,
+                    'hostSettings', '-dict-add', 'preventHighPerformanceConnections',
+                    '-bool', 'true'], check=True)
+    if not standard_screen_sharing_enabled():
+        raise Refused('Standard-only Screen Sharing setting did not persist.')
 
 
 def capture(argv):
@@ -206,6 +228,7 @@ def server_setup(rename):
     if rename:
         for field in ('ComputerName', 'LocalHostName', 'HostName'):
             subprocess.run(['sudo', '/usr/sbin/scutil', '--set', field, 'carter'], check=True)
+    configure_standard_screen_sharing()
     print(json.dumps({'ssh_user': capture(['id', '-un']), 'hostname': socket.gethostname(),
                       'added_public_keys': len(missing), 'host': canonical['host']}, indent=2))
     print('In System Settings > General > Sharing, enable Remote Login and Screen Sharing for this account.')

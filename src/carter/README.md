@@ -59,6 +59,18 @@ authorization and sets ComputerName, LocalHostName, and HostName to `carter`.
 Omit that flag to leave naming for a separate step. No general dotfiles installer
 automatically executes this bootstrap or grants remote access.
 
+Both the local server bootstrap and Carter's always-on profile also configure
+Standard-only Screen Sharing, matching Theo. They merge the single boolean
+`hostSettings.preventHighPerformanceConnections=true` into
+`/Library/Preferences/com.apple.ScreenSharingServer` and verify it persisted,
+leaving other host settings intact. A first change requests administrator
+authorization; subsequent runs do nothing when it is already set. This removes
+the Standard/High Performance selection at the host, including connections from
+other clients. It does not save passwords or change allowed users. A new
+connection must be tested after applying the setting; an already-open chooser
+reflects the previous negotiation. See [Apple's host restriction](https://developer.apple.com/documentation/devicemanagement/screensharinghostsettings)
+and [connection types](https://support.apple.com/en-ie/guide/mac-help/mchl1883115d/27/mac/27).
+
 In **System Settings > General > Sharing**, enable **Remote Login** and
 **Screen Sharing**, allowing the intended account. Keep normal macOS account
 authentication. Authentication, macOS permission approvals, and the first Screen

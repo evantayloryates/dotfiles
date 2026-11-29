@@ -16,6 +16,7 @@ import socket
 import subprocess
 import sys
 import time
+from carter import configure_standard_screen_sharing, standard_screen_sharing_enabled
 
 ROOT = Path(__file__).resolve().parent
 POWER = {'sleep': 0, 'displaysleep': 0, 'disksleep': 0, 'powernap': 0,
@@ -96,6 +97,7 @@ def power_setup():
     if delay not in ('', '0'):
         subprocess.run(['sudo', '/usr/bin/defaults', 'write', '/Library/Preferences/.GlobalPreferences',
                         'com.apple.autologout.AutoLogOutDelay', '-int', '0'], check=True)
+    configure_standard_screen_sharing()
     # Do not overwrite wake schedules, disable security updates, or use the
     # newer autorestartatconnect feature unsupported by the M1 Mac mini.
 
@@ -120,6 +122,7 @@ def report():
     result = {'power': power, 'power_ready': all(power.get(k) == v for k, v in POWER.items()),
               'caffeinate_running': running, 'filevault': fv,
               'automatic_login_user': auto.stdout.strip() or None,
+              'standard_screen_sharing': standard_screen_sharing_enabled(),
               'lock_on_next_login_installed': (agents / f'{LOCK}.plist').is_file()}
     result['unattended_login_configured'] = (fv == 'FileVault is Off.' and
         result['automatic_login_user'] == 'taylor' and result['lock_on_next_login_installed'])
@@ -140,7 +143,7 @@ def main():
             power_setup()
     state = report()
     if args.check and not (state['power_ready'] and state['caffeinate_running'] and
-                           state['unattended_login_configured']):
+                           state['unattended_login_configured'] and state['standard_screen_sharing']):
         return 1
     return 0
 

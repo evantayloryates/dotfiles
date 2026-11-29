@@ -53,6 +53,7 @@ class AlwaysOnTests(unittest.TestCase):
     def test_power_already_configured_never_requests_sudo_or_changes_schedules(self):
         with patch.object(profile, 'power_settings', return_value=profile.POWER.copy()), \
              patch.object(profile, 'run', return_value=subprocess.CompletedProcess([], 1, '')), \
+             patch.object(profile, 'configure_standard_screen_sharing'), \
              patch.object(profile.subprocess, 'run') as run:
             profile.power_setup()
             run.assert_not_called()
