@@ -217,17 +217,24 @@ displaysleep=0, disksleep=0, powernap=0, womp=1, tcpkeepalive=1, autorestart=1;
 caffeinate remained running. Taylor subsequently confirmed FileVault off and
 authorized automatic login plus a controlled reboot test. Independent SSH
 readback now reports **FileVault is Off**, with automatic login still unset.
-Taylor approved the Lock Screen dialog; independent `sysadminctl -screenLock
-status` now verifies the password delay is **immediate**. Native settings then
-selected **System Settings > Users & Groups > Automatically log in as > Taylor
-Yates**, opening a separate `taylor` password dialog with **Unlock**. Human
-authentication is pending there (and macOS may additionally request the account
-password to enable automatic login). Next: verify automatic login persisted as
-`taylor`, then perform the authorized reboot test.
+Taylor approved both settings dialogs. Independent `sysadminctl -screenLock
+status` verifies the password delay is **immediate**; `sysadminctl -autologin
+status` and `autoLoginUser` confirm automatic login as **taylor**. Reopening
+Users & Groups also showed **Taylor Yates** with no authentication dialog. The
+complete `always_on.py --check` now passes.
+
+The authorized reboot test is still pending a manual **Apple menu > Restart… >
+Restart** in Carter's Screen Sharing window. Native automation exposed only app
+menus/window screenshots; Finder's Desktop screenshot was blank, the menu-bar
+shortcut did not expose the Apple menu, and the parent's Screen Sharing native
+coordinate clicks failed `noWindowsAvailable` even after raising/rebinding the
+window. No alternative GUI technology or forced restart was used. Taylor was
+asked to start one normal restart and leave the desktop untouched afterward.
+Next: compare boot epochs, verify auto-login plus the actual locked-session flag
+and lock-job success, then verify caffeinate, Tailscale, SSH and fresh VNC access.
 The lock job is installed but not loaded in the current session; pre-test boot
-epoch is `1795926026`. No reboot has been initiated at this checkpoint. The
-installer's check intentionally remains nonzero until unattended login is also
-configured; successful power and VNC checks alone do not prove cold-boot recovery.
+epoch is `1795926026`. No reboot has been initiated by the agent at this
+checkpoint. A passing configuration check alone does not prove cold-boot recovery.
 
 Primary references: [Apple automatic login](https://support.apple.com/en-gb/102316),
 [Apple Energy settings](https://support.apple.com/en-za/guide/mac-help/-mchlp1168/mac),
