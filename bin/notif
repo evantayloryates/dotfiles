@@ -10,7 +10,8 @@ if [ "$(/usr/bin/uname -s)" != Darwin ]; then
     exit 1
 fi
 
-if [ "$1" = permissions ]; then
+operation="$1"
+if [ "$operation" = permissions ]; then
     # Read the same app's UI through System Events without dismissing an alert.
     set -- -e 'tell application "System Events" to get count of windows of process "NotificationCenter"'
     success='Notification Center UI access is working from this terminal.'
@@ -24,8 +25,12 @@ if output=$(/usr/bin/osascript "$@" 2>&1); then
 else
     result=$?
     case "$output" in
-        *'(-25211)'*) printf '%s\n' 'Enable your terminal app under System Settings → Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS), then retry.' >&2 ;;
-        *'(-1743)'*) printf '%s\n' 'Allow your terminal app to control System Events in System Settings → Privacy & Security → Automation, then retry.' >&2 ;;
+        *'(-25211)'*)
+            printf '%s\n' 'Enable your terminal app under System Settings → Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS), then retry.' >&2
+            [ "$operation" != permissions ] || result=77 ;;
+        *'(-1743)'*)
+            printf '%s\n' 'Allow your terminal app to control System Events in System Settings → Privacy & Security → Automation, then retry.' >&2
+            [ "$operation" != permissions ] || result=78 ;;
     esac
     printf '%s\n' "$output" >&2
     exit "$result"

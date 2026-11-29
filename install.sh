@@ -96,7 +96,11 @@ grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.en
 
 if [[ "$(uname)" == "Darwin" ]]; then
   # The scoped installer protects existing Ghostty configuration.
-  bash "$DOTFILES_DIR/src/ghostty/install.sh" || exit 1
+  case "${DOTFILES_GHOSTTY_PERMISSIONS:-auto}" in
+    auto) if [[ -t 0 ]]; then ghostty_permissions=1; else ghostty_permissions=0; fi ;;
+    *) ghostty_permissions="$DOTFILES_GHOSTTY_PERMISSIONS" ;;
+  esac
+  DOTFILES_GHOSTTY_PERMISSIONS="$ghostty_permissions" bash "$DOTFILES_DIR/src/ghostty/install.sh" || exit 1
 
   # Shell-independent op wrapper and its user LaunchAgents.
   bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1

@@ -15,15 +15,17 @@ config, so the installer reports local files that could override repo settings.
 In **System Settings → Privacy & Security → Device Control and Data Access**
 (**Accessibility** on earlier macOS), enable Ghostty for global shortcuts and UI
 scripting. Ghostty requests this access when its config loads a global shortcut.
-Open Ghostty and that settings pane from setup with
-`DOTFILES_GHOSTTY_PERMISSIONS=1 /bin/bash ~/dotfiles/install.sh`, or just open
-the permission handoff with `~/dotfiles/src/ghostty/install.sh --permissions`.
-macOS requires your approval in System Settings, including when an installer
-has administrator privileges.
+Interactive setup also starts a read-only check inside a dedicated Ghostty
+window. Run `~/dotfiles/src/ghostty/install.sh --permissions` to open just the
+check. Set `DOTFILES_GHOSTTY_PERMISSIONS=0` to skip it during setup or `1` to
+request it from a noninteractive run.
 
-For `notif clear`, run `notif permissions` from a Ghostty shell. If macOS asks
-whether Ghostty can control System Events, approve that specific request. The
-check reads Notification Center without dismissing anything.
+If macOS asks whether Ghostty can control **System Events**, choose **Allow**.
+The check reads Notification Center without dismissing alerts. If an existing
+denial prevents the prompt from appearing, the check opens the relevant pane in
+System Settings. Press Return in the check window after making the change. The
+window closes when access is verified. macOS requires your approval for these
+permissions even when an installer has administrator privileges.
 
 The global quick-terminal shortcut and Notification Center access do not
 require Full Disk Access. Review filesystem permissions separately if a command

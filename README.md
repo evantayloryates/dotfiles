@@ -32,8 +32,9 @@ Codex sign-in from Terminal if needed. Git is configured with **Evan Taylor
 Yates** and **evantayloryates@gmail.com**. GitHub CLI uses the active
 `evantayloryates` account over HTTPS and starts browser sign-in when needed.
 
-Set `DOTFILES_GHOSTTY_PERMISSIONS=1` when running setup to open Ghostty and its
-Accessibility settings for first-run approval. See the
+Interactive setup opens a Ghostty permission check for Accessibility and System
+Events Automation. Set `DOTFILES_GHOSTTY_PERMISSIONS=0` to skip the check or `1`
+to request it from a noninteractive run. See the
 [Ghostty permission setup](src/ghostty/README.md#macos-permissions).
 
 Set `DOTFILES_INSTALL_SMART_RECORD=0` to skip building Smart Record, loading its

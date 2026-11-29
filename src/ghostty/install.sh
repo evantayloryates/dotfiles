@@ -45,7 +45,11 @@ if [ "$(/usr/bin/uname -s)" = Darwin ]; then
       echo 'Install Ghostty before opening its permission setup.' >&2
       exit 1
     fi
-    /usr/bin/open -a "$app"
-    /usr/bin/open 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+    # Run the probe from Ghostty so macOS assigns the Apple Events request to
+    # Ghostty rather than to whichever terminal invoked setup. Use an isolated
+    # window to avoid loading global shortcuts a second time.
+    /usr/bin/open -n -a "$app" --args --config-default-files=false \
+      -e /bin/sh "$source_dir/permissions.sh"
+    echo 'Ghostty permission check opened. Approve the System Events prompt if it appears.'
   fi
 fi
