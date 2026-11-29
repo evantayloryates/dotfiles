@@ -38,9 +38,10 @@ def read_mapping(key):
         capture_output=True,
     )
     if result.returncode:
-        if b"does not exist" in result.stderr:
+        error = result.stderr.decode().strip()
+        if "does not exist" in error or f"Could not find key '{key}' in domain" in error:
             return []
-        raise RuntimeError(f"Could not read {key}: {result.stderr.decode().strip()}")
+        raise RuntimeError(f"Could not read {key}: {error}")
     # defaults emits OpenStep syntax; plutil converts it to a real plist.
     pairs = plistlib.loads(run(
         "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-", input=result.stdout
