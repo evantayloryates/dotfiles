@@ -214,8 +214,16 @@ its API-presence check passed. Its actual locking behavior and next-login
 execution remain untested. After Taylor's administrator-authenticated setup run,
 independent SSH readback confirmed the complete AC profile: sleep=0,
 displaysleep=0, disksleep=0, powernap=0, womp=1, tcpkeepalive=1, autorestart=1;
-caffeinate remained running. FileVault is still on and automatic login still
-off pending the action-time confirmation and human macOS authentication. The
+caffeinate remained running. Taylor subsequently confirmed FileVault off and
+authorized automatic login plus a controlled reboot test. Independent SSH
+readback now reports **FileVault is Off**, with automatic login still unset.
+Native settings preparation reached **System Settings > Lock Screen**, where
+choosing the immediate password requirement opened the `taylor` password dialog
+with **Modify Settings**. Human authentication is pending there. Next: verify
+that setting, enable automatic login as `taylor` (human password prompts remain
+human steps), verify persistence, then perform the authorized reboot test.
+The lock job is installed but not loaded in the current session; pre-test boot
+epoch is `1795926026`. No reboot has been initiated at this checkpoint. The
 installer's check intentionally remains nonzero until unattended login is also
 configured; successful power and VNC checks alone do not prove cold-boot recovery.
 
