@@ -3,6 +3,7 @@ import importlib.util
 import io
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -73,6 +74,15 @@ class SetupTests(unittest.TestCase):
             with self.assertRaisesRegex(setup.SetupError, 'Network Extension/VPN'):
                 REAL_STATUS('/fake/tailscale')
 
+    def test_pending_system_extension_names_the_exact_approval_page(self):
+        pending = '\t* W5364U7YZB io.tailscale.ipn.macsys.network-extension (1.104.7) Tailscale [activated waiting for user]'
+        with patch.object(setup.subprocess, 'run', side_effect=[
+                subprocess.TimeoutExpired('tailscale',15),
+                subprocess.CompletedProcess([],0,pending,'')]):
+            with self.assertRaisesRegex(setup.SetupError, 'Login Items & Extensions > Network Extensions') as error:
+                REAL_STATUS('/fake/tailscale')
+        self.assertIn('VPN settings toggle is a separate step', str(error.exception))
+
     def test_stopped_login_resumes_without_auth_key(self):
         with patch.object(setup, 'status', side_effect=[dict(self.running, BackendState='Stopped'),self.running,self.running]), \
              patch.object(setup, 'broker_key') as key, \
@@ -88,6 +98,24 @@ class SetupTests(unittest.TestCase):
             self.assertEqual(setup.provision(check_only=True), 0)
         run.assert_not_called()
         key.assert_not_called()
+
+    def test_login_agent_is_idempotent_and_preserves_custom_user_work(self):
+        with tempfile.TemporaryDirectory() as temporary, \
+             patch.object(setup.Path, 'home', return_value=Path(temporary)), \
+             patch.object(setup, 'run', return_value=subprocess.CompletedProcess([],0,'','')), \
+             patch.object(setup, 'checked') as bootstrap:
+            setup.ensure_login_agent()
+            path = Path(temporary) / 'Library/LaunchAgents' / (setup.LOGIN_LABEL + '.plist')
+            original = path.read_bytes()
+            stamp = path.stat().st_mtime_ns
+            setup.ensure_login_agent()
+            self.assertEqual(path.read_bytes(), original)
+            self.assertEqual(path.stat().st_mtime_ns, stamp)
+            bootstrap.assert_not_called()
+            path.write_text('custom user-owned file')
+            with self.assertRaisesRegex(setup.SetupError, 'left untouched'):
+                setup.ensure_login_agent()
+            self.assertEqual(path.read_text(), 'custom user-owned file')
 
     def test_broker_failure_fails_closed_without_raw_stderr(self):
         with patch.object(setup.Path, 'is_file', return_value=True), \

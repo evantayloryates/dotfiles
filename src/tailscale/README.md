@@ -16,11 +16,18 @@ Existing installations are reused; setup never overwrites an installed app or
 installs a second variant. A running Theo-style `tailscaled` daemon is reused
 instead of installing a competing app. Linux/devcontainers skip this app stage.
 
-The script sets the standalone app's documented `TailscaleStartOnLogin` policy
-and opens it. The first **Network Extension / VPN approvals belong to the
+The script sets the standalone app's `TailscaleStartOnLogin` preference
+and registers `~/Library/LaunchAgents/com.taylor.tailscale-app.plist` to open the
+app in the Aqua login session. This explicit launchd entry is verified separately
+from the preference. An already loaded entry is not restarted, and a custom file
+at that path is preserved with an actionable error. It then opens the app.
+The first **Network Extension / VPN approvals belong to the
 person at the Mac**. Setup stops with an actionable message until onboarding is
 ready; it never changes SIP, TCC databases, or approves authentication prompts.
 `--install-only` installs/opens the app without reading any credential.
+When the extension inventory says `activated waiting for user`, the error names
+**General > Login Items & Extensions > Network Extensions**. A configured entry
+on the separate VPN settings page does not establish extension approval.
 
 When the client needs login, the script uses **only**
 `~/dotfiles/bin/op`, with an explicit account and a vault-scoped `op://` reference
@@ -64,23 +71,33 @@ Tests: `python3 -B -m unittest discover -s src/tailscale -p 'test_*.py' -v`.
 ## Carter qualification checkpoint — 2026-11-29
 
 Installed official standalone 1.104.7 on Carter, with Tailscale Developer ID and
-Gatekeeper checks passing. The scoped installer reused the app and configured
-start-at-login. Carter's system extension inventory reports its exact signed
-Network Extension as **activated waiting for user**. The bounded `--check`
-reports that first-launch onboarding is pending; enrollment has not been claimed.
-Penelope is currently Running on the expected tailnet, and the shared broker
-successfully read the scoped enrollment item's metadata; no key was transferred
-to Carter during this checkpoint.
+Gatekeeper checks passing. The initial macOS gate was the separate Network
+Extension approval: the configured VPN entry alone did not satisfy it. After
+Taylor enabled that extension, independent inventory readback changed to
+**activated enabled**, and the CLI became ready for enrollment. The installer
+now identifies this distinction and gives the exact settings path on failure.
 
-Next step: approve Carter's Tailscale Network Extension/VPN configuration in
-macOS. Then run the enrollment stage using the shared broker (or its private
-stdin-over-SSH bootstrap transport), verify the actual assigned MagicDNS name
-and IP, and switch Carter's shared endpoint only after authenticated SSH and
-Screen Sharing pass over that address. Existing Carter commands retain the
-verified LAN endpoint until then. Temporary installer staging and the owned
-unbounded CLI probe were cleaned up; installed app, existing Screen Sharing
-session, and both repositories remain intact. No background resumption or
-monitor is scheduled by this checkpoint.
+Penelope's shared 1Password broker privately read the scoped reusable enrollment
+key and sent it through authenticated SSH/stdin to the installer. Carter reached
+**Running**, **online**, on the expected tailnet with DNS name
+`carter.taile8fdd0.ts.net` and IPv4 `100.86.45.87`. An empty-stdin repeat succeeded
+using the existing login; no key was needed again. The app start-at-login
+preference is saved, and setup explicitly registers its user LaunchAgent rather
+than relying on a preference alone.
+
+Before switching Carter's shared endpoint, its tailnet SSH host key matched the
+trusted LAN host. Authenticated SSH returned `carter` and `taylor`; the RFB
+listener responded; Tailscale ping confirmed an encrypted peer path. `carter vnc`
+then produced an authenticated shared desktop. Independent local socket
+inspection confirmed Screen Sharing's established connection from Penelope's
+tailnet IP to `100.86.45.87:5900`. The shared command default is now the verified
+MagicDNS name, with self-connection guards retained.
+
+Node-key expiry is 2027-05-28. No physically off-LAN, logout, or reboot test was
+performed, and expiry was not disabled. Temporary installer staging and owned
+test probes were cleaned up; the installed app and authenticated Screen Sharing
+session are intentionally retained. No background resumption or monitor is
+scheduled by this checkpoint.
 
 Primary references:
 

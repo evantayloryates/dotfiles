@@ -3,6 +3,8 @@
 `carter` is the Mac mini server on the home LAN. Its Wi-Fi DHCP reservation is
 `192.168.1.185`, bound to `9a:90:fc:96:2c:62`. macOS Private Wi-Fi Address is
 Fixed. The router reservation was saved and independently reloaded on 2026-11-29.
+The command endpoint is now `carter.taile8fdd0.ts.net` (`100.86.45.87`) so the
+same SSH/VNC commands work through the existing tailnet away from home.
 
 This component provides remote access only. It installs no switchboard worker,
 voice service, sudo exemption, legacy shared VNC password, or TCC bypass.
@@ -83,9 +85,15 @@ Shared, non-secret defaults live in `host.json`; client overrides live in
 The shared username is `taylor`, confirmed by an authenticated command on Carter.
 Never put passwords, private keys, or Tailscale auth keys in this component.
 
-The default endpoint is **LAN only**. For off-LAN access, first enroll Carter in
-the existing tailnet using the normal human sign-in flow, then set `--host` to
-its verified MagicDNS name. No router port forwarding is needed or configured.
+The default endpoint is **Tailscale MagicDNS**. Clients must be connected to
+Taylor's `taile8fdd0.ts.net` tailnet and have their account key authorized on
+Carter. General macOS dotfiles setup now runs the [broker-backed Tailscale
+installer](../tailscale/README.md). For deliberate LAN-only troubleshooting,
+`carter setup --host 192.168.1.185` saves an explicit local override. Running
+`carter setup` on new clients follows the shared tailnet endpoint; older clients
+with an automatically saved LAN default migrate to it, while deliberate
+`host_explicit` overrides remain unchanged. No router port forwarding is needed
+or configured.
 
 ## Verification checkpoint — 2026-11-29
 
@@ -107,5 +115,19 @@ desktop. No remote application input was needed for this verification. No
 background jobs are owned by this setup; the authenticated Screen Sharing window
 is intentionally retained for Taylor. SSH and desktop access from Penelope are
 established on the home LAN. This checkpoint is not a running monitor.
+
+Tailscale follow-up: Taylor completed the separate Network Extension approval.
+The existing shared 1Password broker privately supplied the reusable enrollment
+key over authenticated SSH/stdin; Carter joined the expected tailnet as
+`carter.taile8fdd0.ts.net`, IPv4 `100.86.45.87`. Its SSH host key matched the
+previously authenticated LAN host before connecting through MagicDNS. Authenticated
+SSH returned `carter`/`taylor`, and the VNC listener responded through that same
+tailnet endpoint. An authenticated desktop was also rendered, and independent
+socket inspection confirmed Screen Sharing was connected to `100.86.45.87:5900`.
+Tailscale ping confirmed an encrypted peer path. A repeated
+installer run with empty credential input succeeded using the existing login,
+proving no enrollment key was needed on the healthy second run. Node-key expiry
+is currently 2027-05-28; no expiry protection was silently disabled. A physically
+off-LAN or post-reboot test has not been performed.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import plistlib
 import re
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ CONFIG = ROOT / 'config.json'
 APP = Path('/Applications/Tailscale.app')
 TEAM = 'W5364U7YZB'
 DOMAIN = 'io.tailscale.ipn.macsys'
+LOGIN_LABEL = 'com.taylor.tailscale-app'
 
 
 class SetupError(Exception):
@@ -102,15 +104,29 @@ def install_app():
     print('Installed the signed standalone Tailscale app from the official stable channel.')
 
 
+def onboarding_message():
+    fallback = 'Tailscale is waiting for first-launch onboarding. Complete the macOS Network Extension/VPN approvals and rerun.'
+    try:
+        extensions = run(['/usr/bin/systemextensionsctl', 'list'], timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return fallback
+    for line in extensions.stdout.splitlines():
+        if DOMAIN + '.network-extension' in line and '[activated waiting for user]' in line:
+            return ('Tailscale Network Extension is activated waiting for user. On this Mac, open '
+                    'System Settings > General > Login Items & Extensions > Network Extensions, '
+                    'enable Tailscale, and approve the macOS prompt. The VPN settings toggle is a separate step.')
+    return fallback
+
+
 def status(binary):
     try:
         result = run([binary, 'status', '--json'], env=cli_env(), timeout=15)
     except subprocess.TimeoutExpired as exc:
-        raise SetupError('Tailscale CLI is waiting for first-launch onboarding. Approve the macOS Network Extension/VPN prompts and rerun.') from exc
+        raise SetupError(onboarding_message()) from exc
     try:
         data = json.loads(result.stdout)
     except (ValueError, TypeError):
-        raise SetupError('Tailscale is not ready. Complete its Network Extension/VPN onboarding in macOS, then rerun setup.')
+        raise SetupError(onboarding_message())
     if not isinstance(data, dict) or not data.get('BackendState'):
         raise SetupError('Tailscale backend unavailable; complete macOS onboarding and rerun.')
     return data
@@ -152,6 +168,28 @@ def summarize(data, variant):
             'online': own.get('Online'), 'key_expiry': own.get('KeyExpiry')}
 
 
+def ensure_login_agent():
+    """Own a visible user LaunchAgent instead of assuming a preference registered a helper."""
+    directory = Path.home() / 'Library/LaunchAgents'
+    directory.mkdir(parents=True, exist_ok=True)
+    path = directory / (LOGIN_LABEL + '.plist')
+    payload = plistlib.dumps({'Label': LOGIN_LABEL, 'RunAtLoad': True,
+                             'LimitLoadToSessionType': 'Aqua',
+                             'ProgramArguments': ['/usr/bin/open', '-g', '-a', str(APP)]})
+    if path.exists():
+        if path.read_bytes() != payload:
+            raise SetupError(f'Existing custom startup file {path} was left untouched; reconcile it before rerunning.')
+    else:
+        with path.open('xb') as stream:
+            stream.write(payload)
+        path.chmod(0o644)
+    domain = f'gui/{os.getuid()}'
+    # Capture output privately: launchctl print may include inherited secrets.
+    if run(['launchctl', 'print', domain + '/' + LOGIN_LABEL]).returncode:
+        checked(['launchctl', 'bootstrap', domain, str(path)],
+                'Could not register the Tailscale login agent. Allow it under macOS Login Items and rerun; no approval bypass attempted.')
+
+
 def provision(install_only=False, check_only=False, stdin_key=False):
     if platform.system() != 'Darwin':
         print('Tailscale app setup skipped on this platform.')
@@ -167,6 +205,7 @@ def provision(install_only=False, check_only=False, stdin_key=False):
         binary, variant = runtime()
     if variant == 'app' and not check_only:
         checked(['defaults', 'write', DOMAIN, 'TailscaleStartOnLogin', '-bool', 'true'], 'Could not configure Tailscale start at login.')
+        ensure_login_agent()
         # Policy is non-secret; authentication is never written to defaults.
         if subprocess.call(['open', '-g', '-a', str(APP)]) != 0:
             raise SetupError('Tailscale app could not launch.')
