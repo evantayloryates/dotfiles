@@ -1,13 +1,32 @@
 #!/bin/sh
 
-if [ "$#" -ne 1 ] || [ "$1" != clear ]; then
-    printf 'Usage: notif clear\n' >&2
+if [ "$#" -ne 1 ] || { [ "$1" != clear ] && [ "$1" != permissions ]; }; then
+    printf 'Usage: notif {clear|permissions}\n' >&2
     exit 2
 fi
 
 if [ "$(/usr/bin/uname -s)" != Darwin ]; then
-    printf 'notif clear requires macOS.\n' >&2
+    printf 'notif requires macOS.\n' >&2
     exit 1
 fi
 
-exec /usr/bin/osascript /Users/taylor/dotfiles/src/notif/clear.applescript
+if [ "$1" = permissions ]; then
+    # Read the same app's UI through System Events without dismissing an alert.
+    set -- -e 'tell application "System Events" to get count of windows of process "NotificationCenter"'
+    success='Notification Center UI access is working from this terminal.'
+else
+    set -- /Users/taylor/dotfiles/src/notif/clear.applescript
+    success=''
+fi
+
+if output=$(/usr/bin/osascript "$@" 2>&1); then
+    printf '%s\n' "${success:-$output}"
+else
+    result=$?
+    case "$output" in
+        *'(-25211)'*) printf '%s\n' 'Enable your terminal app under System Settings → Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS), then retry.' >&2 ;;
+        *'(-1743)'*) printf '%s\n' 'Allow your terminal app to control System Events in System Settings → Privacy & Security → Automation, then retry.' >&2 ;;
+    esac
+    printf '%s\n' "$output" >&2
+    exit "$result"
+fi

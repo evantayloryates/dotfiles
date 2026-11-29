@@ -1,6 +1,11 @@
 #!/bin/sh
 set -eu
 
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --permissions ]; }; then
+  echo 'Usage: install.sh [--permissions]' >&2
+  exit 2
+fi
+
 source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 config_home=${XDG_CONFIG_HOME:-$HOME/.config}
 case "$config_home" in
@@ -30,3 +35,17 @@ for local_config in "$mac_config/config.ghostty" "$mac_config/config"; do
   fi
 done
 echo "Ghostty source linked: $target -> $source_dir"
+
+if [ "$(/usr/bin/uname -s)" = Darwin ]; then
+  echo 'Enable Ghostty under Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS). For notif clear, also approve System Events if macOS prompts.'
+  if [ "${1:-}" = --permissions ] || [ "${DOTFILES_GHOSTTY_PERMISSIONS:-0}" = 1 ]; then
+    app=/Applications/Ghostty.app
+    [ -d "$app" ] || app="$HOME/Applications/Ghostty.app"
+    if [ ! -d "$app" ]; then
+      echo 'Install Ghostty before opening its permission setup.' >&2
+      exit 1
+    fi
+    /usr/bin/open -a "$app"
+    /usr/bin/open 'x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility'
+  fi
+fi

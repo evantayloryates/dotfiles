@@ -10,6 +10,21 @@ or link to a different source needs manual migration. Ghostty loads any config
 under `~/Library/Application Support/com.mitchellh.ghostty/` after the linked
 config, so the installer reports local files that could override repo settings.
 
+## macOS permissions
+
+In **System Settings → Privacy & Security → Device Control and Data Access**
+(**Accessibility** on earlier macOS), enable Ghostty for global shortcuts and UI
+scripting. Ghostty requests this access when its config loads a global shortcut.
+Open Ghostty and that settings pane from setup with
+`DOTFILES_GHOSTTY_PERMISSIONS=1 /bin/bash ~/dotfiles/install.sh`, or just open
+the permission handoff with `~/dotfiles/src/ghostty/install.sh --permissions`.
+macOS requires your approval in System Settings, including when an installer
+has administrator privileges.
+
+For `notif clear`, run `notif permissions` from a Ghostty shell. If macOS asks
+whether Ghostty can control System Events, approve that specific request. The
+check reads Notification Center without dismissing anything.
+
 Validate the loaded configuration without opening a terminal window:
 
 ```sh

@@ -15,6 +15,11 @@ log() {
 # another directory.
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
 
+if [[ "$(uname)" == "Darwin" && "$EUID" -eq 0 ]]; then
+  printf '%s\n' 'Run macOS setup as your logged-in user. Package installers request sudo when needed.' >&2
+  exit 1
+fi
+
 # Provision macOS dependencies before changing shell or desktop configuration.
 bash "$DOTFILES_DIR/install_brew.sh" || exit 1
 if [[ "$(uname)" == "Darwin" ]] && ! xcrun --find clang >/dev/null 2>&1; then

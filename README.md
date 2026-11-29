@@ -23,6 +23,10 @@ Line Tools where needed.
 /bin/bash ~/dotfiles/install.sh
 ```
 
+Set `DOTFILES_GHOSTTY_PERMISSIONS=1` when running setup to open Ghostty and its
+Accessibility settings for first-run approval. See the
+[Ghostty permission setup](src/ghostty/README.md#macos-permissions).
+
 Set `DOTFILES_INSTALL_SMART_RECORD=0` to skip building Smart Record, loading its
 LaunchAgent, and registering its MCP server. Put this setting in the checkout's
 local `.env` to keep it across runs, or pass it for a single run:
@@ -561,7 +565,8 @@ Run `notif clear` to dismiss all alerts currently in Notification Center. It
 uses each alert's macOS Close action and leaves future notification delivery
 enabled. This also dismisses reminders and permission requests; review anything
 you still need to act on before clearing. The terminal running it needs macOS
-Accessibility and System Events automation access.
+Accessibility and System Events automation access. Run `notif permissions`
+from that terminal to check both without dismissing alerts.
 
 ### Add a new alias
 Create `src/aliases/myaliases.sh`:
