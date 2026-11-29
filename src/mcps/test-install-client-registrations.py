@@ -13,6 +13,14 @@ m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
 
 class CodexInstallTests(unittest.TestCase):
+    def test_optional_recorder_retirement_preserves_other_servers_and_settings(self):
+        original = 'model = "preserve"\n[mcp_servers.smart-record]\ncommand="recorder"\n[mcp_servers.other]\ncommand="keep"\nenabled=false\n'
+        updated = m.update_codex(original, {}, ['smart-record'])
+        parsed = tomllib.loads(updated)
+        self.assertEqual(parsed['model'], 'preserve')
+        self.assertEqual(parsed['mcp_servers'], {'other': {'command': 'keep', 'enabled': False}})
+        self.assertEqual(m.update_codex(updated, {}, ['smart-record']), updated)
+
     def test_global_merge_preserves_project_and_server_settings_and_is_idempotent(self):
         root = '/tmp/dotfiles with spaces'
         original = '''model = "preserve"

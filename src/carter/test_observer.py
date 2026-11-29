@@ -37,6 +37,40 @@ class ObserverTests(unittest.TestCase):
             self.assertFalse(alert)
             self.assertEqual(state['candidate_count'], 0)
 
+    def test_recovery_survives_observer_network_gap(self):
+        state = {'state': 'carter-unreachable'}
+        state, alert = observer.advance(state, 'observer-offline', 1000)
+        self.assertFalse(alert)
+        state, alert = observer.advance(state, 'healthy', 1060)
+        self.assertFalse(alert)
+        state, alert = observer.advance(state, 'healthy', 1120)
+        self.assertTrue(alert)
+
+    def test_remote_failure_with_healthy_local_tailnet_is_not_observer_offline(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(observer, 'STATE', Path(directory)), \
+             patch.object(observer.carter, 'host_config', return_value={}), \
+             patch.object(observer.carter, 'guard'), \
+             patch.object(observer, 'own_tailnet_online', return_value=True), \
+             patch.object(observer, 'candidate', side_effect=observer.RemoteProbeError('service-degraded', True)):
+            result = observer.tick(1000)
+            self.assertEqual(result['candidate'], 'service-degraded')
+            self.assertTrue(result['authenticated_ssh'])
+
+    def test_failed_alert_is_retried_with_bounded_backoff(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(observer, 'STATE', Path(directory)), \
+             patch.object(observer.carter, 'host_config', return_value={}), \
+             patch.object(observer.carter, 'guard'), \
+             patch.object(observer, 'candidate', return_value=('carter-unreachable', {}, False)), \
+             patch.object(observer, 'notification', side_effect=[{'accepted': False}, {'accepted': True}]) as notify:
+            for tick in (1000, 1060, 1120, 1180):
+                observer.tick(tick)
+            self.assertEqual(notify.call_count, 1)
+            observer.tick(1240)
+            self.assertEqual(notify.call_count, 2)
+            self.assertNotIn('pending_notification', observer.read_json(Path(directory)/'state.json', {}))
+
     def test_carter_cannot_host_its_own_observer(self):
         with patch.object(observer.carter, 'local_names', return_value={'carter'}):
             with self.assertRaises(RuntimeError):
@@ -65,6 +99,7 @@ class ObserverTests(unittest.TestCase):
              patch.object(observer.carter, 'guard'), \
              patch.object(observer, 'notification', return_value={'accepted': True}) as notify, \
              patch.object(observer, 'candidate', return_value=('healthy', {'health': {'boot_epoch': 2, 'screen_state': 'unlocked'}}, True)):
+            observer.private_json(Path(directory) / 'state.json', {'boot_epoch': 1, 'state': 'healthy'})
             for tick in (1000, 1060, 1120, 1180):
                 observer.tick(tick)
             notify.assert_not_called()
@@ -72,6 +107,18 @@ class ObserverTests(unittest.TestCase):
                 state = observer.tick(tick)
             self.assertEqual(state['state'], 'startup-unlocked')
             notify.assert_called_once_with('startup-unlocked')
+
+    def test_first_observation_during_existing_unlocked_session_does_not_alarm(self):
+        with tempfile.TemporaryDirectory() as directory, \
+             patch.object(observer, 'STATE', Path(directory)), \
+             patch.object(observer.carter, 'host_config', return_value={}), \
+             patch.object(observer.carter, 'guard'), \
+             patch.object(observer, 'notification') as notify, \
+             patch.object(observer, 'candidate', return_value=('healthy', {'health': {'boot_epoch': 9, 'screen_state': 'unlocked'}}, True)):
+            for tick in (1000, 1060, 1120, 1180, 1240, 1300, 1360):
+                result = observer.tick(tick)
+            self.assertEqual(result['state'], 'healthy')
+            notify.assert_not_called()
 
 
 if __name__ == '__main__':

@@ -103,6 +103,7 @@ def main():
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--desktop-later", action="store_true", help="apply Codex and Claude Code now; leave Claude desktop for a run with the app quit")
     parser.add_argument("--codex-workspace", action="store_true", help="configure global Codex MCPs and trust this checkout; leave Claude settings alone")
+    parser.add_argument("--carter-quiet", action="store_true", help="Carter only: retire the optional recorder MCP without changing other registrations")
     parser.add_argument("--verify-cli", type=Path, help="verify Codex can see the applied global registrations from this checkout")
     args = parser.parse_args()
     if args.verify_cli and not (args.codex_workspace and args.apply):
@@ -111,7 +112,18 @@ def main():
     codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser()
     codex_path = codex_home / "config.toml"
     original = codex_path.read_text() if codex_path.exists() else ""
-    removed = manifest.get("removed_servers", {}).get("codex", [])
+    if args.carter_quiet:
+        import sys
+        sys.path.insert(0, str(ROOT.parent / "carter"))
+        from always_on import require_carter
+        require_carter()
+        updated = update_codex(original, {}, ["smart-record"])
+        if args.apply and updated != original:
+            write_private(codex_path, updated, expected=original)
+        print("Carter optional recorder MCP absent; other Codex settings preserved" if args.apply else
+              "Validated Carter optional recorder MCP removal")
+        return
+    removed = list(manifest.get("removed_servers", {}).get("codex", []))
     desired = manifest["codex"]
     workspace = None
     if args.codex_workspace:
@@ -119,6 +131,8 @@ def main():
         desired = runpy.run_path(str(ROOT / "generate-client-registrations.py"))["registrations"]()["codex"]
         if os.environ.get("DOTFILES_INSTALL_SMART_RECORD") == "0":
             desired.pop("smart-record", None)
+            if "smart-record" not in removed:
+                removed.append("smart-record")
         for config in desired.values():
             launcher = Path(config["command"])
             if not launcher.is_file() or not os.access(launcher, os.X_OK):

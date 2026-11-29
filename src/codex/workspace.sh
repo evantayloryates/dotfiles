@@ -2,6 +2,10 @@
 # Configure the actual checkout, global MCP registrations, and first desktop open.
 set -eu
 root=$(CDPATH= cd -P -- "$(dirname -- "$0")/../.." && pwd)
+. "$root/src/carter/role.sh"
+if dotfiles_is_carter; then
+    export DOTFILES_INSTALL_SMART_RECORD=0
+fi
 if [ "$(git -C "$root" rev-parse --show-toplevel 2>/dev/null)" != "$root" ] ||
    ! [ "$HOME/dotfiles" -ef "$root" ]; then
     echo 'Clone dotfiles and link ~/dotfiles to this checkout before configuring Codex.' >&2
@@ -25,7 +29,6 @@ fi
 "$python" -B "$root/src/mcps/install-client-registrations.py" --codex-workspace --apply --verify-cli "$cli"
 
 codex_home="${CODEX_HOME:-$HOME/.codex}"
-. "$root/src/carter/role.sh"
 if dotfiles_is_carter; then
     echo 'Carter server: Codex CLI/MCP setup ready; desktop opens on demand'
     exit 0

@@ -50,8 +50,8 @@ PREFERENCES = {
 }
 
 
-def run(args, check=False):
-    return subprocess.run([str(a) for a in args], text=True, capture_output=True, check=check)
+def run(args, check=False, **kwargs):
+    return subprocess.run([str(a) for a in args], text=True, capture_output=True, check=check, **kwargs)
 
 
 def private_json(path, data):
@@ -170,11 +170,12 @@ def profile_status():
     try:
         data = plistlib.loads(result.stdout.encode())
     except (ValueError, plistlib.InvalidFileException):
-        return {'installed': False, 'identifier': PROFILE_ID}
+        data = {}
     found = []
     def visit(value):
         if isinstance(value, dict):
-            if value.get('PayloadIdentifier') == PROFILE_ID or value.get('ProfileIdentifier') == PROFILE_ID:
+            if (value.get('PayloadIdentifier') == PROFILE_ID or value.get('ProfileIdentifier') == PROFILE_ID
+                    or value.get('spconfigprofile_profile_identifier') == PROFILE_ID):
                 found.append(value)
             for nested in value.values():
                 visit(nested)
@@ -182,7 +183,51 @@ def profile_status():
             for nested in value:
                 visit(nested)
     visit(data)
-    return {'installed': bool(found), 'identifier': PROFILE_ID}
+    if not found:
+        # Unprivileged profiles show omits system-scoped profiles. The supported
+        # System Information reporter exposes their metadata; decode payloads
+        # ONLY within our own known profile, never other profiles' contents.
+        report = run(['/usr/sbin/system_profiler', 'SPConfigurationProfileDataType', '-xml'], timeout=30)
+        try:
+            visit(plistlib.loads(report.stdout.encode()))
+        except (ValueError, plistlib.InvalidFileException):
+            pass
+    nodes = []
+    def collect(value):
+        if isinstance(value, dict):
+            nodes.append(value)
+            if (str(value.get('spconfigprofile_payload_identifier', '')).startswith(PROFILE_ID + '.')
+                    and isinstance(value.get('spconfigprofile_payload_data'), str)):
+                decoded = run(['/usr/bin/plutil', '-convert', 'xml1', '-o', '-', '-'],
+                              input=value['spconfigprofile_payload_data'])
+                try:
+                    collect(plistlib.loads(decoded.stdout.encode()))
+                except (ValueError, plistlib.InvalidFileException):
+                    pass
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+    for own_profile in found:
+        collect(own_profile)
+    expected = configuration_profile(application_ids())['PayloadContent']
+    actual_apps = {}
+    for node in nodes:
+        for item in node.get('NotificationSettings', []):
+            if isinstance(item, dict) and item.get('BundleIdentifier'):
+                actual_apps[item['BundleIdentifier']] = item
+    missing = []
+    for item in expected[0]['NotificationSettings']:
+        actual = actual_apps.get(item['BundleIdentifier'], {})
+        if any(key not in actual or actual[key] != value for key, value in item.items()):
+            missing.append(item['BundleIdentifier'])
+    restrictions = {key: value for key, value in expected[1].items() if key.startswith('allow')}
+    restrictions_match = any(all(key in node and node[key] == value for key, value in restrictions.items()) for node in nodes)
+    current = bool(found) and not missing and restrictions_match
+    return {'installed': bool(found), 'current': current, 'needs_reinstall': bool(found) and not current,
+            'identifier': PROFILE_ID, 'missing_notification_ids': missing if found else [],
+            'restrictions_match': restrictions_match}
 
 
 def apply():
@@ -217,6 +262,9 @@ def apply():
         elif status['loaded']:
             run(['/bin/launchctl', 'bootout', target], True)
     profile, digest, changed = generate_profile()
+    runtime = Path.home() / '.venvs/dotfiles/bin/python'
+    if runtime.is_file() and (Path.home() / '.codex/config.toml').is_file():
+        run([runtime, ROOT.parent / 'mcps/install-client-registrations.py', '--carter-quiet', '--apply'], True)
     state = {'schema': 1, 'role': 'server', 'profile_sha256': digest,
              'profile_path': str(profile), 'profile_rewritten': changed,
              'deferred_running_jobs': deferred, 'spotlight': 'untouched'}
@@ -252,13 +300,23 @@ def maintenance(action, service=None):
                 raise RuntimeError(f'{service} is not installed; no software was installed.')
             status = job_status(label)
             target = f'gui/{os.getuid()}/{label}'
-            run(['/bin/launchctl', 'enable', target], True)
+            was_disabled = disabled_jobs().get(label, False)
             if label not in state['started_services']:
                 state['started_services'].append(label)
-            if not status['loaded']:
-                run(['/bin/launchctl', 'bootstrap', f'gui/{os.getuid()}', plist], True)
-            elif status.get('state') != 'running':
-                run(['/bin/launchctl', 'kickstart', target], True)
+            state['pending_operation'] = {'label': label, 'was_disabled': was_disabled}
+            private_json(path, state)  # Durable ownership before changing startup.
+            try:
+                run(['/bin/launchctl', 'enable', target], True)
+                if not status['loaded']:
+                    run(['/bin/launchctl', 'bootstrap', f'gui/{os.getuid()}', plist], True)
+                elif status.get('state') != 'running':
+                    run(['/bin/launchctl', 'kickstart', target], True)
+            except subprocess.SubprocessError:
+                run(['/bin/launchctl', 'disable' if was_disabled else 'enable', target], True)
+                state['pending_operation']['failed'] = True
+                private_json(path, state)
+                raise
+            state.pop('pending_operation', None)
     elif action == 'end':
         deferred = []
         for label in state.get('started_services', []):
@@ -330,7 +388,7 @@ def main(argv=None):
         result = audit()
     print(json.dumps(result, indent=2))
     if args.action == 'verify':
-        return 0 if result['profile']['installed'] and all(all(v.values()) for v in result['preference_matches'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) else 1
+        return 0 if result['profile']['current'] and all(all(v.values()) for v in result['preference_matches'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) else 1
     return 0
 
 

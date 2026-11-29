@@ -52,6 +52,36 @@ class ServerModeTests(unittest.TestCase):
             self.assertFalse(changed)
             self.assertEqual((again, second_digest, path.stat().st_mtime_ns), (path, digest, before))
 
+    def test_stale_profile_is_not_current(self):
+        fixture = server.configuration_profile(['old.app'])
+        server.run.side_effect = None
+        server.run.return_value = subprocess.CompletedProcess([], 0, plistlib.dumps(fixture).decode())
+        with patch.object(server, 'application_ids', return_value=['new.app']):
+            status = server.profile_status()
+        self.assertTrue(status['installed'])
+        self.assertFalse(status['current'])
+        self.assertEqual(status['missing_notification_ids'], ['new.app'])
+
+    def test_system_profile_report_is_decoded_only_for_our_profile(self):
+        expected = server.configuration_profile(['fixture.app'])
+        fixture = {'spconfigprofile_profile_identifier': server.PROFILE_ID,
+            '_items': [{'spconfigprofile_payload_identifier': payload['PayloadIdentifier'],
+                        'spconfigprofile_payload_data': plistlib.dumps(payload).decode()}
+                       for payload in expected['PayloadContent']]}
+        calls = []
+        def command(args, check=False, **kwargs):
+            calls.append(args)
+            if args[0].endswith('profiles'):
+                text = plistlib.dumps({}).decode()
+            elif args[0].endswith('system_profiler'):
+                text = plistlib.dumps([fixture]).decode()
+            else:
+                text = kwargs['input']
+            return subprocess.CompletedProcess(args, 0, text)
+        server.run.side_effect = command
+        with patch.object(server, 'application_ids', return_value=['fixture.app']):
+            self.assertTrue(server.profile_status()['current'])
+
     def test_job_state_does_not_read_nested_coalition_state_or_environment(self):
         server.run.side_effect = None
         server.run.return_value = subprocess.CompletedProcess([], 0,
@@ -115,6 +145,25 @@ class ServerModeTests(unittest.TestCase):
             result = server.maintenance('end')
         self.assertEqual(result['deferred_running_jobs'], [label])
         self.assertFalse(any('kickstart' in c.args[0] or 'bootout' in c.args[0] for c in server.run.call_args_list))
+
+    def test_failed_maintenance_start_restores_disabled_policy_and_keeps_journal(self):
+        label = server.MAINTENANCE['resource-monitor']
+        directory = self.home / 'Library/LaunchAgents'
+        directory.mkdir(parents=True)
+        (directory / (label + '.plist')).write_bytes(plistlib.dumps({'Label': label}))
+        calls = []
+        def command(args, check=False):
+            calls.append(args)
+            if 'bootstrap' in args:
+                raise subprocess.CalledProcessError(1, args)
+            return subprocess.CompletedProcess(args, 0, '')
+        server.run.side_effect = command
+        with patch.object(server, 'job_status', return_value={'loaded': False}), \
+             patch.object(server, 'disabled_jobs', return_value={label: True}):
+            with self.assertRaises(subprocess.SubprocessError):
+                server.maintenance('start', 'resource-monitor')
+        self.assertTrue(any('disable' in call for call in calls))
+        self.assertTrue(json.loads((self.state / 'maintenance.json').read_text())['pending_operation']['failed'])
 
     def test_restoration_preserves_subsequent_user_changes(self):
         server.private_json(self.state / 'baseline.json', {'preferences': {'d/k':

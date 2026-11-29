@@ -24,6 +24,25 @@ LABEL = 'com.taylor.carter-observer'
 BAD = {'carter-unreachable', 'ssh-auth-failed', 'vnc-degraded', 'service-degraded', 'disk-low', 'startup-unlocked'}
 
 
+class RemoteProbeError(Exception):
+    def __init__(self, state, authenticated):
+        self.state = state
+        self.authenticated = authenticated
+
+
+def ssh_command(config, command, timeout):
+    argv = carter.ssh_args(config)
+    argv[1:1] = ['-o', 'ConnectTimeout=3', '-o', 'ConnectionAttempts=1']
+    try:
+        result = subprocess.run(argv + [command], capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        raise RemoteProbeError('service-degraded', False)
+    if result.returncode:
+        denied = 'Permission denied' in result.stderr or 'Authentication failed' in result.stderr
+        raise RemoteProbeError('ssh-auth-failed' if denied else 'service-degraded', result.returncode != 255)
+    return result
+
+
 def require_penelope():
     names = {name.split('.')[0] for name in carter.local_names()}
     if 'penelope' not in names or 'carter' in names or os.geteuid() == 0:
@@ -44,16 +63,12 @@ def own_tailnet_online():
 
 
 def remote_health(config):
-    argv = carter.ssh_args(config)
-    argv[1:1] = ['-o', 'ConnectTimeout=3', '-o', 'ConnectionAttempts=1']
     command = ['python3', f'/Users/{config["user"]}/dotfiles/src/carter/server_mode.py', 'health']
-    result = subprocess.run(argv + [shlex.join(command)], capture_output=True, text=True, timeout=12)
-    if result.returncode:
-        return None
+    result = ssh_command(config, shlex.join(command), 12)
     try:
         return json.loads(result.stdout)
     except ValueError:
-        return None
+        raise RemoteProbeError('service-degraded', True)
 
 
 def candidate(previous, config, now):
@@ -65,25 +80,18 @@ def candidate(previous, config, now):
         return ('carter-unreachable' if not ssh else 'vnc-degraded'), {}, False
     # Authentication is checked on every tick; deeper fields every 15 minutes.
     due = (now - previous.get('deep_checked_at', 0) >= 900 or previous.get('state') != 'healthy'
-           or previous.get('candidate') != 'healthy' or now - previous.get('checked_at', 0) > 180)
+           or previous.get('candidate') != 'healthy' or now - previous.get('checked_at', 0) > 180
+           or previous.get('boot_lock_required', False))
     if due:
         health = remote_health(config)
-        if health is None:
-            return 'ssh-auth-failed', {}, True
         details = {'health': health, 'deep_checked_at': now}
     else:
-        argv = carter.ssh_args(config)
-        argv[1:1] = ['-o', 'ConnectTimeout=3', '-o', 'ConnectionAttempts=1']
-        result = subprocess.run(argv + ['/usr/sbin/sysctl -n kern.boottime'], capture_output=True, text=True, timeout=8)
-        if result.returncode:
-            return 'ssh-auth-failed', {}, True
+        result = ssh_command(config, '/usr/sbin/sysctl -n kern.boottime', 8)
         health = previous.get('health', {})
         details = {}
         epoch = re.search(r'sec = (\d+)', result.stdout)
         if not epoch or int(epoch.group(1)) != health.get('boot_epoch'):
             health = remote_health(config)
-            if health is None:
-                return 'ssh-auth-failed', {}, True
             details = {'health': health, 'deep_checked_at': now}
     if health.get('maintenance'):
         return 'maintenance', details, True
@@ -107,13 +115,18 @@ def advance(previous, observed, now):
         count = 0  # Local disconnect cannot accumulate a Carter outage.
     state.update(checked_at=now, candidate=observed, candidate_count=count)
     old = state.get('state', 'unknown')
+    incident_before = state.get('last_server_state', old)
     threshold = 3 if observed in BAD else 2
     changed = observed != old and (count >= threshold or observed in ('maintenance', 'observer-offline'))
     if changed:
         state['state'] = observed
         events = state.get('events', [])
         state['events'] = (events + [{'at': now, 'from': old, 'to': observed}])[-50:]
-    alert = changed and (observed in BAD or (observed == 'healthy' and old in BAD))
+    alert = changed and (observed in BAD or (observed == 'healthy' and incident_before in BAD))
+    if changed and (observed in BAD or observed == 'healthy'):
+        state['last_server_state'] = observed
+    elif old in BAD and 'last_server_state' not in state:
+        state['last_server_state'] = old
     return state, alert
 
 
@@ -136,6 +149,9 @@ def tick(now=None):
     try:
         carter.guard(config)
         observed, details, authenticated = candidate(previous, config, now)
+    except RemoteProbeError as exc:
+        observed = exc.state if own_tailnet_online() is True else 'observer-offline'
+        details, authenticated = {}, exc.authenticated
     except carter.Refused as exc:
         if not str(exc).startswith('Cannot resolve Carter address'):
             raise
@@ -146,16 +162,30 @@ def tick(now=None):
     boot_changed = health.get('boot_epoch') != previous.get('boot_epoch')
     first_seen = now if boot_changed else previous.get('boot_first_seen', now)
     boot_locked = (False if boot_changed else previous.get('boot_lock_verified', False)) or health.get('screen_state') == 'locked'
+    lock_required = (previous.get('boot_epoch') is not None if boot_changed else
+                     previous.get('boot_lock_required', False)) and not boot_locked
     # Only require lock once after a new boot. Never relock/alert on an ordinary
     # later manual maintenance unlock. Use observer time, not remote clock.
-    if observed == 'healthy' and not boot_locked and now - first_seen > 180:
+    if observed == 'healthy' and lock_required and now - first_seen > 180:
         observed = 'startup-unlocked'
     state, alert = advance(previous, observed, now)
     state.update(details, authenticated_ssh=authenticated,
                  boot_epoch=health.get('boot_epoch'), boot_first_seen=first_seen,
-                 boot_lock_verified=boot_locked)
+                 boot_lock_verified=boot_locked, boot_lock_required=lock_required)
     if alert:
-        state['last_notification'] = notification(observed)
+        state['pending_notification'] = {'state': observed, 'attempts': 0, 'next_attempt': now}
+    pending = state.get('pending_notification')
+    if (pending and pending['state'] == observed and pending['attempts'] < 3
+            and now >= pending['next_attempt']):
+        try:
+            state['last_notification'] = notification(observed)
+        except (OSError, subprocess.TimeoutExpired):
+            state['last_notification'] = {'accepted': False, 'reason': 'notification helper failed'}
+        if state['last_notification']['accepted']:
+            state.pop('pending_notification', None)
+        else:
+            pending['attempts'] += 1
+            pending['next_attempt'] = now + 60 * 2 ** pending['attempts']
     private_json(STATE / 'state.json', state)
     return {key: state.get(key) for key in ('state', 'candidate', 'candidate_count', 'checked_at', 'authenticated_ssh', 'last_notification')}
 
@@ -167,7 +197,14 @@ def install():
         'RunAtLoad': True, 'StartInterval': 60, 'ProcessType': 'Background',
         'EnvironmentVariables': {'PATH': '/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin'}})
     domain = f'gui/{os.getuid()}'
-    loaded = subprocess.run(['launchctl', 'print', domain + '/' + LABEL], capture_output=True).returncode == 0
+    current = subprocess.run(['launchctl', 'print', domain + '/' + LABEL], capture_output=True, text=True)
+    loaded = current.returncode == 0
+    if loaded and changed:
+        if '\tstate = not running' not in current.stdout:
+            return {'installed': True, 'changed': True, 'reload_deferred': True,
+                    'note': 'Existing observer is active; repeat installation after it exits.'}
+        subprocess.run(['launchctl', 'bootout', domain + '/' + LABEL], check=True)
+        loaded = False
     if not loaded:
         subprocess.run(['launchctl', 'enable', domain + '/' + LABEL], check=True)
         subprocess.run(['launchctl', 'bootstrap', domain, str(destination)], check=True)
