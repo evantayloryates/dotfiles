@@ -187,6 +187,16 @@ caffeinate service. Energy's prevent-sleep and restart-after-failure switches
 were enabled and verified; FileVault/login changes and a restart test were
 pending at that checkpoint. No power-cut test has been performed.
 
+The Carter user services were subsequently installed and verified live:
+`caffeinate -dims` held all four expected assertions, a second install preserved
+both its PID and plist modification time, and terminating the owned process
+caused launchd to start a replacement. The lock helper compiled on Carter and
+its API-presence check passed. Its actual locking behavior and next-login
+execution remain untested. The remaining AC profile values (display/disk idle
+timers and Power Nap) need administrator authorization; sleep=0 and autorestart=1
+are already persisted. FileVault is still on and automatic login still off
+pending the action-time confirmation and human macOS authentication.
+
 Primary references: [Apple automatic login](https://support.apple.com/en-gb/102316),
 [Apple Energy settings](https://support.apple.com/en-za/guide/mac-help/-mchlp1168/mac),
 [supported power-connect startup models](https://support.apple.com/en-gb/125517),
