@@ -104,6 +104,37 @@ test probes were cleaned up; the installed app and authenticated Screen Sharing
 session are intentionally retained. No background resumption or monitor is
 scheduled by this checkpoint.
 
+## GUI onboarding and backend status
+
+On Carter, CLI enrollment initially left the app's welcome flow visible. The
+normal Mini Player also showed an off switch and no account while independent
+CLI checks, peer traffic, SSH, and Screen Sharing proved the existing enrolled
+connection was Running/online. The onboarding view's `macbook-pro` label did
+not match the real device and was not an authoritative host identity.
+
+Taylor authorized using Carter's own Codex CLI and configured computer-use
+tools over SSH to resolve this. After verifying independent LAN SSH access,
+the remote agent restarted only Tailscale, preserving credentials and profiles.
+The app recognized the existing login; the optional tour was skipped. Native
+UI readback then showed the normal Devices window, **Connected**, VPN switch
+**on**, and `carter` at `100.86.45.87` under the existing account. Parent-side
+SSH/VNC/backend checks passed afterward with expiry still disabled. No new
+sign-in, device registration, or permission approval was needed.
+
+For future diagnosis, a welcome screen alone does not prove missing network
+authentication. Check the backend and actual connectivity before re-enrolling.
+The vendor's [similar GUI/backend desynchronization report](https://github.com/tailscale/tailscale/issues/21753)
+supports treating stale UI as a possible cause, not proof of this machine's
+underlying cause. Avoid an automatic disconnect/restart on every setup run;
+preserve healthy sessions and verify a separate control path before recovery.
+
+Carter's CLI is `~/.local/bin/codex` and has its computer-use MCP configured.
+An SSH-launched `codex exec` / `codex exec resume` can operate its native GUI.
+Check the exact app/device target and stop other controllers before actions.
+Use a narrow prompt, preserve permissions/credentials, and verify the resulting
+UI and network independently. Do not infer the GUI host from the shell's
+hostname alone.
+
 Primary references:
 
 - [Standalone macOS installation](https://tailscale.com/docs/install/mac)
