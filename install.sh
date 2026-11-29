@@ -13,7 +13,14 @@ log() {
 # Absolute path to this checkout — resolved once so every step below works the
 # same whether install.sh was invoked by relative path, absolute path, or from
 # another directory.
-DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd)"
+DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+
+# Provision macOS dependencies before changing shell or desktop configuration.
+bash "$DOTFILES_DIR/install_brew.sh" || exit 1
+if [[ "$(uname)" == "Darwin" ]] && ! xcrun --find clang >/dev/null 2>&1; then
+  log "❌ Xcode Command Line Tools are still unavailable. Finish the macOS installation prompt and rerun setup."
+  exit 1
+fi
 
 # Install zsh and configure auto-exec hooks
 bash "$DOTFILES_DIR/install_zsh.sh"
@@ -58,11 +65,6 @@ ZSHENV_LINE='source "$HOME/dotfiles/src/exports/dotenv.sh"'
 touch "$ZSHENV"
 grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.env) for ALL shells, incl. non-interactive\n%s\n' "$ZSHENV_LINE" >> "$ZSHENV"
 
-# Homebrew + the formulae this machine expects (image/video tooling). Installs
-# Homebrew if it's missing, and only runs `brew update` when something is
-# actually missing. macOS only; never fatal.
-bash "$DOTFILES_DIR/install_brew.sh"
-
 # Global git settings, and what `git log` relies on (see the file's header).
 bash "$DOTFILES_DIR/install_git.sh"
 
@@ -77,10 +79,10 @@ if [[ "$(uname)" == "Darwin" ]]; then
       log "⚠️  $CONFIG_APP config needs manual migration; existing path left alone"
     fi
   done
-fi
 
-# Shell-independent op wrapper and its user LaunchAgents.
-bash "$DOTFILES_DIR/install_op_agent.sh"
+  # Shell-independent op wrapper and its user LaunchAgents.
+  bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1
+fi
 
 # Clone the GitHub repos this machine expects into ~/src/github. Skips repos
 # already on disk and repos the current git auth can't reach; never fatal.
@@ -151,7 +153,13 @@ if [[ "$(uname)" == "Darwin" ]]; then
   # com.taylor.smart-record: the screen-recording engine agents drive through
   # the smart-record MCP. Built with swiftc (Command Line Tools are enough);
   # skipped when no Swift toolchain is installed. See mcps/smart-record/README.md.
-  if xcrun --find swiftc >/dev/null 2>&1; then
+  if [[ -z "${DOTFILES_INSTALL_SMART_RECORD+x}" && -r "$DOTFILES_DIR/.env" ]]; then
+    . "$DOTFILES_DIR/src/lib/read-env.sh"
+    smart_record_setting="$(ENV_FILE="$DOTFILES_DIR/.env" env_export DOTFILES_INSTALL_SMART_RECORD 2>/dev/null)" && eval "$smart_record_setting"
+  fi
+  if [[ "${DOTFILES_INSTALL_SMART_RECORD:-1}" == 0 ]]; then
+    log "Smart Record skipped (DOTFILES_INSTALL_SMART_RECORD=0)"
+  elif xcrun --find swiftc >/dev/null 2>&1; then
     if bash "$DOTFILES_DIR/mcps/smart-record/src/install.sh" >/dev/null; then
       log "🎥 Built + loaded com.taylor.smart-record LaunchAgent"
     else

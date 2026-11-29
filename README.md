@@ -13,6 +13,28 @@ A self-updating dotfiles system for VS Code dev containers that automatically sy
 
 ## 🚀 Quick Start
 
+### For macOS
+
+Run setup as your regular user from Terminal. A fresh Homebrew installation can
+ask for administrator authorization. Homebrew also provisions Xcode Command
+Line Tools where needed.
+
+```bash
+/bin/bash ~/dotfiles/install.sh
+```
+
+Set `DOTFILES_INSTALL_SMART_RECORD=0` to skip building Smart Record, loading its
+LaunchAgent, and registering its MCP server. Put this setting in the checkout's
+local `.env` to keep it across runs, or pass it for a single run:
+
+```bash
+DOTFILES_INSTALL_SMART_RECORD=0 /bin/bash ~/dotfiles/install.sh
+```
+
+The environment takes precedence over `.env`. Set `DOTFILES_INSTALL_SMART_RECORD=1`
+to enable installation for a run even when `.env` disables it. The opt-out
+leaves an existing Smart Record installation alone.
+
 ### For Dev Containers
 
 Add to your `.devcontainer/devcontainer.json`:
@@ -30,15 +52,14 @@ bash install.sh
 
 ### What install.sh Does
 
-1. ✅ Checks for zsh (installs if missing on Debian/Ubuntu) and adds the auto-exec hooks
-2. 🔗 Links `~/dotfiles` at this checkout (everything else hardcodes that path)
-3. 📄 Installs `.zshrc` into your home directory — **only** if there isn't already a
+1. 🍺 On macOS, provisions Homebrew and the packages setup uses (see below).
+2. ✅ Checks for zsh (installs if missing on Debian/Ubuntu) and adds the auto-exec hooks.
+3. 🔗 Links `~/dotfiles` at this checkout (everything else hardcodes that path).
+4. 📄 Installs `.zshrc` into your home directory — **only** if there isn't already a
    dotfiles-managed one there. An unmanaged `~/.zshrc` is backed up to
    `~/.zshrc.pre-dotfiles.<timestamp>` before being replaced; a managed one is left
    alone so machine-local edits survive.
-4. 🌱 Appends the `.env` loader to `~/.zshenv` (idempotent)
-5. 🍺 macOS only: installs Homebrew if missing, then the formulae this machine
-   expects (see below)
+5. 🌱 Appends the `.env` loader to `~/.zshenv` (idempotent).
 6. 📚 Clones the expected GitHub repos into `~/src/github` (see below)
 7. 🍎 macOS only: system preferences and wallpaper (see below), `~/.hushlogin`,
    and the `src/launchd/` user LaunchAgents
@@ -48,9 +69,10 @@ state, and nothing overwrites machine-local edits without taking a backup first.
 
 ### Homebrew (`install_brew.sh`)
 
-Makes sure Homebrew itself and the image/video toolchain are present. macOS only —
-Homebrew runs on Linux too, but pulling a full install into a devcontainer isn't
-something setup should do behind your back.
+On macOS, installs Homebrew and the media toolchain. It also installs Node.js
+when any of `node`, `npm`, or `npx` is unavailable, and installs the 1Password CLI
+and desktop app when missing. 1Password sign-in and desktop integration approval
+are completed in the app when you first use the broker.
 
 | Formula | Why it's pinned explicitly |
 |---|---|
@@ -71,22 +93,16 @@ they fit. A vertical count marks omitted pages.
 `libtiff` and `webp` would arrive anyway as dependencies of the other two; listing
 them keeps a future `brew autoremove` from taking them back out.
 
-- **Missing Homebrew is installed**, non-interactively (`NONINTERACTIVE=1` skips the
-  installer's RETURN prompt; `sudo` can still ask for your password once, to create
-  the prefix). A fresh install doesn't put `brew` on the *current* process's PATH, so
-  the script looks in both prefixes — `/opt/homebrew` (Apple Silicon) and
-  `/usr/local` (Intel) — and then `eval`s `brew shellenv`, matching the shape
-  `src/path/common.sh` gives interactive shells.
-- **`brew update` only runs when something is actually missing.** It's the expensive
-  step (it fetches every tap), so a re-run with all required formulae present makes zero
-  network calls. Formulae install one at a time, so one broken formula can't take the
-  rest of the list down with it.
+- **Missing Homebrew is installed** using the official installer with the terminal
+  attached for authorization. After installation, setup locates `brew` under
+  `/opt/homebrew` (Apple Silicon) or `/usr/local` (Intel), then loads its shell environment.
+- **`brew update` only runs when a package is missing.** Setup tries the remaining
+  packages after an individual install failure and reports an incomplete dependency
+  stage before applying shell or desktop configuration.
 - **Linking is converged too.** Homebrew records each linked keg under
   `var/homebrew/linked`; if one of ours isn't there, its binaries and headers aren't
   in `$(brew --prefix)/{bin,lib,include}` either and PATH won't find them. Only that
-  case re-links — `brew link` on an already-linked formula is wasted work. None of
-  these four are keg-only, so the keg-only branch is just a note.
-- **Never fatal** — a failed install is logged and the run still exits 0.
+  case re-links. A link refusal for a custom keg-only formula is advisory.
 
 Run it on its own:
 
@@ -94,8 +110,8 @@ Run it on its own:
 bash ~/dotfiles/install_brew.sh
 ```
 
-Override the list for a one-off run with `BREW_FORMULAE="jq ripgrep"`; to change it
-for good, edit the `FORMULAE` array at the top of the script.
+Override the media list for a run with `BREW_FORMULAE="jq ripgrep"`. Node.js and
+1Password checks still run.
 
 ### Repo cloning (`install_repos.sh`)
 

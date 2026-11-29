@@ -1,23 +1,6 @@
 #!/usr/bin/env bash
-#
-# Homebrew + the formulae this machine expects. Called from install.sh; also
-# safe to run on its own.
-#
-# Contract:
-#   - Idempotent, and quiet when nothing is missing.
-#   - `brew update` is the expensive step (it fetches every tap), so it runs
-#     ONLY when at least one formula is actually missing. A re-run with
-#     everything installed touches the network zero times.
-#   - Linking is converged too: a formula that's installed but unlinked gets
-#     re-linked, so $(brew --prefix)/bin matches what src/path/common.sh puts
-#     on PATH.
-#   - Never fatal. A failed install is logged and the run still exits 0, so
-#     the rest of setup completes.
-#   - macOS only. Homebrew runs on Linux, but pulling a full Homebrew install
-#     into a devcontainer is not something setup should do behind your back.
-#
-# Env overrides:
-#   BREW_FORMULAE  space-separated formula list (default: the array below)
+# Provision Homebrew and the packages used by macOS setup.
+# BREW_FORMULAE can override the default media formulae.
 
 [[ "$(uname)" == "Darwin" ]] || exit 0
 
@@ -27,103 +10,116 @@ log() {
   echo "$msg" >> "$HOME/log.txt"
 }
 
-# The formulae this machine expects. Image/video tooling — imagemagick and
-# ffmpeg are the workhorses; libtiff and webp are pinned explicitly because
-# they're also depended on directly (webp for assets/wallpaper.webp) rather
-# than being left as incidental dependencies that a future `brew autoremove`
-# could take out from under us.
-FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
-[[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
-
-# --- Homebrew itself --------------------------------------------------------
-# A fresh install doesn't put brew on PATH for the *current* process (that's
-# what src/path/common.sh does for future shells), so look in both prefixes —
-# /opt/homebrew on Apple Silicon, /usr/local on Intel — before concluding it's
-# missing, and eval `brew shellenv` so the rest of this script can use it.
-
 brew_bin() {
-  command -v brew 2>/dev/null && return 0
+  local candidate
   for candidate in /opt/homebrew/bin/brew /usr/local/bin/brew; do
     [[ -x "$candidate" ]] && { echo "$candidate"; return 0; }
   done
-  return 1
+  command -v brew
 }
 
 BREW="$(brew_bin)"
-
 if [[ -z "$BREW" ]]; then
-  log "🍺 Homebrew not found — installing (this may prompt for your password)"
-  # NONINTERACTIVE=1 skips the installer's "press RETURN to continue" gate.
-  # sudo can still prompt once, to create the prefix; that's unavoidable.
-  if ! NONINTERACTIVE=1 /bin/bash -c \
-      "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"; then
-    log "❌ Homebrew install failed — skipping the package step"
-    exit 0
+  log "🍺 Homebrew not found — running the official installer"
+  if ! installer="$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" || [[ -z "$installer" ]]; then
+    log "❌ Could not download the Homebrew installer"
+    exit 1
+  fi
+  # Upstream detects whether stdin is a terminal. Leave it attached so a
+  # first-time install from Terminal can request administrator authorization.
+  if ! /bin/bash -c "$installer"; then
+    log "❌ Homebrew installation failed. If administrator access is required, rerun setup from Terminal."
+    exit 1
   fi
   BREW="$(brew_bin)"
   if [[ -z "$BREW" ]]; then
-    log "❌ Homebrew installed but brew is still not on PATH — skipping the package step"
-    exit 0
+    log "❌ Homebrew installer finished, but brew could not be located"
+    exit 1
   fi
   log "🍺 Homebrew installed at $BREW"
 fi
 
-# Puts $(brew --prefix)/bin on PATH for the remainder of this script and any
-# child process, which is the same shape src/path/common.sh gives interactive
-# shells. Without it, a just-installed brew's formulae wouldn't be callable
-# until the next login.
-eval "$("$BREW" shellenv)"
+shellenv="$("$BREW" shellenv)" && eval "$shellenv" || exit 1
+HOMEBREW_PREFIX="$("$BREW" --prefix)" || exit 1
+export HOMEBREW_NO_AUTO_UPDATE=1
 
-HOMEBREW_PREFIX="$("$BREW" --prefix)"
-
-# --- Formulae ---------------------------------------------------------------
-# One `brew list` for the whole set rather than one `brew info` per formula:
-# each brew invocation carries a fixed Ruby startup cost, and this step runs
-# on every setup.
-
-installed="$("$BREW" list --formula 2>/dev/null)"
-
-missing=()
-for formula in "${FORMULAE[@]}"; do
-  grep -qx "$formula" <<< "$installed" || missing+=("$formula")
-done
-
-if [[ ${#missing[@]} -gt 0 ]]; then
-  log "🍺 Missing ${#missing[@]} formula(e): ${missing[*]}"
-  log "  🔄 brew update…"
-  "$BREW" update >/dev/null 2>&1 || log "  ⚠️  brew update failed — installing against the current tap state anyway"
-
-  # Install one at a time so a single broken formula can't take the rest of
-  # the list down with it.
-  for formula in "${missing[@]}"; do
-    if "$BREW" install "$formula" >/dev/null 2>&1; then
-      log "  ✅ Installed $formula"
-    else
-      log "  ❌ Failed to install $formula"
-    fi
+. "$(cd "$(dirname "$0")" && pwd)/src/lib/resolve-binary.sh"
+has_node_tools() {
+  local binary path
+  for binary in node npm npx; do
+    path="$(resolve_binary "$binary" 2>/dev/null)" && [[ -x "$path" ]] || return 1
   done
-else
-  log "🟰 All ${#FORMULAE[@]} Homebrew formula(e) already installed — skipping brew update"
+}
+
+has_op_cli() {
+  # Match the official CLI paths the broker uses even when PATH has our wrapper.
+  [[ -x /opt/homebrew/bin/op || -x /usr/local/bin/op ]]
+}
+
+has_op_app() {
+  [[ -d /Applications/1Password.app || -d "$HOME/Applications/1Password.app" ]]
+}
+
+FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
+[[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
+if ! has_node_tools; then
+  grep -Fxq node < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(node)
 fi
 
-# --- Linking ----------------------------------------------------------------
-# Homebrew records each linked keg as a symlink under var/homebrew/linked. If
-# one of ours isn't there, its binaries and headers aren't in
-# $(brew --prefix)/{bin,lib,include} either, and PATH won't find them. Re-link
-# only in that case — `brew link` on an already-linked formula is wasted work.
-# A keg-only formula (never linked by design) fails here; that's expected and
-# only worth a note.
-
+installed="$("$BREW" list --formula)" || exit 1
+missing=()
 for formula in "${FORMULAE[@]}"; do
-  # Skip anything that isn't installed — a failed install above is already logged.
-  [[ -d "$HOMEBREW_PREFIX/Cellar/$formula" ]] || continue
-  [[ -e "$HOMEBREW_PREFIX/var/homebrew/linked/$formula" ]] && continue
+  grep -Fxq -- "$formula" <<< "$installed" || missing+=("$formula")
+done
 
-  if "$BREW" link --overwrite "$formula" >/dev/null 2>&1; then
-    log "  🔗 Linked $formula into $HOMEBREW_PREFIX"
+if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app; then
+  log "  🔄 brew update…"
+  "$BREW" update || log "  ⚠️  brew update failed — trying the current package metadata"
+fi
+
+failed=0
+for formula in "${missing[@]}"; do
+  if "$BREW" install --formula "$formula"; then
+    log "  ✅ Installed $formula"
   else
-    log "  ℹ️  $formula is installed but not linked (keg-only) — nothing to do"
+    log "  ❌ Failed to install $formula"
+    failed=1
   fi
 done
 
-exit 0
+if ! has_op_cli; then
+  if "$BREW" install --cask 1password-cli && has_op_cli; then
+    log "  ✅ Installed the 1Password CLI"
+  else
+    log "  ❌ 1Password CLI unavailable at /opt/homebrew/bin/op or /usr/local/bin/op"
+    failed=1
+  fi
+fi
+
+if ! has_op_app; then
+  if "$BREW" install --cask 1password && has_op_app; then
+    log "  ✅ Installed the 1Password desktop app"
+  else
+    log "  ❌ Could not install the 1Password desktop app"
+    failed=1
+  fi
+fi
+
+# Relink installed kegs that are missing their Homebrew links. Custom
+# BREW_FORMULAE entries can be keg-only, so a link refusal is advisory.
+for formula in "${FORMULAE[@]}"; do
+  [[ -d "$HOMEBREW_PREFIX/Cellar/$formula" ]] || continue
+  [[ -e "$HOMEBREW_PREFIX/var/homebrew/linked/$formula" ]] && continue
+  if "$BREW" link --overwrite "$formula"; then
+    log "  🔗 Linked $formula into $HOMEBREW_PREFIX"
+  else
+    log "  ⚠️  $formula is installed but could not be linked"
+  fi
+done
+
+if ! has_node_tools; then
+  log "  ❌ Node.js, npm, and npx must all be available after package setup"
+  failed=1
+fi
+
+exit "$failed"
