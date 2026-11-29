@@ -61,6 +61,27 @@ qualification; no reboot is performed by this installer.
 
 Tests: `python3 -B -m unittest discover -s src/tailscale -p 'test_*.py' -v`.
 
+## Carter qualification checkpoint — 2026-11-29
+
+Installed official standalone 1.104.7 on Carter, with Tailscale Developer ID and
+Gatekeeper checks passing. The scoped installer reused the app and configured
+start-at-login. Carter's system extension inventory reports its exact signed
+Network Extension as **activated waiting for user**. The bounded `--check`
+reports that first-launch onboarding is pending; enrollment has not been claimed.
+Penelope is currently Running on the expected tailnet, and the shared broker
+successfully read the scoped enrollment item's metadata; no key was transferred
+to Carter during this checkpoint.
+
+Next step: approve Carter's Tailscale Network Extension/VPN configuration in
+macOS. Then run the enrollment stage using the shared broker (or its private
+stdin-over-SSH bootstrap transport), verify the actual assigned MagicDNS name
+and IP, and switch Carter's shared endpoint only after authenticated SSH and
+Screen Sharing pass over that address. Existing Carter commands retain the
+verified LAN endpoint until then. Temporary installer staging and the owned
+unbounded CLI probe were cleaned up; installed app, existing Screen Sharing
+session, and both repositories remain intact. No background resumption or
+monitor is scheduled by this checkpoint.
+
 Primary references:
 
 - [Standalone macOS installation](https://tailscale.com/docs/install/mac)
