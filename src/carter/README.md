@@ -263,6 +263,32 @@ The live settings evidence is kept privately on Carter in
 profile files remain there for audit/restore. New apps or an OS upgrade warrant
 another profile/UI audit.
 
+### Quiet-server reboot regression
+
+The first post-configuration restart passed on 2026-11-29: boot epoch
+`1795981418` changed to `1795985375`, automatic console login was `taylor`, and
+the actual screen-state helper reported locked without another password entry.
+The lock job ran once/exited 0. Caffeinate and the broker ran, Tailscale returned
+Running/online with no key expiry, and authenticated tailnet SSH/RFB checks
+passed. The complete always-on check passed. Karabiner's profile was readable,
+configuration matched the repository, core/console/HID services ran, and
+keyrepeat ran once/exited 0. All five optional jobs stayed disabled/unloaded;
+the full installed profile matched and the silent notification probe was denied.
+A repeated role apply preserved core job PIDs/run counts and the saved baseline.
+42 Carter tests, four MCP-registration tests, shell syntax and Swift typecheck
+passed. Penelope's scheduled observer returned healthy with boot lock verified.
+
+That test also found several maintenance apps relaunched despite the two TAL
+save-state preferences being false. The role now also sets the existing OS
+launch-side `LoginwindowLaunchesRelaunchApps=false`. This private preference must
+be verified after OS upgrades. **Its second-reboot regression is pending**:
+Messages blocked the normal restart while the desktop was locked, and native
+macOS automation could not access its sign-in window. Taylor was asked to unlock
+Carter so the window can be quit normally; no force quit, unsaved-work discard or
+lock bypass was used. Until that test passes, do not claim clean app-free login.
+Apple's supported user-facing control remains
+[Reopen windows when logging back in](https://support.apple.com/en-gb/102318).
+
 ## Unattended power recovery
 
 `install.sh` applies `src/carter/always_on.py --lock-on-login` only when the
