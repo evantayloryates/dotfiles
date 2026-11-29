@@ -75,9 +75,8 @@ has_karabiner() {
 
 # The package can start Karabiner's agents, which create a default config
 # when none exists. Put the repo link in place before running the package.
-if [[ "$CARTER_SERVER" == 0 ]]; then
-  /bin/sh "$DOTFILES_DIR/src/karabiner/install.sh" || exit 1
-fi
+# Karabiner is required on Carter too: Taylor keeps his custom maintenance UI.
+/bin/sh "$DOTFILES_DIR/src/karabiner/install.sh" || exit 1
 
 FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
 [[ "$CARTER_SERVER" == 1 ]] && FORMULAE=()
@@ -96,8 +95,8 @@ for formula in "${FORMULAE[@]}"; do
   grep -Fxq -- "$formula" <<< "$installed" || missing+=("$formula")
 done
 
-if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app ||
-   { [[ "$CARTER_SERVER" == 0 ]] && { ! has_ghostty || ! has_karabiner; }; }; then
+if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app || ! has_karabiner ||
+   { [[ "$CARTER_SERVER" == 0 ]] && ! has_ghostty; }; then
   log "  🔄 brew update…"
   "$BREW" update || log "  ⚠️  brew update failed — trying the current package metadata"
 fi
@@ -139,7 +138,7 @@ if [[ "$CARTER_SERVER" == 0 ]] && ! has_ghostty; then
   fi
 fi
 
-if [[ "$CARTER_SERVER" == 0 ]] && ! has_karabiner; then
+if ! has_karabiner; then
   if "$BREW" install --cask karabiner-elements && has_karabiner; then
     log "  ✅ Installed Karabiner-Elements. Follow its macOS permission prompts to enable remapping."
   else

@@ -129,6 +129,7 @@ class ServerModeTests(unittest.TestCase):
              patch.object(server, 'write_preference', side_effect=write), \
              patch.object(server, 'disabled_jobs', side_effect=lambda: dict(disabled)), \
              patch.object(server, 'job_status', return_value={'loaded': True, 'state': 'running', 'pid': '44'}), \
+             patch.object(server, 'ensure_keyboard_tuning'), \
              patch.object(server, 'application_ids', return_value=['fixture.app']), \
              patch.object(server, 'audit', return_value={}):
             server.apply()
@@ -141,7 +142,20 @@ class ServerModeTests(unittest.TestCase):
 
     def test_core_services_cannot_be_disabled(self):
         self.assertFalse(set(server.OPTIONAL) & {'com.taylor.op-agent', 'com.taylor.dotfiles-path',
-            'com.taylor.tailscale-app', 'com.taylor.caffeinate', 'com.taylor.carter-lock-on-login'})
+            'com.taylor.tailscale-app', 'com.taylor.caffeinate', 'com.taylor.carter-lock-on-login', 'com.taylor.keyrepeat'})
+
+    def test_keyboard_tuning_is_reenabled_without_restarting_a_loaded_job(self):
+        label = 'com.taylor.keyrepeat'
+        p = self.home / 'Library/LaunchAgents' / (label + '.plist')
+        p.parent.mkdir(parents=True)
+        p.write_bytes(plistlib.dumps({'Label': label}))
+        server.run.side_effect = None
+        server.run.return_value = subprocess.CompletedProcess([], 0, '')
+        with patch.object(server, 'disabled_jobs', return_value={label: True}), \
+             patch.object(server, 'job_status', return_value={'loaded': True, 'state': 'running', 'pid': '12'}):
+            server.ensure_keyboard_tuning()
+        self.assertEqual(server.run.call_count, 1)
+        self.assertIn('enable', server.run.call_args.args[0])
 
     def test_disabled_overrides_support_current_and_legacy_launchctl_output(self):
         server.run.side_effect = None

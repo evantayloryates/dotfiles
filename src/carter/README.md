@@ -157,8 +157,11 @@ Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
 ## Quiet server role
 
 Carter's full `install.sh` now selects a host-scoped server role. It retains the
-Codex CLI/Computer Use runtime, 1Password broker, Tailscale and the tested
-always-on/login/lock setup. It skips workstation app installation, automatic
+Codex CLI/Computer Use runtime, 1Password broker, Tailscale, Karabiner, the small
+login-time key-repeat tuning job, and the tested always-on/login/lock setup.
+Karabiner is an explicit required exception: its existing remapping configuration,
+driver permissions and both original background helpers remain enabled. It skips
+unneeded workstation app installation, automatic
 project cloning, desktop workspace opening, wallpaper/defaults scripts and
 workstation LaunchAgents. Existing apps, files and recordings are preserved.
 Spotlight indexing, exclusions and its keyboard shortcut are outside this role.

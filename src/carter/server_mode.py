@@ -17,14 +17,14 @@ import subprocess
 import sys
 import uuid
 
-from always_on import require_carter
+from always_on import require_carter, install_plist
 
 ROOT = Path(__file__).resolve().parent
 STATE = Path.home() / '.local/state/carter-server-mode'
 PROFILE_ID = 'dev.taylor.carter.server-mode'
 PROBE_ID = 'dev.taylor.carter.notification-probe'
 OPTIONAL = (
-    'com.taylor.mcp-tokens', 'com.taylor.keyrepeat', 'com.taylor.docker-prune',
+    'com.taylor.mcp-tokens', 'com.taylor.docker-prune',
     'com.taylor.storage-retention', 'com.taylor.claude-tmp-gc',
     'com.taylor.agent-resource-monitor', 'com.taylor.resource-focus',
     'com.taylor.btle-watch', 'com.taylor.btle-events', 'com.taylor.smart-record',
@@ -49,6 +49,20 @@ PREFERENCES = {
                               'EnableStandardClickToShowDesktop': False},
     'com.apple.systemsound': {'com.apple.sound.uiaudio.enabled': False},
 }
+
+
+def ensure_keyboard_tuning():
+    """Karabiner and the small login-time HID tuning are required maintenance UI."""
+    label = 'com.taylor.keyrepeat'
+    destination = Path.home() / 'Library/LaunchAgents' / (label + '.plist')
+    if not destination.exists():
+        install_plist(destination, {'Label': label, 'RunAtLoad': True,
+            'ProgramArguments': ['/bin/zsh', str(Path.home() / 'dotfiles/src/launchd/key-repeat.sh')]})
+    target = f'gui/{os.getuid()}/{label}'
+    if disabled_jobs().get(label, False):
+        run(['/bin/launchctl', 'enable', target], True)
+    if not job_status(label)['loaded']:
+        run(['/bin/launchctl', 'bootstrap', f'gui/{os.getuid()}', destination], True)
 
 
 def run(args, check=False, **kwargs):
@@ -273,6 +287,7 @@ def apply():
             deferred.append(label)
         elif status['loaded']:
             run(['/bin/launchctl', 'bootout', target], True)
+    ensure_keyboard_tuning()
     profile, digest, changed = generate_profile()
     runtime = Path.home() / '.venvs/dotfiles/bin/python'
     if runtime.is_file() and (Path.home() / '.codex/config.toml').is_file():
@@ -292,6 +307,8 @@ def audit():
             if (Path.home() / 'Library/LaunchAgents' / (label + '.plist')).exists()}
     return {'role': read_json(STATE / 'applied.json', {}).get('role'),
             'preference_matches': preference_checks, 'optional_jobs': jobs,
+            'keyboard_tuning': dict(job_status('com.taylor.keyrepeat'),
+                                    disabled=disabled.get('com.taylor.keyrepeat', False)),
             'profile': profile_status(), 'maintenance': read_json(STATE / 'maintenance.json', {'active': False}),
             'spotlight': 'untouched', 'ui_verification': read_json(STATE / 'ui-verification.json', {})}
 
@@ -400,7 +417,7 @@ def main(argv=None):
         result = audit()
     print(json.dumps(result, indent=2))
     if args.action == 'verify':
-        return 0 if result['profile']['current'] and all(all(v.values()) for v in result['preference_matches'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) else 1
+        return 0 if result['profile']['current'] and all(all(v.values()) for v in result['preference_matches'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) and not result['keyboard_tuning']['disabled'] else 1
     return 0
 
 
