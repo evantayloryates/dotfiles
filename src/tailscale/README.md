@@ -93,8 +93,13 @@ inspection confirmed Screen Sharing's established connection from Penelope's
 tailnet IP to `100.86.45.87:5900`. The shared command default is now the verified
 MagicDNS name, with self-connection guards retained.
 
-Node-key expiry is 2027-05-28. No physically off-LAN, logout, or reboot test was
-performed, and expiry was not disabled. Temporary installer staging and owned
+On Taylor's subsequent explicit authorization and final confirmation, Carter's
+node-key expiry was disabled in its admin-console device settings. Reloaded
+server-side state showed **Expiry disabled / No expiry**, and the client reported
+`key_expiry: null`. The node remains Running/online and authenticated SSH/VNC
+checks pass. This applies to Carter only; the generic installer does not disable
+other devices' expiry or change the enrollment key's separate expiration.
+No physically off-LAN, logout, or reboot test was performed. Temporary installer staging and owned
 test probes were cleaned up; the installed app and authenticated Screen Sharing
 session are intentionally retained. No background resumption or monitor is
 scheduled by this checkpoint.

@@ -126,8 +126,11 @@ tailnet endpoint. An authenticated desktop was also rendered, and independent
 socket inspection confirmed Screen Sharing was connected to `100.86.45.87:5900`.
 Tailscale ping confirmed an encrypted peer path. A repeated
 installer run with empty credential input succeeded using the existing login,
-proving no enrollment key was needed on the healthy second run. Node-key expiry
-is currently 2027-05-28; no expiry protection was silently disabled. A physically
+proving no enrollment key was needed on the healthy second run. Taylor then
+explicitly authorized disabling Carter's node-key expiry. The admin console
+persisted **Expiry disabled / No expiry** after reload, and Carter's client
+reported `key_expiry: null`; authenticated SSH and VNC listener checks still
+passed. The reusable enrollment key's separate expiration is unchanged. A physically
 off-LAN or post-reboot test has not been performed.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
