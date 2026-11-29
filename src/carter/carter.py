@@ -39,6 +39,8 @@ def standard_screen_sharing_enabled():
 
 def configure_standard_screen_sharing():
     """Run only in Carter's local setup; preserve other server host settings."""
+    if platform.system() != 'Darwin' or not any(name.split('.')[0] == 'carter' for name in local_names()):
+        raise Refused('Standard-only server configuration must run on Carter itself.')
     if standard_screen_sharing_enabled():
         return
     subprocess.run(['sudo', '/usr/bin/defaults', 'write', SCREEN_SHARING_DOMAIN,

@@ -19,18 +19,30 @@ spec.loader.exec_module(carter)
 class CarterTests(unittest.TestCase):
     def test_standard_screen_sharing_repeat_never_requests_sudo(self):
         data = plistlib.dumps({'hostSettings': {'preventHighPerformanceConnections': True}})
-        with patch.object(carter.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, data)) as run:
+        with patch.object(carter, 'local_names', return_value={'carter'}), \
+             patch.object(carter.platform, 'system', return_value='Darwin'), \
+             patch.object(carter.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, data)) as run:
             carter.configure_standard_screen_sharing()
             self.assertEqual(run.call_count, 1)
             self.assertNotIn('sudo', run.call_args.args[0])
 
     def test_standard_screen_sharing_merges_one_key_and_verifies_persistence(self):
-        with patch.object(carter, 'standard_screen_sharing_enabled', side_effect=[False, True]), \
+        with patch.object(carter, 'local_names', return_value={'carter.local'}), \
+             patch.object(carter.platform, 'system', return_value='Darwin'), \
+             patch.object(carter, 'standard_screen_sharing_enabled', side_effect=[False, True]), \
              patch.object(carter.subprocess, 'run') as run:
             carter.configure_standard_screen_sharing()
             self.assertEqual(run.call_args.args[0], ['sudo', '/usr/bin/defaults', 'write',
                 carter.SCREEN_SHARING_DOMAIN, 'hostSettings', '-dict-add',
                 'preventHighPerformanceConnections', '-bool', 'true'])
+
+    def test_standard_server_setting_refuses_client_before_any_write(self):
+        with patch.object(carter, 'local_names', return_value={'penelope'}), \
+             patch.object(carter.platform, 'system', return_value='Darwin'), \
+             patch.object(carter.subprocess, 'run') as run:
+            with self.assertRaises(carter.Refused):
+                carter.configure_standard_screen_sharing()
+            run.assert_not_called()
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

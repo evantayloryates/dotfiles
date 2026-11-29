@@ -71,6 +71,14 @@ connection must be tested after applying the setting; an already-open chooser
 reflects the previous negotiation. See [Apple's host restriction](https://developer.apple.com/documentation/devicemanagement/screensharinghostsettings)
 and [connection types](https://support.apple.com/en-ie/guide/mac-help/mchl1883115d/27/mac/27).
 
+On 2026-11-29 the Standard-only setup was added, tested, published and synced to
+Carter, but its live host preference was still absent and sudo authorization
+unavailable. The current chooser was continued manually in Standard mode.
+Native computer use refused access to Terminal, so no password prompt was
+opened. Taylor was asked to run the local always-on command above in Carter's
+Terminal and authenticate there. The next step is preference readback and a
+fresh connection test. This is separate from the pending FileVault confirmation.
+
 In **System Settings > General > Sharing**, enable **Remote Login** and
 **Screen Sharing**, allowing the intended account. Keep normal macOS account
 authentication. Authentication, macOS permission approvals, and the first Screen
