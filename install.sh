@@ -100,6 +100,10 @@ if [[ "$(uname)" == "Darwin" ]]; then
   # Idempotent Tailscale install/enrollment, after the shared credential broker.
   # First macOS Network Extension/VPN consent remains a human onboarding step.
   bash "$DOTFILES_DIR/install_tailscale.sh" || exit 1
+  # Server availability is specific to Carter; never apply it to a laptop.
+  if [[ "$(/usr/sbin/scutil --get LocalHostName 2>/dev/null | tr '[:upper:]' '[:lower:]')" == carter ]]; then
+    python3 "$DOTFILES_DIR/src/carter/always_on.py" --lock-on-login || exit 1
+  fi
 fi
 
 # Clone the GitHub repos this machine expects into ~/src/github. Skips repos

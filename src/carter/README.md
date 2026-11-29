@@ -134,3 +134,60 @@ passed. The reusable enrollment key's separate expiration is unchanged. A physic
 off-LAN or post-reboot test has not been performed.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
+
+## Unattended power recovery
+
+`install.sh` applies `src/carter/always_on.py --lock-on-login` only when the
+Mac's LocalHostName is `carter`. Run it locally on Carter as `taylor`:
+
+```sh
+python3 ~/dotfiles/src/carter/always_on.py --lock-on-login
+python3 ~/dotfiles/src/carter/always_on.py --check
+```
+
+The profile disables AC idle/system/display/disk sleep, enables wake for network
+access and restart after power failure, disables Power Nap and automatic logout,
+and preserves existing wake schedules. Sudo authorizes only the power settings
+and any nonzero automatic-logout delay. `--user-only --lock-on-login` installs
+the user services without administrator authentication.
+
+macOS already supplies `/usr/bin/caffeinate`; no third-party app is needed.
+The `com.taylor.caffeinate` user LaunchAgent runs `caffeinate -dims` at login and
+launchd restarts it if it exits. Repeating setup preserves a healthy running job.
+The user's screen-saver idle timer is set to zero. Manual locking remains
+available and the desktop lock does not log out the account or stop services.
+
+For automatic cold-boot recovery, Taylor chose **FileVault off, automatic login
+as taylor, then immediately lock the desktop**. FileVault and automatic login
+are human-authenticated macOS settings: the installer never collects, stores or
+passes a login password or turns FileVault off. Confirm them in System Settings
+and keep the Lock Screen password requirement immediate. Without FileVault,
+the login password/desktop lock does not provide equivalent protection for
+stored data against physical access or theft. There is also a brief interval
+between automatic login and the lock agent starting; this is not a pre-login
+security boundary. Avoid storing unnecessary sensitive data on this server.
+
+The once-per-Aqua-login `com.taylor.carter-lock-on-login` agent runs a small
+locally compiled helper. It uses macOS's private `SACLockScreenImmediate` API,
+verifies `CGSSessionScreenIsLocked`, and retries failures every 15 seconds.
+There is no GUI scripting or Accessibility grant. Setup verifies API presence
+without locking the active desktop and leaves the agent for the next login;
+an actual lock and restart test are still necessary. The API is private and
+could change in a macOS upgrade, so recheck it after OS updates.
+
+Carter is `Macmini9,1` (M1, 2020). It supports restart after an unexpected power
+failure, but not the newer “Always start up when power is connected” feature
+available on newer Macs. Do not shut it down deliberately expecting a smart
+plug power cycle to restart it. A UPS that cleanly shuts it down can have the
+same limitation. Do not disable security updates to avoid restarts.
+
+Audit on 2026-11-29 initially found FileVault on, automatic login off, one-minute
+system sleep, ten-minute display sleep, restart after power failure off, and no
+caffeinate service. Energy's prevent-sleep and restart-after-failure switches
+were enabled and verified; FileVault/login changes and a restart test were
+pending at that checkpoint. No power-cut test has been performed.
+
+Primary references: [Apple automatic login](https://support.apple.com/en-gb/102316),
+[Apple Energy settings](https://support.apple.com/en-za/guide/mac-help/-mchlp1168/mac),
+[supported power-connect startup models](https://support.apple.com/en-gb/125517),
+and [Chromium's login.framework integration](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/base/mac/login_util.cc).
