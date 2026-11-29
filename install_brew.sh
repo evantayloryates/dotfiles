@@ -43,7 +43,8 @@ shellenv="$("$BREW" shellenv)" && eval "$shellenv" || exit 1
 HOMEBREW_PREFIX="$("$BREW" --prefix)" || exit 1
 export HOMEBREW_NO_AUTO_UPDATE=1
 
-. "$(cd "$(dirname "$0")" && pwd)/src/lib/resolve-binary.sh"
+DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "$DOTFILES_DIR/src/lib/resolve-binary.sh"
 has_node_tools() {
   local binary path
   for binary in node npm npx; do
@@ -65,6 +66,14 @@ has_ghostty() {
      -x "$HOME/Applications/Ghostty.app/Contents/MacOS/ghostty" ]]
 }
 
+has_karabiner() {
+  [[ -d /Applications/Karabiner-Elements.app || -d "$HOME/Applications/Karabiner-Elements.app" ]]
+}
+
+# The package can start Karabiner's agents, which create a default config
+# when none exists. Put the repo link in place before running the package.
+/bin/sh "$DOTFILES_DIR/src/karabiner/install.sh" || exit 1
+
 FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
 [[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
 if ! has_node_tools; then
@@ -77,7 +86,7 @@ for formula in "${FORMULAE[@]}"; do
   grep -Fxq -- "$formula" <<< "$installed" || missing+=("$formula")
 done
 
-if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app || ! has_ghostty; then
+if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app || ! has_ghostty || ! has_karabiner; then
   log "  🔄 brew update…"
   "$BREW" update || log "  ⚠️  brew update failed — trying the current package metadata"
 fi
@@ -115,6 +124,15 @@ if ! has_ghostty; then
     log "  ✅ Installed Ghostty"
   else
     log "  ❌ Could not install Ghostty"
+    failed=1
+  fi
+fi
+
+if ! has_karabiner; then
+  if "$BREW" install --cask karabiner-elements && has_karabiner; then
+    log "  ✅ Installed Karabiner-Elements. Follow its macOS permission prompts to enable remapping."
+  else
+    log "  ❌ Could not install Karabiner-Elements"
     failed=1
   fi
 fi

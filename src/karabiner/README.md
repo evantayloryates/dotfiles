@@ -1,15 +1,21 @@
 # Karabiner-Elements config
 
-`~/.config/karabiner` links to this entire directory. Karabiner requires a
-directory symlink: linking only `karabiner.json` can break change detection.
+macOS setup links `~/.config/karabiner` to this directory before installing the
+`karabiner-elements` Homebrew cask, so Karabiner starts with the repo config.
+The signed package may request administrator authorization. Karabiner watches
+the directory for changes, so the link points to the whole directory.
 The active profile is in `karabiner.json`, and the reusable rule is in
 `assets/complex_modifications/`. Karabiner's automatic backups remain local
 and Git-ignored.
 
-Run `./install.sh` here to check or install the link. It refuses to replace
-another directory or a link to a different source. After moving the directory,
-restart the user server once so it monitors the new path:
+Run `./install.sh` here to check or install just the link. An existing directory
+or a link to a different source requires manual migration. If the Karabiner
+user server is already loaded, the installer restarts it when creating the
+link so it watches the repo path. Reruns with the correct link skip the restart.
 
-```sh
-launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server"
-```
+Open Karabiner-Elements and follow its first-run prompts to enable remapping.
+Keep its background items enabled, grant Accessibility, and allow the
+Karabiner VirtualHIDDevice driver in **System Settings → General → Login Items
+& Extensions → Driver Extensions**. Versions through 15.9 also require Input
+Monitoring. `systemextensionsctl list` reports the driver as `[activated enabled]`
+after approval. See the [required macOS settings](https://karabiner-elements.pqrs.org/docs/manual/misc/required-macos-settings/).

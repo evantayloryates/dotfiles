@@ -5,8 +5,9 @@ source_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 target="$HOME/.config/karabiner"
 linked=0
 
+test -f "$source_dir/karabiner.json"
 if [ -L "$target" ]; then
-  [ "$(readlink "$target")" = "$source_dir" ] || {
+  [ "$target" -ef "$source_dir" ] || {
     echo "Existing Karabiner symlink points elsewhere: $target" >&2
     exit 1
   }
@@ -19,8 +20,16 @@ else
   linked=1
 fi
 
-test -f "$target/karabiner.json"
 if [ "$linked" -eq 1 ] && command -v launchctl >/dev/null 2>&1; then
-  launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.Karabiner-Console-User-Server" 2>/dev/null || true
+  domain="gui/$(id -u)"
+  for label in org.pqrs.service.agent.Karabiner-Console-User-Server-v3 \
+               org.pqrs.service.agent.Karabiner-Console-User-Server; do
+    if launchctl print "$domain/$label" >/dev/null 2>&1; then
+      if ! launchctl kickstart -k "$domain/$label"; then
+        echo "Karabiner could not restart its user server; it can reload the link at the next login." >&2
+      fi
+      break
+    fi
+  done
 fi
 echo "Karabiner source linked: $target -> $source_dir"

@@ -68,16 +68,9 @@ grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.en
 # Global git settings, and what `git log` relies on (see the file's header).
 bash "$DOTFILES_DIR/install_git.sh"
 
-# Keep app-owned config at its expected path while versioning its source here.
-# Scoped installers refuse to replace an existing real directory or a link to
-# another location, so setup never overwrites local app settings.
 if [[ "$(uname)" == "Darwin" ]]; then
+  # The scoped installer protects existing Ghostty configuration.
   bash "$DOTFILES_DIR/src/ghostty/install.sh" || exit 1
-  if bash "$DOTFILES_DIR/src/karabiner/install.sh"; then
-    log "🔗 Linked karabiner config from dotfiles"
-  else
-    log "⚠️  karabiner config needs manual migration; existing path left alone"
-  fi
 
   # Shell-independent op wrapper and its user LaunchAgents.
   bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1
