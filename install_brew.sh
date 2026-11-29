@@ -60,6 +60,11 @@ has_op_app() {
   [[ -d /Applications/1Password.app || -d "$HOME/Applications/1Password.app" ]]
 }
 
+has_ghostty() {
+  [[ -x /Applications/Ghostty.app/Contents/MacOS/ghostty ||
+     -x "$HOME/Applications/Ghostty.app/Contents/MacOS/ghostty" ]]
+}
+
 FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
 [[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
 if ! has_node_tools; then
@@ -72,7 +77,7 @@ for formula in "${FORMULAE[@]}"; do
   grep -Fxq -- "$formula" <<< "$installed" || missing+=("$formula")
 done
 
-if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app; then
+if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app || ! has_ghostty; then
   log "  🔄 brew update…"
   "$BREW" update || log "  ⚠️  brew update failed — trying the current package metadata"
 fi
@@ -101,6 +106,15 @@ if ! has_op_app; then
     log "  ✅ Installed the 1Password desktop app"
   else
     log "  ❌ Could not install the 1Password desktop app"
+    failed=1
+  fi
+fi
+
+if ! has_ghostty; then
+  if "$BREW" install --cask ghostty && has_ghostty; then
+    log "  ✅ Installed Ghostty"
+  else
+    log "  ❌ Could not install Ghostty"
     failed=1
   fi
 fi

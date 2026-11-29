@@ -70,8 +70,9 @@ state, and nothing overwrites machine-local edits without taking a backup first.
 ### Homebrew (`install_brew.sh`)
 
 On macOS, installs Homebrew and the media toolchain. It also installs Node.js
-when any of `node`, `npm`, or `npx` is unavailable, and installs the 1Password CLI
-and desktop app when missing. 1Password sign-in and desktop integration approval
+when any of `node`, `npm`, or `npx` is unavailable, and installs Ghostty, the
+1Password CLI, and the 1Password desktop app when missing. Setup links Ghostty's
+config to the repository. 1Password sign-in and desktop integration approval
 are completed in the app when you first use the broker.
 
 | Formula | Why it's pinned explicitly |
@@ -110,8 +111,8 @@ Run it on its own:
 bash ~/dotfiles/install_brew.sh
 ```
 
-Override the media list for a run with `BREW_FORMULAE="jq ripgrep"`. Node.js and
-1Password checks still run.
+Override the media list for a run with `BREW_FORMULAE="jq ripgrep"`. Node.js,
+Ghostty, and 1Password checks still run.
 
 ### Repo cloning (`install_repos.sh`)
 

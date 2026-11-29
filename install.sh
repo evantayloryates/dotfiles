@@ -72,13 +72,12 @@ bash "$DOTFILES_DIR/install_git.sh"
 # Scoped installers refuse to replace an existing real directory or a link to
 # another location, so setup never overwrites local app settings.
 if [[ "$(uname)" == "Darwin" ]]; then
-  for CONFIG_APP in ghostty karabiner; do
-    if bash "$DOTFILES_DIR/src/$CONFIG_APP/install.sh"; then
-      log "🔗 Linked $CONFIG_APP config from dotfiles"
-    else
-      log "⚠️  $CONFIG_APP config needs manual migration; existing path left alone"
-    fi
-  done
+  bash "$DOTFILES_DIR/src/ghostty/install.sh" || exit 1
+  if bash "$DOTFILES_DIR/src/karabiner/install.sh"; then
+    log "🔗 Linked karabiner config from dotfiles"
+  else
+    log "⚠️  karabiner config needs manual migration; existing path left alone"
+  fi
 
   # Shell-independent op wrapper and its user LaunchAgents.
   bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1
