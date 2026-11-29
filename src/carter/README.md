@@ -299,6 +299,86 @@ passed during implementation. Final evidence is kept privately on Carter in
 has no pending setup actions. Carter was left locked and online. This was a
 normal reboot test, not an actual power-cut or physically off-LAN test.
 
+## Plex on Carter
+
+Carter runs native Plex Media Server 1.43.5.11079-b3b13e506, enrolled in Taylor's
+existing Plex account. The official download checksum, code signature and
+Gatekeeper assessment passed. Plex's database stays on the internal SSD; media
+stays on the external APFS `Media` volume (UUID
+`064B4C1E-F2A7-43DA-ACA0-781C35D58B12`). Only these roots are configured:
+
+| Library | Media directory |
+| --- | --- |
+| Movies | `/Volumes/Media/plex-media/cinemas` |
+| TV Shows | `/Volumes/Media/plex-media/series` |
+
+The separate adult-labeled folder was excluded from setup and playback testing;
+it was not traversed, played or changed. No media files were deleted or moved.
+Four stale Penelope library definitions were removed through Plex's library API.
+Their prior database and preferences are retained privately at
+`/Users/taylor/.local/state/carter-plex-migration/20261129T214918Z/` on Penelope.
+The old Penelope server started for that cleanup was stopped; its app is retained.
+
+On Carter, reapply/check the opted-in service with:
+
+```sh
+python3 ~/dotfiles/src/carter/plex.py setup
+python3 ~/dotfiles/src/carter/plex.py check
+```
+
+`setup` is Carter-only and validates the mounted volume UUID. It preserves exact
+existing libraries and rejects ambiguous/conflicting layouts before creating any
+library. It downloads the signed official app only if absent; native sign-in and
+macOS permissions remain separate. The already-enrolled server uses its native
+private preferences, with no tokens/passwords in Git, process arguments or check
+output. The one-time claim followed Plex Inc's claim/exchange mechanism; account
+identity was checked against the scoped Personal-vault login using the shared
+1Password broker. No account password or subscription was changed.
+
+`com.taylor.carter-plex` starts the native app at Aqua login and supervises it via
+`open -g -W` with launchd KeepAlive. Reapplying setup preserves a healthy service
+PID/run count and does not interrupt playback. Changed loaded definitions are
+reported as deferred until a later login. The normal dotfiles installer reapplies
+Plex only after its private `~/.local/state/carter-plex/configured.json` opt-in
+exists; it does not add Plex to other Macs. Automatic/partial scans and an hourly
+fallback scan are enabled. Automatic library-trash emptying and file deletion
+through Plex are disabled, so a disconnected drive does not purge the catalog.
+Hardware acceleration remains enabled with the existing Plex Pass.
+
+Public Remote Access, automatic router publishing, Plex Relay and DLNA are off.
+No unauthenticated LAN/tailnet allowlist is configured. Plex account and library
+permissions still apply; Tailscale can provide private routing in the next phase.
+Plex still uses its account/metadata services. `plex.yates.live` and the yates.live
+project were not changed or deployed in this phase.
+
+The Verizon router blocked Plex's dynamic private-IP DNS response. Its existing
+DNS settings now contain one exact local record:
+`192-168-1-185.98710cb861544e1ca739671dd3853ef2.plex.direct` → `192.168.1.185`.
+DNS rebinding protection remains enabled with no broad IP exception; no port
+forward was added. Both router/system DNS and HTTPS certificate validation
+passed. If Plex's certificate hostname changes, re-audit this exact record.
+The hosted public-origin web app can also require browser local-network access;
+the server's own encrypted Plex Web app works directly at
+[local Plex Web](https://192-168-1-185.98710cb861544e1ca739671dd3853ef2.plex.direct:32400/web/).
+
+On 2026-11-29, Taylor approved Plex drive/local-network permissions and finished
+sign-in. The scan found 63 movies and five TV series. Fantastic Mr. Fox (PG)
+played locally on Carter to 0:35 with changing frames, then streamed over HTTPS
+to Penelope to 1:03 with 1,525 decoded frames at 1920×1038, no video error, and
+H.264/AAC media. Both players were stopped. The test film's previous progress and
+watch count were restored and verified. No adult media was tested. Mobile/TV
+playback was not manually exercised; the Shield was asleep. 47 Carter tests and
+shell syntax passed. Repeated setup created no duplicates, changed no settings,
+and preserved the supervisor PID/run count. Plex's new notification bundle ID
+requires the existing quiet-server profile update through native macOS approval.
+Reboot persistence verification is pending that approval.
+
+Primary references: [Plex installation](https://support.plex.tv/articles/200288586-installation/),
+[secure connections](https://support.plex.tv/articles/206225077-how-to-use-secure-server-connections/),
+[Remote Access](https://support.plex.tv/articles/200289506-remote-access/),
+[library API](https://developer.plex.tv/pms/), and
+[Plex Inc claim exchange](https://github.com/plexinc/pms-docker/blob/master/root/etc/cont-init.d/40-plex-first-run).
+
 ## Unattended power recovery
 
 `install.sh` applies `src/carter/always_on.py --lock-on-login` only when the

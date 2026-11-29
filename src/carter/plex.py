@@ -30,7 +30,8 @@ SETTINGS = {'FriendlyName': 'Carter', 'autoEmptyTrash': '0', 'allowMediaDeletion
             'FSEventLibraryUpdatesEnabled': '1', 'FSEventLibraryPartialScanEnabled': '1',
             'ScheduledLibraryUpdatesEnabled': '1', 'ScheduledLibraryUpdateInterval': '3600',
             'HardwareAcceleratedCodecs': '1', 'secureConnections': '1',
-            'PublishServerOnPlexOnlineKey': '0'}
+            'PublishServerOnPlexOnlineKey': '0', 'RelayEnabled': '0',
+            'DlnaEnabled': '0', 'allowedNetworks': ''}
 
 
 def native_preferences():
