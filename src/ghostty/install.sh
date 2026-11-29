@@ -1,8 +1,9 @@
 #!/bin/sh
 set -eu
 
-if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != --permissions ]; }; then
-  echo 'Usage: install.sh [--permissions]' >&2
+mode="${1:-}"
+if [ "$#" -gt 1 ] || { [ -n "$mode" ] && [ "$mode" != --permissions ] && [ "$mode" != --quick-terminal ]; }; then
+  echo 'Usage: install.sh [--permissions|--quick-terminal]' >&2
   exit 2
 fi
 
@@ -38,13 +39,27 @@ echo "Ghostty source linked: $target -> $source_dir"
 
 if [ "$(/usr/bin/uname -s)" = Darwin ]; then
   echo 'Enable Ghostty under Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS). For notif clear, also approve System Events if macOS prompts.'
-  if [ "${1:-}" = --permissions ] || [ "${DOTFILES_GHOSTTY_PERMISSIONS:-0}" = 1 ]; then
+  check_permissions=0
+  if [ "$mode" = --permissions ] || [ "${DOTFILES_GHOSTTY_PERMISSIONS:-0}" = 1 ]; then
+    check_permissions=1
+  fi
+  if [ "$mode" = --quick-terminal ] || [ "$check_permissions" -eq 1 ]; then
     app=/Applications/Ghostty.app
     [ -d "$app" ] || app="$HOME/Applications/Ghostty.app"
     if [ ! -d "$app" ]; then
-      echo 'Install Ghostty before opening its permission setup.' >&2
+      echo 'Install Ghostty before setting up the quick terminal or permissions.' >&2
       exit 1
     fi
+  fi
+  if [ "$mode" = --quick-terminal ]; then
+    "$app/Contents/MacOS/ghostty" +validate-config
+    # Preserve live terminal sessions. Launch-only arguments are for a fresh
+    # app instance; the repo config still supplies the global keybinding.
+    if ! /usr/bin/pgrep -u "$(/usr/bin/id -u)" -x ghostty >/dev/null; then
+      /usr/bin/open -g -a "$app" --args --initial-window=false
+    fi
+  fi
+  if [ "$check_permissions" -eq 1 ]; then
     # Run the probe from Ghostty so macOS assigns the Apple Events request to
     # Ghostty rather than to whichever terminal invoked setup. Use an isolated
     # window to avoid loading global shortcuts a second time.

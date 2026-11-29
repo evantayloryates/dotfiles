@@ -184,6 +184,10 @@ correct leaves the Dock process untouched.
 Manager. Setup updates the preference and restarts WindowManager only when the
 stored value needs to change.
 
+**Spotlight** — Option–Space opens Spotlight. Setup changes only the Spotlight
+search shortcut and reloads it in the current session. Ghostty uses
+Command–Space for its quick terminal.
+
 **Finder** — `AppleShowAllFiles` on, so dotfiles and other hidden entries are
 visible. Gated exactly like the Dock: `killall Finder` closes every open Finder
 window, so it only fires when the key actually moved.

@@ -5,6 +5,10 @@ It links `~/.config/ghostty` (or `$XDG_CONFIG_HOME/ghostty`) to this directory.
 Ghostty reads the repo's `config` through that link. The setup leaves any existing
 app bundle at `/Applications/Ghostty.app` or `~/Applications/Ghostty.app` in place.
 
+Setup assigns **Option–Space** to Spotlight before starting Ghostty. The linked
+config binds **Command–Space** to Ghostty's global quick terminal. Setup starts
+Ghostty in the background if needed and preserves existing terminal sessions.
+
 Run `./install.sh` here to check or install just the link. An existing directory
 or link to a different source needs manual migration. Ghostty loads any config
 under `~/Library/Application Support/com.mitchellh.ghostty/` after the linked

@@ -294,8 +294,11 @@ fi
 # Per-keyboard ByHost preferences persist across login/reboot; activateSettings
 # applies them live. Keep other modifier mappings on each keyboard intact.
 if command -v python3 >/dev/null 2>&1; then
-  python3 "$(cd "$(dirname "$0")" && pwd)/src/python/macos_keyboard.py" \
+  python_dir="$(cd "$(dirname "$0")" && pwd)/src/python"
+  python3 "$python_dir/macos_keyboard.py" \
     || { log "⚠️  Keyboard modifier setup failed"; exit 1; }
+  python3 -B "$python_dir/macos_spotlight_shortcut.py" \
+    || { log "⚠️  Spotlight shortcut setup failed"; exit 1; }
 else
   log "⚠️  python3 is required to configure Caps Lock → Control"
   exit 1

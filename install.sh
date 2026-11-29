@@ -95,13 +95,6 @@ touch "$ZSHENV"
 grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.env) for ALL shells, incl. non-interactive\n%s\n' "$ZSHENV_LINE" >> "$ZSHENV"
 
 if [[ "$(uname)" == "Darwin" ]]; then
-  # The scoped installer protects existing Ghostty configuration.
-  case "${DOTFILES_GHOSTTY_PERMISSIONS:-auto}" in
-    auto) if [[ -t 0 ]]; then ghostty_permissions=1; else ghostty_permissions=0; fi ;;
-    *) ghostty_permissions="$DOTFILES_GHOSTTY_PERMISSIONS" ;;
-  esac
-  DOTFILES_GHOSTTY_PERMISSIONS="$ghostty_permissions" bash "$DOTFILES_DIR/src/ghostty/install.sh" || exit 1
-
   # Shell-independent op wrapper and its user LaunchAgents.
   bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1
 fi
@@ -110,9 +103,17 @@ fi
 # already on disk and repos the current git auth can't reach; never fatal.
 bash "$DOTFILES_DIR/install_repos.sh"
 
-# macOS system preferences (Dock, key repeat, Caps Lock → Control). No-ops on
-# Linux, and only restarts the Dock when a Dock key actually changed.
+# Move Spotlight off Command–Space before starting Ghostty.
 bash "$DOTFILES_DIR/install_macos_defaults.sh" || exit 1
+
+if [[ "$(uname)" == "Darwin" ]]; then
+  case "${DOTFILES_GHOSTTY_PERMISSIONS:-auto}" in
+    auto) if [[ -t 0 ]]; then ghostty_permissions=1; else ghostty_permissions=0; fi ;;
+    *) ghostty_permissions="$DOTFILES_GHOSTTY_PERMISSIONS" ;;
+  esac
+  DOTFILES_GHOSTTY_PERMISSIONS="$ghostty_permissions" \
+    /bin/sh "$DOTFILES_DIR/src/ghostty/install.sh" --quick-terminal || exit 1
+fi
 
 # Desktop wallpaper from assets/. No-ops on Linux, and only touches System
 # Events when a desktop isn't already showing it.
