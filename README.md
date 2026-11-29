@@ -15,13 +15,22 @@ A self-updating dotfiles system for VS Code dev containers that automatically sy
 
 ### For macOS
 
-Run setup as your regular user from Terminal. A fresh Homebrew installation can
-ask for administrator authorization. Homebrew also provisions Xcode Command
-Line Tools where needed.
+Install and open the ChatGPT or Codex desktop app first. In its settings, enable
+**Computer use → Any App** and complete the macOS Screen Recording and
+Accessibility prompts. Run setup as your regular user from Terminal. A fresh
+Homebrew installation can ask for administrator authorization and provisions
+Xcode Command Line Tools where needed.
 
 ```bash
 /bin/bash ~/dotfiles/install.sh
 ```
+
+Setup verifies the desktop app and checks for 1Password before provisioning
+packages. It links the desktop-provided Codex CLI at `~/.local/bin/codex`,
+checks its sign-in and the enabled Computer Use plugin and helper, and starts
+Codex sign-in from Terminal if needed. Git is configured with **Evan Taylor
+Yates** and **evantayloryates@gmail.com**. GitHub CLI uses the active
+`evantayloryates` account over HTTPS and starts browser sign-in when needed.
 
 Set `DOTFILES_GHOSTTY_PERMISSIONS=1` when running setup to open Ghostty and its
 Accessibility settings for first-run approval. See the
@@ -73,7 +82,8 @@ state, and nothing overwrites machine-local edits without taking a backup first.
 
 ### Homebrew (`install_brew.sh`)
 
-On macOS, installs Homebrew and the media toolchain. It also installs Node.js
+On macOS, installs Homebrew and the media toolchain, plus GitHub CLI if needed.
+It also installs Node.js
 when any of `node`, `npm`, or `npx` is unavailable, and installs Ghostty,
 Karabiner-Elements, the 1Password CLI, and the 1Password desktop app when missing.
 Setup links the Ghostty and Karabiner configs to the repository. Karabiner's
@@ -119,7 +129,7 @@ bash ~/dotfiles/install_brew.sh
 ```
 
 Override the media list for a run with `BREW_FORMULAE="jq ripgrep"`. Node.js,
-Ghostty, Karabiner, and 1Password checks still run.
+GitHub CLI, Ghostty, Karabiner, and 1Password checks still run.
 
 ### Repo cloning (`install_repos.sh`)
 
@@ -143,6 +153,7 @@ To add or remove a repo, edit the `REPOS` array at the top of `install_repos.sh`
 |---|---|---|
 | `GITHUB_DIR` | `~/src/github` | Where clones land |
 | `REPO_CLONE_JOBS` | `8` | Max concurrent git jobs |
+| `DOTFILES_GITHUB_PROTOCOL` | `ssh` | macOS setup selects `https` with the GitHub CLI credential helper |
 
 Run it on its own at any time:
 

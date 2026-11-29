@@ -15,6 +15,7 @@
 # Env overrides:
 #   GITHUB_DIR       destination root            (default ~/src/github)
 #   REPO_CLONE_JOBS  max concurrent git jobs     (default 8)
+#   DOTFILES_GITHUB_PROTOCOL  ssh (default) or https
 
 GITHUB_DIR="${GITHUB_DIR:-$HOME/src/github}"
 REPO_CLONE_JOBS="${REPO_CLONE_JOBS:-8}"
@@ -44,7 +45,13 @@ log() {
   echo "$msg" >> "$HOME/log.txt"
 }
 
-repo_url()  { echo "git@github.com:$1.git"; }
+repo_url() {
+  if [[ "${DOTFILES_GITHUB_PROTOCOL:-ssh}" == https ]]; then
+    echo "https://github.com/$1.git"
+  else
+    echo "git@github.com:$1.git"
+  fi
+}
 repo_name() { echo "${1##*/}"; }
 
 # --- worker modes -----------------------------------------------------------

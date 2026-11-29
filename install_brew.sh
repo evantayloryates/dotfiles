@@ -79,6 +79,9 @@ FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
 if ! has_node_tools; then
   grep -Fxq node < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(node)
 fi
+if ! resolve_binary gh >/dev/null 2>&1; then
+  grep -Fxq gh < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(gh)
+fi
 
 installed="$("$BREW" list --formula)" || exit 1
 missing=()

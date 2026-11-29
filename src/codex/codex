@@ -14,7 +14,9 @@ set -eu
 daemon="$HOME/.codex/packages/app-server-daemon/current/bin/codex"
 for app in "$daemon" \
   /Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex \
-  /Applications/Codex.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex; do
+  /Applications/Codex.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex \
+  "$HOME/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex" \
+  "$HOME/Applications/Codex.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"; do
   if [ -x "$app" ]; then exec "$app" "$@"; fi
 done
 echo "codex: no app-installed Codex found. Install or open the ChatGPT app; it provides the CLI." >&2

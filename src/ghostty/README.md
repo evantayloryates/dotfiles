@@ -25,6 +25,10 @@ For `notif clear`, run `notif permissions` from a Ghostty shell. If macOS asks
 whether Ghostty can control System Events, approve that specific request. The
 check reads Notification Center without dismissing anything.
 
+The global quick-terminal shortcut and Notification Center access do not
+require Full Disk Access. Review filesystem permissions separately if a command
+run inside Ghostty needs access to a specific protected location.
+
 Validate the loaded configuration without opening a terminal window:
 
 ```sh

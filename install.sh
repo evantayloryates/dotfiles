@@ -20,11 +20,32 @@ if [[ "$(uname)" == "Darwin" && "$EUID" -eq 0 ]]; then
   exit 1
 fi
 
+if [[ "$(uname)" == "Darwin" ]]; then
+  if [[ ! -d /Applications/ChatGPT.app && ! -d /Applications/Codex.app &&
+        ! -d "$HOME/Applications/ChatGPT.app" && ! -d "$HOME/Applications/Codex.app" ]]; then
+    log "❌ Install and open the ChatGPT or Codex desktop app before running macOS setup. It supplies the Codex CLI."
+    exit 1
+  fi
+  log "Codex desktop app found"
+  if [[ -d /Applications/1Password.app || -d "$HOME/Applications/1Password.app" ]]; then
+    log "1Password desktop app found"
+  else
+    log "1Password desktop app is missing; Homebrew will install it"
+  fi
+fi
+
 # Provision macOS dependencies before changing shell or desktop configuration.
 bash "$DOTFILES_DIR/install_brew.sh" || exit 1
 if [[ "$(uname)" == "Darwin" ]] && ! xcrun --find clang >/dev/null 2>&1; then
   log "❌ Xcode Command Line Tools are still unavailable. Finish the macOS installation prompt and rerun setup."
   exit 1
+fi
+
+# Confirm authentication before cloning or starting desktop setup.
+bash "$DOTFILES_DIR/install_git.sh" || exit 1
+if [[ "$(uname)" == "Darwin" ]]; then
+  /bin/sh "$DOTFILES_DIR/src/codex/install.sh" --setup || exit 1
+  export DOTFILES_GITHUB_PROTOCOL=https
 fi
 
 # Install zsh and configure auto-exec hooks
@@ -69,9 +90,6 @@ ZSHENV="$HOME/.zshenv"
 ZSHENV_LINE='source "$HOME/dotfiles/src/exports/dotenv.sh"'
 touch "$ZSHENV"
 grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.env) for ALL shells, incl. non-interactive\n%s\n' "$ZSHENV_LINE" >> "$ZSHENV"
-
-# Global git settings, and what `git log` relies on (see the file's header).
-bash "$DOTFILES_DIR/install_git.sh"
 
 if [[ "$(uname)" == "Darwin" ]]; then
   # The scoped installer protects existing Ghostty configuration.
