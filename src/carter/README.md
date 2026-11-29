@@ -1,0 +1,101 @@
+# Carter server access
+
+`carter` is the Mac mini server on the home LAN. Its Wi-Fi DHCP reservation is
+`192.168.1.185`, bound to `9a:90:fc:96:2c:62`. macOS Private Wi-Fi Address is
+Fixed. The router reservation was saved and independently reloaded on 2026-11-29.
+
+This component provides remote access only. It installs no switchboard worker,
+voice service, sudo exemption, legacy shared VNC password, or TCC bypass.
+
+## Commands
+
+From any client with this checkout, `~/dotfiles/bin/carter` works in scripts and
+agent shells. Fresh interactive zsh sessions also get the `carter` path function;
+bare `carter` changes to this directory, as bare `theo` does for switchboard.
+
+```sh
+carter setup --user <Carter-account-short-name>  # once per client; creates/reuses ~/.ssh/carter
+carter public-key                              # public half to authorize on Carter
+carter check                                   # SSH/RFB listeners and authenticated SSH; JSON, nonzero if incomplete
+carter ssh                                     # interactive SSH
+carter sh 'uname -m; uptime'                    # one intentional shell script, noninteractive
+carter run /usr/bin/printf '%s\n' 'two words'    # preserves separate command arguments
+carter status                                  # hostname, user, OS, uptime, disk and power settings
+carter vnc --check                             # RFB listener only, opens no desktop
+carter vnc                                     # opens macOS Screen Sharing; use Carter's account login
+```
+
+The SSH configuration is tracked here and explicitly selected with `ssh -F`.
+It enables keepalives, uses only the per-client Carter key, disables agent and
+port forwarding, and accepts a previously unseen host key while rejecting a
+changed one. First contact therefore uses SSH trust on first use. Existing
+`~/.ssh/config` is not modified. Screen Sharing credentials stay with macOS;
+the CLI neither captures passwords nor handles authentication dialogs.
+
+Every SSH/VNC entry point refuses a local hostname whose first component is
+`carter` (case insensitive, including `carter.local`). It also resolves the
+destination and compares it with all local interface addresses, refusing
+loopback, unspecified, or local destinations. A Mac still named `Macmini` is
+therefore protected too. Interface inspection failures refuse the connection.
+These guards apply in the executable and through the interactive path function.
+
+## Initial setup on Carter
+
+Do this as the existing macOS account that should receive SSH access:
+
+```sh
+cd ~/dotfiles
+git pull --ff-only
+./bin/carter server-setup --rename
+```
+
+This explicit bootstrap requires Carter's reserved LAN address. It adds the
+reviewed public keys in `authorized_keys/` to the current account's
+`~/.ssh/authorized_keys`, preserves existing entries, sets private SSH file modes,
+and prints the short username needed by clients. `--rename` requests normal sudo
+authorization and sets ComputerName, LocalHostName, and HostName to `carter`.
+Omit that flag to leave naming for a separate step. No general dotfiles installer
+automatically executes this bootstrap or grants remote access.
+
+In **System Settings > General > Sharing**, enable **Remote Login** and
+**Screen Sharing**, allowing the intended account. Keep normal macOS account
+authentication. Authentication, macOS permission approvals, and the first Screen
+Sharing login are human steps; do not change SIP or write TCC databases.
+
+On the client, run `carter setup --user <reported-short-name>` and `carter check`.
+Before declaring the setup established, verify an actual remote command returns
+Carter's hostname/user and verify the intended Screen Sharing desktop. An open
+RFB port alone is not an authenticated graphical session.
+
+## Other clients and network scope
+
+Each client runs `carter setup` and retains its own private key outside Git.
+Authorize only its public key on Carter. A reviewed `<client>.pub` file can be
+added to this directory's `authorized_keys/`, published, and installed by rerunning
+`carter server-setup` on Carter. The initially authorized client is Penelope.
+An existing key with restrictions is preserved without appending an unrestricted
+duplicate. Removing a public key from Git does not revoke an already installed
+key; revocation requires an explicit server-side change.
+
+Shared, non-secret defaults live in `host.json`; client overrides live in
+`~/.config/carter/config.json` and are set with `carter setup --user ... --host ...`.
+The initial username is deliberately unset until confirmed on Carter. Never put
+passwords, private keys, or Tailscale auth keys in this component.
+
+The default endpoint is **LAN only**. For off-LAN access, first enroll Carter in
+the existing tailnet using the normal human sign-in flow, then set `--host` to
+its verified MagicDNS name. No router port forwarding is needed or configured.
+
+## Verification checkpoint — 2026-11-29
+
+Router reservation and matching fixed Wi-Fi address: verified. Before bootstrap,
+both TCP 22 and TCP 5900 on Carter refused connections. A subsequent changed-state
+probe received Carter's OpenSSH banner on TCP 22; TCP 5900 still refused connections.
+Remote username, SSH key authorization, authenticated SSH, and graphical login
+still require verification after Carter-side setup. Next step: run the bootstrap
+on Carter and enable Screen Sharing, then configure the confirmed short username
+on the client and run `carter check` plus an authenticated desktop check. No
+background jobs or remote sessions are owned by this setup. This checkpoint
+records prerequisites, not a running monitor or an established remote session.
+
+Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.

@@ -1,0 +1,10 @@
+# Explicitly selected by `carter`; no edits to a client's existing SSH config.
+Host *
+  IdentitiesOnly yes
+  IdentityFile ~/.ssh/carter
+  StrictHostKeyChecking accept-new
+  ConnectTimeout 8
+  ServerAliveInterval 15
+  ServerAliveCountMax 3
+  ForwardAgent no
+  ClearAllForwardings yes

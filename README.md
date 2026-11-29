@@ -11,6 +11,15 @@ for on logout functionality
 
 A self-updating dotfiles system for VS Code dev containers that automatically syncs changes from GitHub without requiring container rebuilds.
 
+## Carter server access
+
+The [Carter command](src/carter/README.md) provides `carter ssh`, `carter sh`,
+`carter run`, `carter vnc`, `carter status`, and `carter check`. It uses Carter's
+reserved home-network address and per-client SSH keys. All connection commands
+refuse to run on Carter itself, by hostname or local destination address.
+Initial Remote Login/Screen Sharing setup and client key authorization are
+documented with the command. No switchboard service is installed.
+
 ## 🚀 Quick Start
 
 ### For macOS

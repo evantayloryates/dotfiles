@@ -42,6 +42,10 @@ KICKOFF_CONTAINER = 'code --folder-uri vscode-remote://ssh-remote+kickoff.devpod
 
 CONFIG = [
   p('app',         '/Applications',                     'open'), # TODO: link all app dirs /Applications, /System/Applications, /System/Applications/Utilities, /System/Library/CoreServices/Applications/
+  p('carter',      '$DOTFILES_DIR/src/carter',           'cd',
+    commands={'help': '"$DOTFILES_DIR/bin/carter" --help', '--help': '"$DOTFILES_DIR/bin/carter" --help',
+              **{name: '"$DOTFILES_DIR/bin/carter" ' + name + ' <args>'
+                 for name in ('ssh', 'sh', 'run', 'vnc', 'status', 'check', 'setup', 'server-setup', 'public-key')}}),
   p('conversations', '~/Desktop/conversations',         'select', aliases=['chats', 'convos', 'convo'],
     commands={'select': '__conversations_select <path>'}),
   p('desktop',     '~/Desktop',                         'cd', aliases=['d', 'desk', 'Desktop'],
