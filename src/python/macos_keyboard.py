@@ -1,103 +1,69 @@
 #!/usr/bin/env python3
-"""Persist Caps Lock -> Control using macOS's per-keyboard Modifier Keys prefs."""
+"""Remove the retired native Caps Lock → Control mapping from macOS."""
 
 import plistlib
 import subprocess
 import sys
 
 CAPS_LOCK = 0x700000039
-# System Settings writes Right Control for its "Control" menu choice (26.5.1).
-CONTROL = 0x7000000E4
+RIGHT_CONTROL = 0x7000000E4
 SOURCE = "HIDKeyboardModifierMappingSrc"
 DESTINATION = "HIDKeyboardModifierMappingDst"
+MAPPING_PREFIX = "com.apple.keyboard.modifiermapping."
 ACTIVATE_SETTINGS = (
     "/System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/"
     "activateSettings"
 )
+DEFAULTS = ("/usr/bin/defaults", "-currentHost")
 
 
-def run(*args, input=None):
-    return subprocess.run(args, input=input, capture_output=True, check=True).stdout
+def run(*args):
+    return subprocess.check_output(args)
 
 
-def keyboard_ids(nodes):
-    """Read IDs from each keyboard service, never pair unrelated ioreg lines."""
-    found = set()
-    for node in nodes:
-        if node.get("PrimaryUsagePage") == 1 and node.get("PrimaryUsage") == 6:
-            vendor, product = node.get("VendorID"), node.get("ProductID")
-            if isinstance(vendor, int) and isinstance(product, int):
-                found.add(f"{vendor}-{product}-0")
-        found.update(keyboard_ids(node.get("IORegistryEntryChildren", [])))
-    return found
+def modifier_preferences():
+    prefs = plistlib.loads(run(*DEFAULTS, "export", "NSGlobalDomain", "-"))
+    return {key: pairs for key, pairs in prefs.items() if key.startswith(MAPPING_PREFIX)}
 
 
-def read_mapping(key):
-    result = subprocess.run(
-        ["/usr/bin/defaults", "-currentHost", "read", "-g", key],
-        capture_output=True,
-    )
-    if result.returncode:
-        error = result.stderr.decode().strip()
-        if "does not exist" in error or f"Could not find key '{key}' in domain" in error:
-            return []
-        raise RuntimeError(f"Could not read {key}: {error}")
-    # defaults emits OpenStep syntax; plutil converts it to a real plist.
-    pairs = plistlib.loads(run(
-        "/usr/bin/plutil", "-convert", "xml1", "-o", "-", "-", input=result.stdout
-    ))
-    if not isinstance(pairs, list):
-        raise ValueError(f"Expected a mapping array for {key}")
-    for pair in pairs:
-        # OpenStep read-back renders the integer IDs as strings.
-        pair[SOURCE] = int(pair[SOURCE])
-        pair[DESTINATION] = int(pair[DESTINATION])
-    return pairs
-
-
-def with_caps_control(pairs):
-    # 0 is the legacy Caps Lock source used by older macOS preferences.
-    others = [pair for pair in pairs if pair[SOURCE] not in (CAPS_LOCK, 0)]
-    return others + [{SOURCE: CAPS_LOCK, DESTINATION: CONTROL}]
+def legacy_caps_control(pair):
+    # A source of zero is the legacy native representation for Caps Lock.
+    return pair.get(SOURCE) in (CAPS_LOCK, 0) and pair.get(DESTINATION) == RIGHT_CONTROL
 
 
 def dictionary_xml(pair):
     xml = plistlib.dumps(pair).decode()
-    return xml[xml.index("<dict>"):xml.index("</dict>") + len("</dict>")]
+    return xml[xml.index("<dict>"):xml.rindex("</dict>") + len("</dict>")]
 
 
 def main():
     if sys.platform != "darwin":
         return
-    nodes = plistlib.loads(run("/usr/sbin/ioreg", "-a", "-r", "-c", "IOHIDEventService"))
-    ids = sorted(keyboard_ids(nodes))
-    if not ids:
-        print("No connected keyboard services found; connect a keyboard and rerun setup.")
+    preferences = modifier_preferences()
+    updates = {}
+    for key, pairs in preferences.items():
+        wanted = [pair for pair in pairs if not legacy_caps_control(pair)]
+        if wanted != pairs:
+            updates[key] = wanted
+    if not updates:
+        print("No legacy macOS Caps Lock mapping to remove")
         return
-    changed = False
-    for keyboard in ids:
-        key = f"com.apple.keyboard.modifiermapping.{keyboard}"
-        current = read_mapping(key)
-        wanted = with_caps_control(current)
-        if current == wanted:
-            continue
-        run("/usr/bin/defaults", "-currentHost", "write", "-g", key, "-array",
-            *(dictionary_xml(pair) for pair in wanted))
-        if read_mapping(key) != wanted:
-            raise RuntimeError(f"Modifier preference verification failed for {keyboard}")
-        changed = True
-        print(f"Caps Lock -> Control saved for keyboard {keyboard}")
-    # Also activate on a rerun: a previous attempt may have saved preferences
-    # but failed before pushing them into the session. No app restart required.
+
+    for key, pairs in updates.items():
+        if pairs:
+            run(*DEFAULTS, "write", "-g", key, "-array", *(dictionary_xml(pair) for pair in pairs))
+        else:
+            run(*DEFAULTS, "delete", "-g", key)
+    saved = modifier_preferences()
+    if any(saved.get(key, []) != pairs for key, pairs in updates.items()):
+        raise RuntimeError("Could not verify removal of the legacy Caps Lock mapping")
     run(ACTIVATE_SETTINGS, "-u")
-    print("Keyboard modifier preferences activated" if changed else
-          "Caps Lock -> Control already configured; preferences activated")
+    print(f"Removed legacy macOS Caps Lock mapping from {len(updates)} keyboard(s)")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError, RuntimeError,
-            subprocess.CalledProcessError) as error:
-        print(f"Keyboard setup failed: {error}", file=sys.stderr)
+    except (OSError, ValueError, TypeError, RuntimeError, subprocess.CalledProcessError) as error:
+        print(f"Keyboard cleanup failed: {error}", file=sys.stderr)
         sys.exit(1)

@@ -8,6 +8,10 @@ The active profile is in `karabiner.json`, and the reusable rule is in
 `assets/complex_modifications/`. Karabiner's automatic backups remain local
 and Git-ignored.
 
+The default profile maps Caps Lock to Left Control for all managed keyboards.
+Setup removes the old macOS Caps Lock → Right Control mapping so Karabiner
+owns the remap. The profile has no mapping to Caps Lock.
+
 Run `./install.sh` here to check or install just the link. An existing directory
 or a link to a different source requires manual migration. If the Karabiner
 user server is already loaded, the installer restarts it when creating the

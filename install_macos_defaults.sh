@@ -290,17 +290,17 @@ else
 fi
 
 # --- Modifier keys ----------------------------------------------------------
-# Match System Settings > Keyboard > Keyboard Shortcuts > Modifier Keys.
-# Per-keyboard ByHost preferences persist across login/reboot; activateSettings
-# applies them live. Keep other modifier mappings on each keyboard intact.
+# Karabiner owns Caps Lock → Left Control. Clean up the native mapping that
+# older setup runs wrote, including for keyboards that are disconnected.
 if command -v python3 >/dev/null 2>&1; then
   python_dir="$(cd "$(dirname "$0")" && pwd)/src/python"
-  python3 "$python_dir/macos_keyboard.py" \
-    || { log "⚠️  Keyboard modifier setup failed"; exit 1; }
+  # Retired: apply Caps Lock → Control in macOS Modifier Keys.
+  python3 -B "$python_dir/macos_keyboard.py" \
+    || { log "⚠️  Legacy keyboard modifier cleanup failed"; exit 1; }
   python3 -B "$python_dir/macos_symbolic_shortcuts.py" \
     || { log "⚠️  Spotlight and screenshot shortcut setup failed"; exit 1; }
 else
-  log "⚠️  python3 is required to configure Caps Lock → Control"
+  log "⚠️  python3 is required to update keyboard preferences"
   exit 1
 fi
 
