@@ -154,6 +154,10 @@ key genuinely moved.
 if one of the four Dock keys actually changed**. A re-run with everything already
 correct leaves the Dock process untouched.
 
+**Show Desktop** — clicking the wallpaper reveals the desktop only in Stage
+Manager. Setup updates the preference and restarts WindowManager only when the
+stored value needs to change.
+
 **Finder** — `AppleShowAllFiles` on, so dotfiles and other hidden entries are
 visible. Gated exactly like the Dock: `killall Finder` closes every open Finder
 window, so it only fires when the key actually moved.

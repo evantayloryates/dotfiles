@@ -59,6 +59,25 @@ else
   log "🟰 Dock settings already correct — not restarting Dock"
 fi
 
+# --- Show Desktop -----------------------------------------------------------
+# Desktop & Dock > Show Desktop: Only in Stage Manager. WindowManager can
+# cache this preference, so reload it once when the stored value changes.
+desktop_reveal_domain=com.apple.WindowManager
+desktop_reveal_key=EnableStandardClickToShowDesktop
+if [[ "$(defaults read "$desktop_reveal_domain" "$desktop_reveal_key" 2>/dev/null)" != 0 ]]; then
+  if ! defaults write "$desktop_reveal_domain" "$desktop_reveal_key" -bool false ||
+     [[ "$(defaults read "$desktop_reveal_domain" "$desktop_reveal_key" 2>/dev/null)" != 0 ]]; then
+    log "⚠️  Could not set Show Desktop to Only in Stage Manager"
+    exit 1
+  fi
+  log "⚙️  Show Desktop set to Only in Stage Manager"
+  if killall -u "$(id -un)" WindowManager 2>/dev/null; then
+    log "🔄 Restarted WindowManager to apply the Show Desktop setting"
+  else
+    log "⚠️  Show Desktop setting saved; it applies after the next login"
+  fi
+fi
+
 # --- Finder -----------------------------------------------------------------
 # Everything that needs a Finder restart to take effect, gated as a group. Same
 # rule as the Dock: `killall Finder` closes every open Finder window, so it
