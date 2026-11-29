@@ -14,7 +14,7 @@ agent shells. Fresh interactive zsh sessions also get the `carter` path function
 bare `carter` changes to this directory, as bare `theo` does for switchboard.
 
 ```sh
-carter setup --user <Carter-account-short-name>  # once per client; creates/reuses ~/.ssh/carter
+carter setup                                   # once per client; creates/reuses ~/.ssh/carter, user taylor
 carter public-key                              # public half to authorize on Carter
 carter check                                   # SSH/RFB listeners and authenticated SSH; JSON, nonzero if incomplete
 carter ssh                                     # interactive SSH
@@ -62,7 +62,8 @@ In **System Settings > General > Sharing**, enable **Remote Login** and
 authentication. Authentication, macOS permission approvals, and the first Screen
 Sharing login are human steps; do not change SIP or write TCC databases.
 
-On the client, run `carter setup --user <reported-short-name>` and `carter check`.
+On the client, run `carter setup` and `carter check`. Carter's confirmed short
+username is `taylor`; use `--user` only to override it for a different account.
 Before declaring the setup established, verify an actual remote command returns
 Carter's hostname/user and verify the intended Screen Sharing desktop. An open
 RFB port alone is not an authenticated graphical session.
@@ -79,8 +80,8 @@ key; revocation requires an explicit server-side change.
 
 Shared, non-secret defaults live in `host.json`; client overrides live in
 `~/.config/carter/config.json` and are set with `carter setup --user ... --host ...`.
-The initial username is deliberately unset until confirmed on Carter. Never put
-passwords, private keys, or Tailscale auth keys in this component.
+The shared username is `taylor`, confirmed by an authenticated command on Carter.
+Never put passwords, private keys, or Tailscale auth keys in this component.
 
 The default endpoint is **LAN only**. For off-LAN access, first enroll Carter in
 the existing tailnet using the normal human sign-in flow, then set `--host` to
@@ -88,14 +89,23 @@ its verified MagicDNS name. No router port forwarding is needed or configured.
 
 ## Verification checkpoint — 2026-11-29
 
-Router reservation and matching fixed Wi-Fi address: verified. Before bootstrap,
-both TCP 22 and TCP 5900 on Carter refused connections. A subsequent changed-state
-probe received Carter's OpenSSH banner on TCP 22; TCP 5900 still refused connections.
-Remote username, SSH key authorization, authenticated SSH, and graphical login
-still require verification after Carter-side setup. Next step: run the bootstrap
-on Carter and enable Screen Sharing, then configure the confirmed short username
-on the client and run `carter check` plus an authenticated desktop check. No
-background jobs or remote sessions are owned by this setup. This checkpoint
-records prerequisites, not a running monitor or an established remote session.
+Router reservation and matching fixed Wi-Fi address: verified. Taylor completed
+the server bootstrap, authorized Penelope's public key for `taylor`, and enabled
+Remote Login and Screen Sharing for Administrators. No rename was needed: all
+three macOS names were already `carter`.
+
+Penelope's `carter setup --user taylor` and `carter check` passed: SSH and RFB
+listeners responded, and authenticated SSH succeeded. A real remote command
+returned hostname `carter`, user `taylor`, LocalHostName/ComputerName `carter`, and
+IP `192.168.1.185`. Running `carter check` on Carter itself refused self-connection
+before attempting SSH/VNC. Remote command argument quoting also passed a live
+check. `carter vnc` opened the expected macOS account sign-in prompt for
+`taylor@192.168.1.185`. Taylor completed first-login authentication; native GUI
+inspection then confirmed a Screen Sharing window titled `carter`, its active
+shared-screen surface with Control Screen enabled, and the rendered Carter
+desktop. No remote application input was needed for this verification. No
+background jobs are owned by this setup; the authenticated Screen Sharing window
+is intentionally retained for Taylor. SSH and desktop access from Penelope are
+established on the home LAN. This checkpoint is not a running monitor.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
