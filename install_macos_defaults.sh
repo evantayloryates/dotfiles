@@ -297,8 +297,8 @@ if command -v python3 >/dev/null 2>&1; then
   python_dir="$(cd "$(dirname "$0")" && pwd)/src/python"
   python3 "$python_dir/macos_keyboard.py" \
     || { log "⚠️  Keyboard modifier setup failed"; exit 1; }
-  python3 -B "$python_dir/macos_spotlight_shortcut.py" \
-    || { log "⚠️  Spotlight shortcut setup failed"; exit 1; }
+  python3 -B "$python_dir/macos_symbolic_shortcuts.py" \
+    || { log "⚠️  Spotlight and screenshot shortcut setup failed"; exit 1; }
 else
   log "⚠️  python3 is required to configure Caps Lock → Control"
   exit 1
