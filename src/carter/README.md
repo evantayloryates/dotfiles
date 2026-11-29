@@ -217,11 +217,13 @@ displaysleep=0, disksleep=0, powernap=0, womp=1, tcpkeepalive=1, autorestart=1;
 caffeinate remained running. Taylor subsequently confirmed FileVault off and
 authorized automatic login plus a controlled reboot test. Independent SSH
 readback now reports **FileVault is Off**, with automatic login still unset.
-Native settings preparation reached **System Settings > Lock Screen**, where
-choosing the immediate password requirement opened the `taylor` password dialog
-with **Modify Settings**. Human authentication is pending there. Next: verify
-that setting, enable automatic login as `taylor` (human password prompts remain
-human steps), verify persistence, then perform the authorized reboot test.
+Taylor approved the Lock Screen dialog; independent `sysadminctl -screenLock
+status` now verifies the password delay is **immediate**. Native settings then
+selected **System Settings > Users & Groups > Automatically log in as > Taylor
+Yates**, opening a separate `taylor` password dialog with **Unlock**. Human
+authentication is pending there (and macOS may additionally request the account
+password to enable automatic login). Next: verify automatic login persisted as
+`taylor`, then perform the authorized reboot test.
 The lock job is installed but not loaded in the current session; pre-test boot
 epoch is `1795926026`. No reboot has been initiated at this checkpoint. The
 installer's check intentionally remains nonzero until unattended login is also
