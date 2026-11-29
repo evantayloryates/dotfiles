@@ -95,6 +95,13 @@ class ServerModeTests(unittest.TestCase):
         self.assertFalse(set(server.OPTIONAL) & {'com.taylor.op-agent', 'com.taylor.dotfiles-path',
             'com.taylor.tailscale-app', 'com.taylor.caffeinate', 'com.taylor.carter-lock-on-login'})
 
+    def test_disabled_overrides_support_current_and_legacy_launchctl_output(self):
+        server.run.side_effect = None
+        for true, false in [('disabled', 'enabled'), ('true', 'false')]:
+            server.run.return_value = subprocess.CompletedProcess([], 0,
+                f'disabled services = {{\n\t"optional" => {true}\n\t"core" => {false}\n}}')
+            self.assertEqual(server.disabled_jobs(), {'optional': True, 'core': False})
+
     def test_maintenance_repeat_does_not_restart_a_running_job(self):
         label = server.MAINTENANCE['resource-monitor']
         directory = self.home / 'Library/LaunchAgents'

@@ -91,8 +91,8 @@ def write_preference(domain, key, value):
 
 def disabled_jobs():
     text = run(['/bin/launchctl', 'print-disabled', f'gui/{os.getuid()}']).stdout
-    return {label: value == 'true' for label, value in
-            re.findall(r'"([^"]+)"\s*=>\s*(true|false)', text)}
+    return {label: value in ('true', 'disabled') for label, value in
+            re.findall(r'"([^"]+)"\s*=>\s*(true|false|enabled|disabled)', text)}
 
 
 def job_status(label):
@@ -231,7 +231,7 @@ def audit():
     jobs = {label: dict(job_status(label), disabled=disabled.get(label, False)) for label in OPTIONAL
             if (Path.home() / 'Library/LaunchAgents' / (label + '.plist')).exists()}
     return {'role': read_json(STATE / 'applied.json', {}).get('role'),
-            'preferences': preference_checks, 'optional_jobs': jobs,
+            'preference_matches': preference_checks, 'optional_jobs': jobs,
             'profile': profile_status(), 'maintenance': read_json(STATE / 'maintenance.json', {'active': False}),
             'spotlight': 'untouched', 'ui_verification': read_json(STATE / 'ui-verification.json', {})}
 
@@ -330,7 +330,7 @@ def main(argv=None):
         result = audit()
     print(json.dumps(result, indent=2))
     if args.action == 'verify':
-        return 0 if result['profile']['installed'] and all(all(v.values()) for v in result['preferences'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) else 1
+        return 0 if result['profile']['installed'] and all(all(v.values()) for v in result['preference_matches'].values()) and all(v['disabled'] for v in result['optional_jobs'].values()) else 1
     return 0
 
 
