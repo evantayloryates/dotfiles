@@ -40,9 +40,10 @@ PREFERENCES = {
                       'NSAutomaticWindowAnimationsEnabled': False,
                       'com.apple.sound.beep.feedback': False,
                       'com.apple.sound.beep.volume': 0.0},
+    'com.apple.loginwindow': {'TALLogoutSavesState': False, 'TALLogoutSavesStateOnLogin': False},
     'com.apple.dock': {'show-recents': False, 'launchanim': False, 'mru-spaces': False,
-                      'wvous-tl-corner': 0, 'wvous-tr-corner': 0,
-                      'wvous-bl-corner': 0, 'wvous-br-corner': 0},
+                      'wvous-tl-corner': 1, 'wvous-tr-corner': 1,
+                      'wvous-bl-corner': 1, 'wvous-br-corner': 1},
     'com.apple.WindowManager': {'GloballyEnabled': False, 'StandardHideWidgets': True,
                               'StageManagerHideWidgets': True,
                               'EnableStandardClickToShowDesktop': False},
@@ -244,9 +245,12 @@ def apply():
     for domain, desired in PREFERENCES.items():
         before = domain_values(domain)
         for key, value in desired.items():
+            identity = domain + '/' + key
+            if identity in baseline['preferences'] and baseline['preferences'][identity]['applied'] != value:
+                baseline['preferences'][identity]['applied'] = value
+                private_json(baseline_path, baseline)
             if before.get(key) == value:
                 continue
-            identity = domain + '/' + key
             if identity not in baseline['preferences']:
                 baseline['preferences'][identity] = {'domain': domain, 'key': key,
                     'existed': key in before, 'value': before.get(key), 'applied': value}
