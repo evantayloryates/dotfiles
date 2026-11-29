@@ -14,6 +14,12 @@ log() {
 # same whether install.sh was invoked by relative path, absolute path, or from
 # another directory.
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "$DOTFILES_DIR/src/carter/role.sh"
+CARTER_SERVER=0
+if dotfiles_is_carter; then
+  CARTER_SERVER=1
+  export DOTFILES_INSTALL_SMART_RECORD=0
+fi
 
 if [[ "$(uname)" == "Darwin" && "$EUID" -eq 0 ]]; then
   printf '%s\n' 'Run macOS setup as your logged-in user. Package installers request sudo when needed.' >&2
@@ -108,16 +114,22 @@ fi
 
 # Clone the GitHub repos this machine expects into ~/src/github. Skips repos
 # already on disk and repos the current git auth can't reach; never fatal.
-bash "$DOTFILES_DIR/install_repos.sh"
+if [[ "$CARTER_SERVER" == 0 ]]; then
+  bash "$DOTFILES_DIR/install_repos.sh"
+else
+  log "Carter server: existing repositories retained; clone extra projects on demand"
+fi
 
 if [[ "$(uname)" == "Darwin" ]]; then
   /bin/sh "$DOTFILES_DIR/src/codex/workspace.sh" || exit 1
 fi
 
 # Move Spotlight off Command–Space before starting Ghostty.
-bash "$DOTFILES_DIR/install_macos_defaults.sh" || exit 1
+if [[ "$CARTER_SERVER" == 0 ]]; then
+  bash "$DOTFILES_DIR/install_macos_defaults.sh" || exit 1
+fi
 
-if [[ "$(uname)" == "Darwin" ]]; then
+if [[ "$(uname)" == "Darwin" && "$CARTER_SERVER" == 0 ]]; then
   case "${DOTFILES_GHOSTTY_PERMISSIONS:-auto}" in
     auto) if [[ -t 0 ]]; then ghostty_permissions=1; else ghostty_permissions=0; fi ;;
     *) ghostty_permissions="$DOTFILES_GHOSTTY_PERMISSIONS" ;;
@@ -128,7 +140,9 @@ fi
 
 # Desktop wallpaper from assets/. No-ops on Linux, and only touches System
 # Events when a desktop isn't already showing it.
-bash "$DOTFILES_DIR/install_wallpaper.sh"
+if [[ "$CARTER_SERVER" == 0 ]]; then
+  bash "$DOTFILES_DIR/install_wallpaper.sh"
+fi
 
 # macOS only: quiet the login banner, then install the user LaunchAgents kept
 # in src/launchd/. See its README.md.
@@ -143,7 +157,7 @@ bash "$DOTFILES_DIR/install_wallpaper.sh"
 #   - com.taylor.keyrepeat: re-apply the persisted key-repeat preference to the
 #     live HID system at each login (the live store resets every boot).
 # No-op on Linux/devcontainers.
-if [[ "$(uname)" == "Darwin" ]]; then
+if [[ "$(uname)" == "Darwin" && "$CARTER_SERVER" == 0 ]]; then
   # ~/.hushlogin suppresses Terminal's "Last login: ..." banner on every new
   # shell. Presence is the whole signal — the file's contents are irrelevant, so
   # creating it is idempotent and never clobbers anything.
@@ -200,6 +214,11 @@ if [[ "$(uname)" == "Darwin" ]]; then
       log "⚠️  smart-record install failed — run mcps/smart-record/src/install.sh to see why"
     fi
   fi
+fi
+
+if [[ "$CARTER_SERVER" == 1 ]]; then
+  python3 "$DOTFILES_DIR/src/carter/server_mode.py" apply || exit 1
+  log "Carter server role applied; Device Management installs/reviews the generated notification profile"
 fi
 
 # Capture start time from devcontainer onCreateCommand and calculate total setup time

@@ -44,6 +44,9 @@ HOMEBREW_PREFIX="$("$BREW" --prefix)" || exit 1
 export HOMEBREW_NO_AUTO_UPDATE=1
 
 DOTFILES_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+. "$DOTFILES_DIR/src/carter/role.sh"
+CARTER_SERVER=0
+dotfiles_is_carter && CARTER_SERVER=1
 . "$DOTFILES_DIR/src/lib/resolve-binary.sh"
 has_node_tools() {
   local binary path
@@ -72,9 +75,12 @@ has_karabiner() {
 
 # The package can start Karabiner's agents, which create a default config
 # when none exists. Put the repo link in place before running the package.
-/bin/sh "$DOTFILES_DIR/src/karabiner/install.sh" || exit 1
+if [[ "$CARTER_SERVER" == 0 ]]; then
+  /bin/sh "$DOTFILES_DIR/src/karabiner/install.sh" || exit 1
+fi
 
 FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
+[[ "$CARTER_SERVER" == 1 ]] && FORMULAE=()
 [[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
 grep -Fxq 'python@3.13' < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(python@3.13)
 if ! has_node_tools; then
@@ -90,7 +96,8 @@ for formula in "${FORMULAE[@]}"; do
   grep -Fxq -- "$formula" <<< "$installed" || missing+=("$formula")
 done
 
-if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app || ! has_ghostty || ! has_karabiner; then
+if [[ ${#missing[@]} -gt 0 ]] || ! has_op_cli || ! has_op_app ||
+   { [[ "$CARTER_SERVER" == 0 ]] && { ! has_ghostty || ! has_karabiner; }; }; then
   log "  🔄 brew update…"
   "$BREW" update || log "  ⚠️  brew update failed — trying the current package metadata"
 fi
@@ -123,7 +130,7 @@ if ! has_op_app; then
   fi
 fi
 
-if ! has_ghostty; then
+if [[ "$CARTER_SERVER" == 0 ]] && ! has_ghostty; then
   if "$BREW" install --cask ghostty && has_ghostty; then
     log "  ✅ Installed Ghostty"
   else
@@ -132,7 +139,7 @@ if ! has_ghostty; then
   fi
 fi
 
-if ! has_karabiner; then
+if [[ "$CARTER_SERVER" == 0 ]] && ! has_karabiner; then
   if "$BREW" install --cask karabiner-elements && has_karabiner; then
     log "  ✅ Installed Karabiner-Elements. Follow its macOS permission prompts to enable remapping."
   else

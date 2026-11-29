@@ -25,6 +25,11 @@ fi
 "$python" -B "$root/src/mcps/install-client-registrations.py" --codex-workspace --apply --verify-cli "$cli"
 
 codex_home="${CODEX_HOME:-$HOME/.codex}"
+. "$root/src/carter/role.sh"
+if dotfiles_is_carter; then
+    echo 'Carter server: Codex CLI/MCP setup ready; desktop opens on demand'
+    exit 0
+fi
 opened="$codex_home/.dotfiles-workspace-opened"
 if [ -f "$opened" ] && [ "$(cat "$opened")" = "$root" ]; then
     echo 'Codex desktop workspace already opened by setup'

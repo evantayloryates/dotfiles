@@ -248,6 +248,9 @@ def main(argv=None):
     setup_parser.add_argument('--host')
     server = subs.add_parser('server-setup', help='Explicit local bootstrap on Carter; never run by install.sh.')
     server.add_argument('--rename', action='store_true', help='Set Carter\'s macOS names to carter (requests sudo).')
+    maintenance = subs.add_parser('maintenance', help='Carter on-demand maintenance; preserves active work.')
+    maintenance.add_argument('action', choices=['status', 'start', 'end'], nargs='?', default='status')
+    maintenance.add_argument('--service', choices=['resource-monitor', 'screen-recorder', 'focus-monitor'])
     ssh = subs.add_parser('ssh', help='SSH login, or a command as separate arguments.')
     ssh.add_argument('args', nargs=argparse.REMAINDER)
     shell = subs.add_parser('sh', help='Run one quoted shell command over noninteractive SSH.')
@@ -266,6 +269,18 @@ def main(argv=None):
     if args.command == 'public-key':
         print(Path(str(KEY) + '.pub').read_text().strip())
         return 0
+    if args.command == 'maintenance':
+        values = ['python3', str(ROOT / 'server_mode.py'), 'maintenance', args.action]
+        if args.service:
+            values += ['--service', args.service]
+        if any(name.split('.')[0] == 'carter' for name in local_names()):
+            return subprocess.call(values)
+        config = host_config()
+        remote = ['python3', f'/Users/{config["user"]}/dotfiles/src/carter/server_mode.py',
+                  'maintenance', args.action]
+        if args.service:
+            remote += ['--service', args.service]
+        return subprocess.call(ssh_args(config) + [shlex.join(remote)])
     config = host_config()
     if args.command == 'setup':
         setup(config, args.user, args.host)

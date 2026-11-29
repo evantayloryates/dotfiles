@@ -154,6 +154,66 @@ off-LAN test has not been performed. Post-reboot verification is recorded below.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
 
+## Quiet server role
+
+Carter's full `install.sh` now selects a host-scoped server role. It retains the
+Codex CLI/Computer Use runtime, 1Password broker, Tailscale and the tested
+always-on/login/lock setup. It skips workstation app installation, automatic
+project cloning, desktop workspace opening, wallpaper/defaults scripts and
+workstation LaunchAgents. Existing apps, files and recordings are preserved.
+Spotlight indexing, exclusions and its keyboard shortcut are outside this role.
+
+```sh
+python3 ~/dotfiles/src/carter/server_mode.py apply
+python3 ~/dotfiles/src/carter/server_mode.py audit
+python3 ~/dotfiles/src/carter/server_mode.py verify
+carter maintenance start
+carter maintenance status
+carter maintenance end
+```
+
+`apply` snapshots only changed preferences/startup policies under the private
+`~/.local/state/carter-server-mode/` directory, suppresses UI sounds/animations,
+disables Hot Corners/widgets/Stage Manager/recent Dock suggestions, and disables
+future startup of named workstation jobs. It unloads idle jobs and the passive
+resource sampler; active recordings/diagnostics are explicitly deferred. It does
+not kill apps, delete data, stop the broker, or restart Dock/Finder during work.
+`restore` restores the saved preference/startup policy while preserving later
+user edits; it does not start cleanup jobs. No cleanup script is invoked.
+
+The generated `Carter-Quiet-Server.mobileconfig` uses Apple's manually installable
+Notifications and Restrictions payloads. It suppresses notifications for audited
+app bundle IDs (including a silent test app) and disables unused Handoff,
+AirDrop, AirPlay Receiver, Universal Control and iPhone Mirroring. It preserves
+screen capture/Computer Use, SSH and Screen Sharing. Install/review it through
+System Settings > General > Device Management; generating the file is not
+installation. New app IDs need a refreshed profile. Arbitrary app windows,
+authentication prompts and mandatory OS notices are not ordinary notifications.
+The silent `notification-probe.swift` app reads its own notification settings;
+it never requests permission or posts a notification.
+
+Focus/Siri/Screen Time, cloud sync, full OS update installation and backup
+frequency need current-version UI verification. Keep automatic security/system
+data updates and app security updates enabled; schedule full OS installations.
+No backup destination is created or erased by this role. Carter has no Switchboard
+worker to migrate, and its working GUI Tailscale session remains necessary.
+
+Optional diagnostics can be launched with `carter maintenance start --service
+resource-monitor` (or `screen-recorder`/`focus-monitor` if already installed).
+Repeated starts preserve running PIDs. Ending maintenance restores future quiet
+startup; running tools are reported as deferred rather than forcibly killed.
+Ordinary maintenance does not require starting any diagnostic service.
+
+Penelope's external observer is installed with
+`python3 ~/dotfiles/src/carter/observer.py install`. It checks cheap SSH/RFB probes
+and SSH authentication every 60 seconds, with narrow deeper health checks every
+15 minutes or after a reboot/failure. It uses no model. Three failures trigger
+an operational notification on Penelope; two successes confirm recovery. Local
+tailnet loss/observation gaps are tracked separately. It never opens VNC, restarts
+anything, relocks a maintenance session, or sends email/iMessage. The observer
+cannot run on Carter. A sleeping/offline Penelope cannot provide continuous
+coverage; status and the last 50 transitions are kept locally.
+
 ## Unattended power recovery
 
 `install.sh` applies `src/carter/always_on.py --lock-on-login` only when the
