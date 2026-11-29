@@ -218,6 +218,9 @@ fi
 
 if [[ "$CARTER_SERVER" == 1 ]]; then
   python3 "$DOTFILES_DIR/src/carter/server_mode.py" apply || exit 1
+  if [[ -f "$HOME/.local/state/carter-plex/configured.json" ]]; then
+    python3 "$DOTFILES_DIR/src/carter/plex.py" setup || exit 1
+  fi
   log "Carter server role applied; Device Management installs/reviews the generated notification profile"
 fi
 
