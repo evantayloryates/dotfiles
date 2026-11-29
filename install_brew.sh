@@ -76,6 +76,7 @@ has_karabiner() {
 
 FORMULAE=(libtiff webp ffmpeg imagemagick chafa poppler mdcat)
 [[ -n "$BREW_FORMULAE" ]] && read -r -a FORMULAE <<< "$BREW_FORMULAE"
+grep -Fxq 'python@3.13' < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(python@3.13)
 if ! has_node_tools; then
   grep -Fxq node < <(printf '%s\n' "${FORMULAE[@]}") || FORMULAE+=(node)
 fi

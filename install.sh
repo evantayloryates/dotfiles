@@ -40,6 +40,9 @@ if [[ "$(uname)" == "Darwin" ]] && ! xcrun --find clang >/dev/null 2>&1; then
   log "❌ Xcode Command Line Tools are still unavailable. Finish the macOS installation prompt and rerun setup."
   exit 1
 fi
+if [[ "$(uname)" == "Darwin" ]]; then
+  /bin/bash "$DOTFILES_DIR/install_runtime.sh" || exit 1
+fi
 
 # Confirm authentication before cloning or starting desktop setup.
 bash "$DOTFILES_DIR/install_git.sh" || exit 1

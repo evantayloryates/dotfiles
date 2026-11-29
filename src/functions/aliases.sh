@@ -25,7 +25,7 @@ path    () { clear ; python3 "$DOTFILES_DIR/src/python/path.py"                 
 pip3    () { pip "$@"                                                                                     ;} # 
 py      () { python "$@"                                                                                  ;} # 
 py3     () { python "$@"                                                                                  ;} # 
-python  () { /Users/taylor/.venvs/dotfiles/bin/python -q "$@"                                             ;} # 
+python  () { local venv="${DOTFILES_PY_VENV_DIR:-$HOME/.venvs/dotfiles}"; if [[ -x "$venv/bin/python" ]]; then "$venv/bin/python" -q "$@"; else command python3 -q "$@"; fi ;} # Note: use system Python before the dotfiles environment is installed
 python3 () { python "$@"                                                                                  ;} # 
 reload  () { clear; __alias_nudge rl; source "$HOME/dotfiles/src/index.sh"                                  ;} # Note: `src` is the ~/src pathfunc; nudges toward rl when typed in full (alias_nudge.sh)
 rl      () { reload "$@"                                                                                  ;} # 

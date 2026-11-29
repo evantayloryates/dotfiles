@@ -102,7 +102,13 @@ when you first use the broker.
 | `poppler` | PDF page rasterization for horizontal terminal previews through `o <file.pdf>` |
 | `mdcat` | Styled terminal previews for Markdown files |
 
-PDF previews also use Pillow from the dotfiles Python environment. Pages are
+Setup provisions Python 3.13 and Pillow in `~/.venvs/dotfiles` and installs
+the JavaScript dependencies pinned in `src/javascript/package-lock.json`.
+Run `bash ~/dotfiles/install_runtime.sh` after dependency changes or to repair
+this runtime on an existing Mac. A repeat run reuses a working environment and
+skips npm installation while the lockfile and installed packages match.
+
+PDF previews use Pillow from the dotfiles Python environment. Pages are
 composed on a transparent canvas with 15 logical pixels at each edge and
 between items. The width planner aims for 400-pixel pages, adjusting within
 300–650 pixels to use the active terminal width and show additional pages when
@@ -434,11 +440,11 @@ Text inference examines complete content up to 16 MiB. Larger content uses only
 binary signatures or `.txt`; a partial JSON/XML prefix never counts as valid.
 The original detectors use Python's standard library. The extended detectors use
 Node.js and pinned dependencies in `src/javascript/package-lock.json`: Babel's
-parser, `yaml`, `graphql`, `css-tree`, `node-sql-parser`, and `diff`. Install them
-once on a new checkout, or after dependency updates:
+parser, `yaml`, `graphql`, `css-tree`, `node-sql-parser`, and `diff`. macOS setup
+installs them. To refresh them after dependency updates, run:
 
 ```bash
-npm ci --prefix ~/dotfiles/src/javascript --ignore-scripts
+bash ~/dotfiles/install_runtime.sh
 ```
 
 No installation or network access occurs during `cs`. Parser calls have a

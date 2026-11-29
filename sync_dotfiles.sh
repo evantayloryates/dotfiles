@@ -13,6 +13,19 @@ log() {
 
 
 sync_dotfiles() {
+  local index_file="$LIVE_DOTFILES_REPO_DIR/src/index.sh"
+  if ! _sync_dotfiles_checkout; then
+    log 'Sync unavailable; loading existing dotfiles'
+  fi
+  [[ -n "$LIVE_DOTFILES_REPO_DIR" && -f "$index_file" ]] || index_file="$HOME/dotfiles/src/index.sh"
+  if [[ ! -f "$index_file" ]]; then
+    log "ERROR: $index_file not found"
+    return 1
+  fi
+  source "$index_file"
+}
+
+_sync_dotfiles_checkout() {
   local LOG_FILE="$HOME/log.txt"
   local REPO_URL="https://github.com/evantayloryates/dotfiles"
   
@@ -83,23 +96,6 @@ sync_dotfiles() {
     
     log 'Successfully cloned repository'
   fi
-  
-  # Step 4: Source the index.sh file
-  local INDEX_FILE="$LIVE_DOTFILES_REPO_DIR/src/index.sh"
-  log "Sourcing $INDEX_FILE..."
-  
-  if [[ ! -f "$INDEX_FILE" ]]; then
-    log "ERROR: $INDEX_FILE not found"
-    return 1
-  fi
-  
-  source "$INDEX_FILE" 2>> "$LOG_FILE"
-  if [[ $? -ne 0 ]]; then
-    log "ERROR: Failed to source $INDEX_FILE"
-    return 1
-  fi
-  
-  log "Successfully sourced $INDEX_FILE"
   
   # Update the LATEST_DOTFILES_COMMIT env var and persist it
   export LATEST_DOTFILES_COMMIT="$REMOTE_COMMIT"
