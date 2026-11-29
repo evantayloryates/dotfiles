@@ -40,8 +40,8 @@ PREFERENCES = {
                       'NSAutomaticWindowAnimationsEnabled': False,
                       'com.apple.sound.beep.feedback': False,
                       'com.apple.sound.beep.volume': 0.0},
-    # TAL save-state flags alone did not prevent app relaunch on macOS 27.2.1.
-    # Also disable the launch side; keep this private preference under reboot QA.
+    # Disable saving/relaunch of the previous GUI session. System Events restart
+    # must explicitly follow the state saving preference; its default saves anyway.
     'com.apple.loginwindow': {'TALLogoutSavesState': False, 'TALLogoutSavesStateOnLogin': False,
                             'LoginwindowLaunchesRelaunchApps': False},
     'com.apple.dock': {'show-recents': False, 'launchanim': False, 'mru-spaces': False,
