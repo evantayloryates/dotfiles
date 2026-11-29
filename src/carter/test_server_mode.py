@@ -82,6 +82,24 @@ class ServerModeTests(unittest.TestCase):
         with patch.object(server, 'application_ids', return_value=['fixture.app']):
             self.assertTrue(server.profile_status()['current'])
 
+    def test_system_report_scalar_strings_are_normalized_without_accepting_enabled_notifications(self):
+        expected = server.configuration_profile(['fixture.app'])
+        notifications = expected['PayloadContent'][0]['NotificationSettings'][0]
+        for key in list(notifications):
+            if key != 'BundleIdentifier':
+                notifications[key] = '0'
+        restrictions = expected['PayloadContent'][1]
+        for key in restrictions:
+            if key.startswith('allow'):
+                restrictions[key] = '0'
+        server.run.side_effect = None
+        server.run.return_value = subprocess.CompletedProcess([], 0, plistlib.dumps(expected).decode())
+        with patch.object(server, 'application_ids', return_value=['fixture.app']):
+            self.assertTrue(server.profile_status()['current'])
+            notifications['NotificationsEnabled'] = '1'
+            server.run.return_value = subprocess.CompletedProcess([], 0, plistlib.dumps(expected).decode())
+            self.assertFalse(server.profile_status()['current'])
+
     def test_job_state_does_not_read_nested_coalition_state_or_environment(self):
         server.run.side_effect = None
         server.run.return_value = subprocess.CompletedProcess([], 0,

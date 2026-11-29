@@ -15,9 +15,12 @@ UNUserNotificationCenter.current().getNotificationSettings { settings in
         "sounds": settings.soundSetting.rawValue,
         "badges": settings.badgeSetting.rawValue,
         "denied": settings.authorizationStatus == .denied,
-        "alerts_disabled": settings.alertSetting == .disabled,
-        "sounds_disabled": settings.soundSetting == .disabled,
-        "badges_disabled": settings.badgeSetting == .disabled
+        "alerts_enabled": settings.alertSetting == .enabled,
+        "sounds_enabled": settings.soundSetting == .enabled,
+        "badges_enabled": settings.badgeSetting == .enabled,
+        "notifications_blocked": settings.authorizationStatus == .denied &&
+            settings.alertSetting != .enabled && settings.soundSetting != .enabled &&
+            settings.badgeSetting != .enabled
     ]
     do {
         let data = try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys])

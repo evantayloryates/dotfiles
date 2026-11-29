@@ -212,6 +212,14 @@ def profile_status():
     for own_profile in found:
         collect(own_profile)
     expected = configuration_profile(application_ids())['PayloadContent']
+    def matches(actual, desired):
+        # System Information's OpenStep display serializes bools/ints as
+        # strings. Normalize ONLY against our known scalar schema.
+        if isinstance(desired, bool):
+            return actual in ((True, 1, '1') if desired else (False, 0, '0'))
+        if isinstance(desired, int) and isinstance(actual, str):
+            return actual == str(desired)
+        return actual == desired
     actual_apps = {}
     for node in nodes:
         for item in node.get('NotificationSettings', []):
@@ -220,10 +228,10 @@ def profile_status():
     missing = []
     for item in expected[0]['NotificationSettings']:
         actual = actual_apps.get(item['BundleIdentifier'], {})
-        if any(key not in actual or actual[key] != value for key, value in item.items()):
+        if any(key not in actual or not matches(actual[key], value) for key, value in item.items()):
             missing.append(item['BundleIdentifier'])
     restrictions = {key: value for key, value in expected[1].items() if key.startswith('allow')}
-    restrictions_match = any(all(key in node and node[key] == value for key, value in restrictions.items()) for node in nodes)
+    restrictions_match = any(all(key in node and matches(node[key], value) for key, value in restrictions.items()) for node in nodes)
     current = bool(found) and not missing and restrictions_match
     return {'installed': bool(found), 'current': current, 'needs_reinstall': bool(found) and not current,
             'identifier': PROFILE_ID, 'missing_notification_ids': missing if found else [],
