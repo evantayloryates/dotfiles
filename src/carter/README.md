@@ -369,9 +369,22 @@ H.264/AAC media. Both players were stopped. The test film's previous progress an
 watch count were restored and verified. No adult media was tested. Mobile/TV
 playback was not manually exercised; the Shield was asleep. 47 Carter tests and
 shell syntax passed. Repeated setup created no duplicates, changed no settings,
-and preserved the supervisor PID/run count. Plex's new notification bundle ID
-requires the existing quiet-server profile update through native macOS approval.
-Reboot persistence verification is pending that approval.
+and preserved the supervisor PID/run count. The quiet-server profile update
+finished and independently matched all 95 audited app IDs, including Plex.
+Taylor's `hmmm.png` showed the normal installed profile; no further approval was
+needed. New Carter Movies/TV Shows sources were pinned in Plex Web, and the stale
+Penelope Movies source was unpinned.
+
+The final reboot changed boot epoch `1795987202` to `1795990259`. Without any
+password entry/unlock afterward, the console automatically became `taylor` and
+locked; Plex's launchd supervisor ran once and stayed running. The expected Media
+volume mounted with its correct UUID, all 63 movies/five series remained, and a
+real media byte-range read after reboot returned HTTP 206 / 4096 bytes. Full Plex,
+quiet-server and always-on checks passed; authenticated tailnet SSH/RFB returned.
+Karabiner's core/HID services, readable profile and unchanged repository-matching
+configuration passed. Final sanitized results remain privately on Carter in
+`~/.local/state/carter-plex/verification.json`. Carter was left locked and online.
+No actual power-cut or physically off-LAN streaming test was performed.
 
 Primary references: [Plex installation](https://support.plex.tv/articles/200288586-installation/),
 [secure connections](https://support.plex.tv/articles/206225077-how-to-use-secure-server-connections/),

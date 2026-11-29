@@ -160,7 +160,8 @@ def check():
     result = {'version': identity.get('version'), 'claimed': identity.get('claimed') == '1',
               'volume': volume, 'service': job, 'libraries': libraries,
               'settings_match': all(settings.get(k) == v for k, v in SETTINGS.items()),
-              'private_media': 'not configured or inspected', 'public_endpoint': 'not configured'}
+              'private_media': 'not managed or traversed by this tool',
+              'public_endpoint': 'outside this tool\'s scope'}
     result['ready'] = (result['claimed'] and all(volume.values()) and job.get('state') == 'running'
         and result['settings_match'] and all(x['layout_matches'] for x in libraries)
         and sum(x['items'] for x in libraries) > 0)
