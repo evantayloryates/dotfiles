@@ -181,6 +181,10 @@ disables Hot Corners/widgets/Stage Manager/recent Dock suggestions, and disables
 future startup of named workstation jobs. It unloads idle jobs and the passive
 resource sampler; active recordings/diagnostics are explicitly deferred. It does
 not kill apps, delete data, stop the broker, or restart Dock/Finder during work.
+Karabiner is an explicit server-role exception: both original background helpers,
+its configuration and driver permissions stay enabled. The existing one-shot
+`com.taylor.keyrepeat` login tuning is retained too. This preserves the custom
+keyboard UI for remote maintenance. Spotlight/indexing is untouched.
 `restore` restores the saved preference/startup policy while preserving later
 user edits; it does not start cleanup jobs. No cleanup script is invoked.
 
@@ -216,6 +220,48 @@ tailnet loss/observation gaps are tracked separately. It never opens VNC, restar
 anything, relocks a maintenance session, or sends email/iMessage. The observer
 cannot run on Carter. A sleeping/offline Penelope cannot provide continuous
 coverage; status and the last 50 transitions are kept locally.
+
+### Quiet-server configuration verified — 2026-11-29
+
+On macOS 27.2.1, Taylor approved the Carter Quiet Server profile through the
+normal administrator dialog. Reopened Settings showed representative Notes,
+Messages and Chrome notification switches Off and managed. Independent profile
+readback matched all 94 audited app IDs and all five restrictions. The silent
+probe reported notification authorization denied, with alerts/sounds/badges
+unavailable; it never posted a notification on Carter.
+
+Native Settings readback verified Focus device sharing off (Taylor confirmed no
+active Focus), Siri/suggestions off, Screen Time activity/device sharing off,
+Stage Manager/widgets/iPhone widgets off, disabled Hot Corners, a static Black
+wallpaper, no startup chime or UI/alert sounds, and no automatic Spaces reorder.
+Full macOS automatic installation is off; update downloads, security/system data,
+Background Security Improvements and App Store automatic updates remain on.
+No backup destination was configured and none was created or erased.
+
+Consumer iCloud synchronization is off on Carter. Taylor explicitly approved
+removing the synchronized local Notes, News and Stocks copies through their
+normal dialogs; their cloud originals remain. iCloud Drive was disabled with a
+local archive retained at `/Users/taylor/iCloud Drive (Archive)` (8,323,968 KiB,
+about 8.5 GB at verification). Do not delete that archive as setup cleanup.
+Messages and FaceTime are signed out on Carter. The Mac's Apple Account,
+Passwords & Keychain and Find My Mac remain enabled.
+
+Five installed optional jobs are disabled/unloaded: MCP token reporting, Docker
+pruning, storage retention, Claude temporary-file cleanup and the passive agent
+resource sampler. No cleanup ran and no active recording was killed. Optional
+smart-record registration was retired while other Codex registrations were
+preserved. Taylor explicitly retained Karabiner: both original background
+helpers were verified On/running after reopening Settings, and keyboard tuning
+remains enabled. Existing keyboard configuration and driver permissions were
+preserved. No physical key-by-key remapping test was performed.
+
+Penelope's observer is installed with a 60-second launchd interval. Its smoke
+notification was accepted and found in Notification Center; banner display and
+click behavior were not observed. It adds no notification service to Carter.
+The live settings evidence is kept privately on Carter in
+`~/.local/state/carter-server-mode/ui-verification.json`; saved baseline and
+profile files remain there for audit/restore. New apps or an OS upgrade warrant
+another profile/UI audit.
 
 ## Unattended power recovery
 
