@@ -32,6 +32,13 @@ Codex sign-in from Terminal if needed. Git is configured with **Evan Taylor
 Yates** and **evantayloryates@gmail.com**. GitHub CLI uses the active
 `evantayloryates` account over HTTPS and starts browser sign-in when needed.
 
+After the checkout is linked at `~/dotfiles`, setup verifies the Git root,
+configures Codex's trust for that workspace, installs the locked MCP runtimes,
+and verifies the user-global MCP registrations with the Codex CLI. It opens
+the checkout in the desktop app once. Setup preserves existing Codex settings
+and asks you to resolve any existing untrusted-workspace decision in Codex.
+To rerun only this stage, use `/bin/sh ~/dotfiles/src/codex/workspace.sh`.
+
 Interactive setup opens a Ghostty permission check for Accessibility and System
 Events Automation. Set `DOTFILES_GHOSTTY_PERMISSIONS=0` to skip the check or `1`
 to request it from a noninteractive run. See the

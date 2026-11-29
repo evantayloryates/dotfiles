@@ -103,6 +103,10 @@ fi
 # already on disk and repos the current git auth can't reach; never fatal.
 bash "$DOTFILES_DIR/install_repos.sh"
 
+if [[ "$(uname)" == "Darwin" ]]; then
+  /bin/sh "$DOTFILES_DIR/src/codex/workspace.sh" || exit 1
+fi
+
 # Move Spotlight off Command–Space before starting Ghostty.
 bash "$DOTFILES_DIR/install_macos_defaults.sh" || exit 1
 

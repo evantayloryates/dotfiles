@@ -19,6 +19,15 @@ files privately. Codex and Claude invocation paths are symlinks to the real file
 by Git. The shareable registration manifest is versioned; the installer resolves
 the symlinks before atomic writes so it preserves the trigger topology.
 
+macOS setup runs the Codex-only stage via `src/codex/workspace.sh`. This
+uses the same fleet manifests to merge user-global registrations into
+`$CODEX_HOME/config.toml` (default `~/.codex/config.toml`), with launchers
+resolved from the installed checkout. Existing server preferences, including
+disabled servers, are preserved. Setup skips the Smart Record registration
+when `DOTFILES_INSTALL_SMART_RECORD=0`. The CLI check reads registrations
+without starting servers. Any service-specific credentials, account access,
+or external dependencies are configured separately.
+
 Notion and Cloudinary upstream packages execute from
 `src/mcps/runtime/node_modules`, with exact versions and dependency integrity
 recorded in `runtime/package-lock.json`. Reinstall with

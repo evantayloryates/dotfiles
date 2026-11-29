@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import tomllib
 import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
@@ -10,6 +11,46 @@ from types import SimpleNamespace
 spec = importlib.util.spec_from_file_location('installer', Path(__file__).with_name('install-client-registrations.py'))
 m = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(m)
+
+class CodexInstallTests(unittest.TestCase):
+    def test_global_merge_preserves_project_and_server_settings_and_is_idempotent(self):
+        root = '/tmp/dotfiles with spaces'
+        original = '''model = "preserve"
+
+[mcp_servers.custom]
+command = "keep"
+
+[mcp_servers.fleet]
+command = "old"
+args = [
+    "old",
+]
+enabled = false
+
+[mcp_servers.retired]
+command = "remove"
+
+[projects."/tmp/other"]
+trust_level = "untrusted"
+'''
+        desired = {'fleet': {'command': '/local/run', 'args': ['fleet']}}
+        updated = m.update_codex(original, desired, ['retired'], root)
+        parsed = tomllib.loads(updated)
+        self.assertEqual(parsed['model'], 'preserve')
+        self.assertEqual(parsed['mcp_servers'], {
+            'custom': {'command': 'keep'},
+            'fleet': {**desired['fleet'], 'enabled': False},
+        })
+        self.assertEqual(parsed['projects'], {
+            '/tmp/other': {'trust_level': 'untrusted'},
+            root: {'trust_level': 'trusted'},
+        })
+        self.assertEqual(m.update_codex(updated, desired, ['retired'], root), updated)
+
+    def test_explicit_distrust_requires_user_action(self):
+        original = '[projects."/tmp/dotfiles"]\ntrust_level = "untrusted"\n'
+        with self.assertRaisesRegex(SystemExit, 'existing trust decision was preserved'):
+            m.update_codex(original, {}, [], '/tmp/dotfiles')
 
 class DesktopInstallTests(unittest.TestCase):
     def test_running_guard_and_offline_preservation(self):
