@@ -53,6 +53,12 @@ Events Automation. Set `DOTFILES_GHOSTTY_PERMISSIONS=0` to skip the check or `1`
 to request it from a noninteractive run. See the
 [Ghostty permission setup](src/ghostty/README.md#macos-permissions).
 
+macOS setup also [installs and enrolls Tailscale](src/tailscale/README.md) through
+the shared 1Password broker. It reuses healthy enrolled clients and preserves
+existing daemon installations. The first macOS Network Extension/VPN approval
+is a human step; rerun setup after completing it. Run only this stage with
+`~/dotfiles/install_tailscale.sh`, or inspect readiness with its `--check` flag.
+
 Set `DOTFILES_INSTALL_SMART_RECORD=0` to skip building Smart Record, loading its
 LaunchAgent, and registering its MCP server. Put this setting in the checkout's
 local `.env` to keep it across runs, or pass it for a single run:

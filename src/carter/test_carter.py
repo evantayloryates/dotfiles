@@ -89,8 +89,19 @@ class CarterTests(unittest.TestCase):
             carter.setup(self.config, 'evan', None)
             run.assert_not_called()
         self.assertEqual(key.read_text(), 'private fixture')
-        self.assertEqual(json.loads(config_file.read_text()), {'user': 'evan', 'host': '192.168.1.185'})
+        self.assertEqual(json.loads(config_file.read_text()), {'user': 'evan'})
         self.assertEqual(config_file.stat().st_mode & 0o777, 0o600)
+
+    def test_legacy_lan_default_migrates_but_explicit_override_is_preserved(self):
+        config_file = self.home / 'config.json'
+        canonical = dict(self.config, host='carter.tail.ts.net', lan_host='192.168.1.185')
+        with patch.object(carter, 'CONFIG', config_file), \
+             patch.object(carter.Path, 'read_text', autospec=True) as read:
+            config_file.touch()
+            read.side_effect = [json.dumps(canonical), json.dumps({'host':'192.168.1.185','user':'evan'})]
+            self.assertEqual(carter.host_config()['host'], 'carter.tail.ts.net')
+            read.side_effect = [json.dumps(canonical), json.dumps({'host':'192.168.1.185','user':'evan','host_explicit':True})]
+            self.assertEqual(carter.host_config()['host'], '192.168.1.185')
 
     def test_protocol_probe_rejects_an_unrelated_service(self):
         with patch.object(carter.socket, 'create_connection') as connect:

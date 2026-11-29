@@ -34,7 +34,12 @@ def capture(argv):
 def host_config():
     config = json.loads((ROOT / 'host.json').read_text())
     if CONFIG.exists():
-        config.update(json.loads(CONFIG.read_text()))
+        local = json.loads(CONFIG.read_text())
+        # Before tailnet support, setup persisted the shared LAN default.
+        # Follow the shared endpoint on those clients, preserving explicit overrides.
+        if local.get('host') == config.get('lan_host') and not local.get('host_explicit'):
+            local.pop('host')
+        config.update(local)
     host = config['host']
     if not isinstance(host, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]+', host) or host.startswith('-'):
         raise Refused('Invalid Carter hostname/address in configuration.')
@@ -152,7 +157,10 @@ def setup(config, user, host):
     if not public.is_file():
         raise Refused('Existing private key has no public companion; left untouched.')
     CONFIG.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    CONFIG.write_text(json.dumps({'user': config['user'], 'host': config['host']}, indent=2) + '\n')
+    local = {'user': config['user']}
+    if host or config.get('host_explicit'):
+        local.update(host=config['host'], host_explicit=True)
+    CONFIG.write_text(json.dumps(local, indent=2) + '\n')
     CONFIG.chmod(0o600)
     print(f'Client configured: {config["user"]}@{config["host"]}')
     print('Authorize this PUBLIC key on Carter (never copy the private key):')
@@ -163,8 +171,9 @@ def server_setup(rename):
     if platform.system() != 'Darwin' or os.geteuid() == 0:
         raise Refused('Run server-setup on Carter as the intended logged-in macOS user, without sudo.')
     canonical = json.loads((ROOT / 'host.json').read_text())
-    if ipaddress.ip_address(canonical['host']) not in local_addresses():
-        raise Refused(f'Server bootstrap requires Carter\'s reserved LAN address {canonical["host"]}.')
+    lan_host = canonical.get('lan_host', canonical['host'])
+    if ipaddress.ip_address(lan_host) not in local_addresses():
+        raise Refused(f'Server bootstrap requires Carter\'s reserved LAN address {lan_host}.')
     public_keys = [path.read_text().strip() for path in sorted((ROOT / 'authorized_keys').glob('*.pub'))]
     for key in public_keys:
         if '\n' in key or not re.fullmatch(r'ssh-ed25519 [A-Za-z0-9+/=]+(?: [^\n]+)?', key):
