@@ -17,7 +17,7 @@ install_node_runtime() {
 }
 
 if [[ "${1:-}" == --codex-mcps ]]; then
-  for runtime in src/mcps/runtime mcps/gmail/src/gmail-fork mcps/notion-kickoff mcps/framer/src/runtime; do
+  for runtime in src/mcps/runtime mcps/gmail/src/gmail-fork mcps/notion-kickoff mcps/framer/src/runtime mcps/ios-agent/src/mcp; do
     install_node_runtime "$root/$runtime"
   done
   echo 'Locked Codex MCP runtimes ready'
