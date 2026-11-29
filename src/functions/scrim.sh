@@ -1,6 +1,6 @@
 # Scrim stops from Podsauce apps/web/src/styles/scrim-gradient.ts.
 # Keep this reference card in sync if SCRIM_COORDINATES changes.
-scrim() {
+__scrim_print() {
   local accent='' dim='' reset=''
 
   if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
@@ -69,4 +69,20 @@ STOPS
   }
 CSS
   printf '\n'
+}
+
+scrim() {
+  __scrim_print || return
+
+  if __scrim_print | /usr/bin/pbcopy; then
+    local highlight='' reset=''
+    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+      highlight="$(printf '\033[1;42;30m')"
+      reset="$(printf '\033[0m')"
+    fi
+    printf '\n  %s COPIED TO CLIPBOARD %s  Scrim table, guidance, and CSS example\n\n' "$highlight" "$reset"
+  else
+    printf '\n  scrim: could not copy to clipboard\n' >&2
+    return 1
+  fi
 }
