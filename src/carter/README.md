@@ -150,7 +150,7 @@ explicitly authorized disabling Carter's node-key expiry. The admin console
 persisted **Expiry disabled / No expiry** after reload, and Carter's client
 reported `key_expiry: null`; authenticated SSH and VNC listener checks still
 passed. The reusable enrollment key's separate expiration is unchanged. A physically
-off-LAN or post-reboot test has not been performed.
+off-LAN test has not been performed. Post-reboot verification is recorded below.
 
 Tests: `python3 -m unittest discover -s src/carter -p 'test_*.py' -v`.
 
@@ -166,8 +166,9 @@ python3 ~/dotfiles/src/carter/always_on.py --check
 
 The profile disables AC idle/system/display/disk sleep, enables wake for network
 access and restart after power failure, disables Power Nap and automatic logout,
-and preserves existing wake schedules. Sudo authorizes only the power settings
-and any nonzero automatic-logout delay. `--user-only --lock-on-login` installs
+and preserves existing wake schedules. Sudo authorizes the power settings,
+any nonzero automatic-logout delay, and the Standard-only Screen Sharing setting.
+`--user-only --lock-on-login` installs
 the user services without administrator authentication.
 
 macOS already supplies `/usr/bin/caffeinate`; no third-party app is needed.
@@ -190,8 +191,8 @@ The once-per-Aqua-login `com.taylor.carter-lock-on-login` agent runs a small
 locally compiled helper. It uses macOS's private `SACLockScreenImmediate` API,
 verifies `CGSSessionScreenIsLocked`, and retries failures every 15 seconds.
 There is no GUI scripting or Accessibility grant. Setup verifies API presence
-without locking the active desktop and leaves the agent for the next login;
-an actual lock and restart test are still necessary. The API is private and
+without locking the active desktop and leaves the agent for the next login.
+An actual lock and restart test passed on 2026-11-29. The API is private and
 could change in a macOS upgrade, so recheck it after OS updates.
 
 Carter is `Macmini9,1` (M1, 2020). It supports restart after an unexpected power
@@ -200,41 +201,47 @@ available on newer Macs. Do not shut it down deliberately expecting a smart
 plug power cycle to restart it. A UPS that cleanly shuts it down can have the
 same limitation. Do not disable security updates to avoid restarts.
 
-Audit on 2026-11-29 initially found FileVault on, automatic login off, one-minute
-system sleep, ten-minute display sleep, restart after power failure off, and no
-caffeinate service. Energy's prevent-sleep and restart-after-failure switches
-were enabled and verified; FileVault/login changes and a restart test were
-pending at that checkpoint. No power-cut test has been performed.
+### Verified restart recovery — 2026-11-29
 
-The Carter user services were subsequently installed and verified live:
-`caffeinate -dims` held all four expected assertions, a second install preserved
-both its PID and plist modification time, and terminating the owned process
-caused launchd to start a replacement. The lock helper compiled on Carter and
-its API-presence check passed. Its actual locking behavior and next-login
-execution remain untested. After Taylor's administrator-authenticated setup run,
-independent SSH readback confirmed the complete AC profile: sleep=0,
-displaysleep=0, disksleep=0, powernap=0, womp=1, tcpkeepalive=1, autorestart=1;
-caffeinate remained running. Taylor subsequently confirmed FileVault off and
-authorized automatic login plus a controlled reboot test. Independent SSH
-readback now reports **FileVault is Off**, with automatic login still unset.
-Taylor approved both settings dialogs. Independent `sysadminctl -screenLock
-status` verifies the password delay is **immediate**; `sysadminctl -autologin
-status` and `autoLoginUser` confirm automatic login as **taylor**. Reopening
-Users & Groups also showed **Taylor Yates** with no authentication dialog. The
-complete `always_on.py --check` now passes.
+Taylor approved FileVault off and completed the macOS authentication dialogs for
+automatic login and the immediate lock-screen password requirement. Independent
+SSH readback and Users & Groups confirmed automatic login as `taylor`.
 
-The authorized reboot test is still pending a manual **Apple menu > Restart… >
-Restart** in Carter's Screen Sharing window. Native automation exposed only app
-menus/window screenshots; Finder's Desktop screenshot was blank, the menu-bar
-shortcut did not expose the Apple menu, and the parent's Screen Sharing native
-coordinate clicks failed `noWindowsAvailable` even after raising/rebinding the
-window. No alternative GUI technology or forced restart was used. Taylor was
-asked to start one normal restart and leave the desktop untouched afterward.
-Next: compare boot epochs, verify auto-login plus the actual locked-session flag
-and lock-job success, then verify caffeinate, Tailscale, SSH and fresh VNC access.
-The lock job is installed but not loaded in the current session; pre-test boot
-epoch is `1795926026`. No reboot has been initiated by the agent at this
-checkpoint. A passing configuration check alone does not prove cold-boot recovery.
+The normal logged-in-session restart was executed over authenticated SSH:
+
+```sh
+carter run /usr/bin/osascript -e 'tell application "System Events" to restart'
+```
+
+`sudo -n /sbin/shutdown -r now` required a password in that SSH session; the
+normal user-session command above succeeded without changing permissions or
+requiring another password. This is an intentional restart command, never an
+installer step. Observe normal app shutdown prompts; do not force-discard work.
+
+The restart test passed without any password entry or manual unlock afterward:
+
+- Boot epoch changed from `1795926026` to `1795981418`; LAN SSH was observed
+  unavailable during the restart and then returned.
+- Console owner became `taylor` automatically. The lock agent ran once and
+  exited with code 0; `CGSSessionScreenIsLocked` was true. A fresh Standard
+  Screen Sharing session visibly showed Taylor's password-protected lock screen.
+- `com.taylor.caffeinate` started once and was running. Its four sleep assertions
+  had also been verified before restart, along with repeat-install idempotence
+  and automatic process replacement after termination.
+- Tailscale's app-start agent ran once and exited 0; the backend was Running,
+  online at `100.86.45.87`, with `key_expiry: null`. Authenticated SSH and the RFB
+  listener passed through `carter.taile8fdd0.ts.net` after restart.
+- FileVault remained off; automatic login remained `taylor`; screen-lock delay
+  remained immediate; the entire `always_on.py --check` passed. Persisted AC
+  settings: sleep=0, displaysleep=0, disksleep=0, powernap=0, womp=1,
+  tcpkeepalive=1, autorestart=1. Standard-only Screen Sharing remained enabled.
+
+The console was initially unlocked while macOS finished starting Aqua login
+agents, then the lock helper ran. This is post-login locking, not a guarantee of
+an inaccessible desktop throughout startup. The Mac was left locked. No actual
+power-cut, prolonged outage, deliberately powered-off startup, or physically
+off-LAN test was performed; the test proves normal reboot recovery and service
+startup, while the saved power-failure setting provides the outage policy.
 
 Primary references: [Apple automatic login](https://support.apple.com/en-gb/102316),
 [Apple Energy settings](https://support.apple.com/en-za/guide/mac-help/-mchlp1168/mac),
