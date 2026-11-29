@@ -89,6 +89,7 @@ CONFIG = [
   p('theo',        '$DOTFILES_DIR/src/switchboard',     'cd', aliases=['switchboard'],
     commands={'vnc': '<path>/bin/theo-vnc <args>', 'air': '<path>/bin/theo-air <args>'}),
   p('vsx',         '~/src/vscode-extensions'),
+  p('yates',       '~/src/github/yates.live',           'cd', aliases=['yts', 'yat', 'yates.live']),
   p('amp',        '~/src/github/amplify', aliases=['amplify'], alias_cmds={'up': 'update'},
     commands={
       'disable': 'safemv <path>/.git/hooks/pre-commit <path>/.git/hooks/pre-commit.disabled && echo "pre-commit disabled" || echo "failed to disable"',
