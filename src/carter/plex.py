@@ -26,6 +26,7 @@ GATEWAY_URL = 'https://plex.yates.live:443'
 LIBRARIES = (
     ('Movies', 'movie', '1', 'tv.plex.agents.movie', 'Plex Movie', VOLUME + '/plex-media/cinemas'),
     ('TV Shows', 'show', '2', 'tv.plex.agents.series', 'Plex TV Series', VOLUME + '/plex-media/series'),
+    ('Adult', 'movie', '1', 'com.plexapp.agents.none', 'Plex Video Files Scanner', VOLUME + '/plex-media/adult'),
 )
 SETTINGS = {'FriendlyName': 'Carter', 'autoEmptyTrash': '0', 'allowMediaDeletion': '0',
             'FSEventLibraryUpdatesEnabled': '1', 'FSEventLibraryPartialScanEnabled': '1',
@@ -93,8 +94,9 @@ def volume_status():
 
 
 def library_matches(section, desired):
-    name, kind, _, _, _, location = desired
+    name, kind, _, agent, scanner, location = desired
     return (section.get('title') == name and section.get('type') == kind and
+            section.get('agent') == agent and section.get('scanner') == scanner and
             [x.get('path') for x in section.findall('Location')] == [location])
 
 
@@ -111,14 +113,19 @@ def ensure_libraries():
         matches = [s for s in sections if s.get('title') == name]
         if matches:
             continue
-        api('/library/sections', 'POST', {'name': name, 'type': code, 'agent': agent,
+        params = {'name': name, 'type': code, 'agent': agent,
             'scanner': scanner, 'language': 'en-US', 'location': location,
-            'prefs[enableBIFGeneration]': 'never'})
+            'prefs[enableBIFGeneration]': '0'}
+        if name == 'Adult':
+            # Local Personal Media agent; no online title matching. Keep this
+            # separate library out of home recommendations and global search.
+            params.update({'prefs[hidden]': '2', 'prefs[enableCinemaTrailers]': '0'})
+        api('/library/sections', 'POST', params)
         created.append(name)
-    # Only newly created safe roots are scanned; never scan the parent containing private media.
+    # Scan only newly created, explicitly configured roots, never their parent.
     for section in api('/library/sections').findall('Directory'):
         if section.get('title') in created:
-            api('/library/sections/' + section.get('key') + '/refresh')
+            api('/library/sections/' + section.get('key') + '/refresh', 'POST')
     return created
 
 
@@ -193,7 +200,7 @@ def check():
               'volume': volume, 'service': job, 'libraries': libraries,
               'settings_match': all(settings.get(k) == v for k, v in SETTINGS.items()),
               'gateway_advertised': GATEWAY_URL in [x.strip() for x in (settings.get('customConnections') or '').split(',')],
-              'private_media': 'not managed or traversed by this tool',
+              'private_media': 'Adult indexing configured; content never opened or used in playback tests',
               'public_endpoint': 'gateway routing and authorization managed by yates.live'}
     result['ready'] = (result['claimed'] and all(volume.values()) and job.get('state') == 'running'
         and result['settings_match'] and all(x['layout_matches'] for x in libraries)

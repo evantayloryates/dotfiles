@@ -321,9 +321,14 @@ stays on the external APFS `Media` volume (UUID
 | --- | --- |
 | Movies | `/Volumes/Media/plex-media/cinemas` |
 | TV Shows | `/Volumes/Media/plex-media/series` |
+| Adult (Other Videos / local Personal Media) | `/Volumes/Media/plex-media/adult` |
 
-The separate adult-labeled folder was excluded from setup and playback testing;
-it was not traversed, played or changed. No media files were deleted or moved.
+Taylor explicitly opted the Adult root into indexing on 2026-11-30. It uses the
+local Personal Media agent without online title matching, excludes home/global
+search recommendations, and disables video preview thumbnails and trailers.
+Its contents are never opened or used for playback smoke tests; verification
+uses directory/configuration metadata and aggregate item counts only. No media
+files are deleted or moved.
 Four stale Penelope library definitions were removed through Plex's library API.
 Their prior database and preferences are retained privately at
 `/Users/taylor/.local/state/carter-plex-migration/20261129T214918Z/` on Penelope.

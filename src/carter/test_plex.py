@@ -8,7 +8,8 @@ import plex
 
 
 def section(desired, key='1', location=None):
-    node = ET.Element('Directory', title=desired[0], type=desired[1], key=key)
+    node = ET.Element('Directory', title=desired[0], type=desired[1], key=key,
+                      agent=desired[3], scanner=desired[4])
     ET.SubElement(node, 'Location', path=location or desired[-1])
     return node
 
@@ -65,17 +66,27 @@ class PlexTests(unittest.TestCase):
 
         def api(path, method='GET', params=None):
             calls.append((path, method, params))
-            if method == 'POST':
+            if method == 'POST' and path == '/library/sections':
                 desired = next(x for x in plex.LIBRARIES if x[0] == params['name'])
                 stored.append(section(desired, key=str(len(stored) + 1)))
             return stored
 
         with patch.object(plex, 'api', side_effect=api):
-            self.assertEqual(plex.ensure_libraries(), ['Movies', 'TV Shows'])
-        created = [params['location'] for _, method, params in calls if method == 'POST']
-        self.assertEqual(created, ['/Volumes/Media/plex-media/cinemas', '/Volumes/Media/plex-media/series'])
+            self.assertEqual(plex.ensure_libraries(), ['Movies', 'TV Shows', 'Adult'])
+        created = [params['location'] for path, method, params in calls
+                   if method == 'POST' and path == '/library/sections']
+        self.assertEqual(created, ['/Volumes/Media/plex-media/cinemas', '/Volumes/Media/plex-media/series',
+                                   '/Volumes/Media/plex-media/adult'])
+        adult = next(params for path, _, params in calls
+                     if path == '/library/sections' and params and params.get('name') == 'Adult')
+        self.assertEqual(adult['agent'], 'com.plexapp.agents.none')
+        self.assertEqual(adult['scanner'], 'Plex Video Files Scanner')
+        self.assertEqual(adult['prefs[hidden]'], '2')
+        self.assertEqual(adult['prefs[enableBIFGeneration]'], '0')
         self.assertEqual([p for p, _, _ in calls if p.endswith('/refresh')],
-                         ['/library/sections/1/refresh', '/library/sections/2/refresh'])
+                         ['/library/sections/1/refresh', '/library/sections/2/refresh',
+                          '/library/sections/3/refresh'])
+        self.assertTrue(all(method == 'POST' for path, method, _ in calls if path.endswith('/refresh')))
 
     def test_missing_or_wrong_volume_is_not_accepted(self):
         from types import SimpleNamespace
