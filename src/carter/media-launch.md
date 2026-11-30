@@ -10,6 +10,13 @@ Taylor authorizes the first production path: viewers → `plex.yates.live` HTTPS
 - Coordinator: Codex chat `01a1178d-fc2e-78f0-b55a-3690b5706ed3`, dotfiles/Carter operations, tailnet policy, live-server verification, and independent experiments. Coordinate narrow windows before shared Plex settings or live rescans change.
 - Product: exactly `user` and `admin`, plus existing Root override. Users read/stream all configured libraries; only admin/Root rescan allowlisted libraries. Verify Plex identity possession and stable linkage; reconcile real Plex shares with Media grants, including revocation. Never send owner credentials to viewers.
 
+
+## Revised v1 rollout decision — 2026-11-29
+
+Taylor explicitly authorizes deployment on the existing strong local/CI/private-transport signals, with owner-account smoke testing **after deployment** using his Evan Taylor Yates account. Non-owner identity, real phone/TV playback and revocation experiments are post-deploy validation, not deployment blockers. This supersedes older references below that made those tests hard launch gates. Repository-required exact-revision checks, fail-closed identity/grants, secret separation and reversible shared-gateway rollout still apply. Deployment is not evidence of playback usability; report each observed outcome separately. No account grants may be guessed from the display name.
+
+Worker acknowledged this change and is executing PR/release/host enablement. PR30 required CI passed at `9e9b9e0`; database/migration, all required Media/tailnet variables including management credential, and additive Clerk human-origin setting are staged without deployment. New source revisions still need repository-required checks. Coordinator rechecked Carter: ready=true, expected mount, settings_match=true, Movies63/TV5, PMS PID539/run1 unchanged. No additional Carter mutation is running.
+
 ## Connection contract
 
 - Carter Tailscale IP: `100.86.45.87`, MagicDNS `carter.taile8fdd0.ts.net`, TCP `32400` only.
@@ -95,7 +102,7 @@ Two uniquely named temporary Cloudflare Workers acted only as HTTP/TLS diagnosti
 
 Worker agreed to a coordinator-owned Movies2 window and confirmed no conflicting live tests. Carter preflight showed no activity/scanner and both configured sections refreshing0. Exactly one local `POST /library/sections/2/refresh` with the native management credential returned200. Immediately observed section2 refreshing1 plus `library.update.section` activity; at+1s refreshing returned0 and `scannedAt` advanced1796001105→1796002701. Activity stayed empty through+10s. This is an observed scan cycle and timestamp advancement, not a full media-integrity audit. No TV1 mutation was issued.
 
-Afterward ready=true, settings_match=true, Movies63/TV5 and the same PMS PID539/run1. Credential stayed in Carter's process and was not emitted. The window is released and worker notified. This validates the real PMS POST contract; **Media admin/user authorization, public rescan delivery and a dedicated management-credential handoff remain unverified**.
+Afterward ready=true, settings_match=true, Movies63/TV5 and the same PMS PID539/run1. Credential stayed in Carter's process and was not emitted. The window is released and worker notified. This validates the real PMS POST contract; **Media admin/user authorization and public rescan delivery remain unverified**. Management-credential handoff was subsequently verified and staged by the worker; see the preparation checkpoint above.
 
 - Label evidence observed, inferred or untested. Compare off-LAN TLS, first byte, throughput, beginning/suffix ranges, seeking, sustained playback, one/two streams, native discovery and permission loss.
 - Separate home-upload capacity from Wi-Fi/LAN, relay bandwidth and Railway egress. Private LAN tests cannot measure the WAN ceiling.
