@@ -74,7 +74,7 @@ CONFIG = [
   p('music',       '~/Music',                           'cd', aliases=['Music']),
   p('notes',       '~/Desktop/notes'),
   p('pathfuncs',   '$DOTFILES_DIR/src/python/pathfuncs.py','code', commands={'code': 'code <path>'}, aliases=['pathfunc', 'pathfns', 'pathfn', 'pathfuns', 'pathfun', 'pthfuncs', 'pthfunc', 'pthfns', 'pthfn', 'pthfuns', 'pthfun', 'pfuncs', 'pfunc', 'pfns', 'pfn', 'pfuns', 'pfun' ]),
-  p('pictures',    '~/Pictures',                        'cd', aliases=['pics', 'pic', 'Pictures']),
+  p('pictures',    '~/Pictures',                        'cd', aliases=['pics', 'pic', 'photo', 'photos', 'Pictures']),
   p('plans',       '~/src/docs/plans',                  'open', aliases=['pln', 'plan']),
   p('pod',         '~/src/github/podsauce',             'cd'),
   p('r1',          '~/src/github/r1',                   'cd', aliases=['rone', 'rem']),
