@@ -40,7 +40,7 @@ Tailnet policy delta: replace the old default grant source `*` with `autogroup:m
 
 ## Independent playback paths
 
-**Observed:** Carter has IPv4/IPv6/UDP connectivity; NAT mapping is stable and NAT-PMP reports public IPv4. Router has no Plex TCP forward. Serve/Funnel configurations are empty. No experiment has changed public ingress, Plex publishing, custom URLs, or production DNS.
+**Observed:** Carter has IPv4/IPv6/UDP connectivity; NAT mapping is stable and NAT-PMP reports public IPv4. Serve/Funnel configurations are empty. A temporary direct-ingress mapping was created and removed as recorded below; Plex publishing, custom URLs and production DNS remain unchanged.
 
 A coordinated upload-only Apple `networkQuality -d -M 15 -c` run completed successfully on Carter Wi-Fi (`en1`): reported upload throughput **154.18 Mbps**, base RTT **15.45 ms**, about299.6MB transferred in14.93seconds. This is a short WAN-capacity sample to Apple's NYC endpoint, not sustained Plex performance or a guarantee for every client path. It suggests headroom for two modeled8Mbps streams; Funnel/DERP limits, Wi-Fi variation, client bandwidth and higher-bitrate media still require measurement. The probe is finished.
 
@@ -57,6 +57,16 @@ Direct/Funnel ingress cannot enforce Media grants by itself. Plex-side sharing m
 Before each public change, record exact hostname/port, current values, authentication boundary, rollback, time window and success criteria. For direct tests restore Plex publishing/manual-port/custom-URL values and remove only the test router rule. For Funnel stop only the test8443 endpoint and restore only experiment policy additions. Preserve native startup, drive mounts, working routes and unrelated settings.
 
 ## Measurement and release gates
+
+### Direct transport test preparation
+
+Authorized isolated test: request a NAT-PMP **TCP** mapping from external port32443 to Carter192.168.1.185:32400 with a180-second lifetime. No general UPnP toggle, Plex publishing, Remote Access, Relay, custom URL or production DNS change. A fresh read-only NAT-PMP public-address request succeeded; Plex `allowedNetworks` remains empty and unauthenticated `/library/sections` returns401.
+
+Authentication boundary is unchanged PMS token validation. Probe only valid TLS with the existing plex.direct certificate and rejection of missing/random tokens; do not send an owner credential or fetch catalog/media. An external probe from the existing Railway container is requested from its owner. Local public-address loopback is not off-LAN evidence.
+
+Rollback: delete only the mapping created by this test using the exact returned internal/external ports and lifetime0; the180-second lease is a crash-safe fallback. Abort if the router assigns another external port or reports an error. Success requires normal TLS verification and unauthenticated denial from a genuinely external source; it does not establish native discovery, permitted playback, Media authorization handoff or revocation.
+
+Attempt outcome: NAT-PMP acknowledged TCP32443→32400 with lifetime180; the external web-fetch tool rejected the URL as an invalid reference before yielding any HTTP evidence. A `finally` cleanup immediately deleted the test mapping, acknowledged result0/lifetime0. The public-IP plex.direct hostname resolved correctly and its certificate validated over a private Carter socket before the mapping, but **public reachability/TLS remain unproven**. The existing Railway container had no registered SSH key, so its owner could not run an external exec probe; no new account key or service was added. Cloudflare account/subdomain metadata was read while evaluating another isolated probe mechanism; no diagnostic Worker was created. The enrollment-key dialog remains intact in the integrated browser's separate Keys–Tailscale tab; the Personal vault item is still absent.
 
 - Label evidence observed, inferred or untested. Compare off-LAN TLS, first byte, throughput, beginning/suffix ranges, seeking, sustained playback, one/two streams, native discovery and permission loss.
 - Separate home-upload capacity from Wi-Fi/LAN, relay bandwidth and Railway egress. Private LAN tests cannot measure the WAN ceiling.
