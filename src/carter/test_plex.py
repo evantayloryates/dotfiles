@@ -1,3 +1,4 @@
+import io
 import unittest
 import urllib.error
 from unittest.mock import patch
@@ -27,7 +28,7 @@ class PlexTests(unittest.TestCase):
     def test_gateway_refuses_redirect_or_non_json_denial(self):
         for code, content_type in ((302, 'text/html'), (401, 'text/html')):
             error = urllib.error.HTTPError(plex.GATEWAY_URL, code, 'rejected',
-                {'Content-Type': content_type}, None)
+                {'Content-Type': content_type}, io.BytesIO(b''))
             with patch.object(plex.urllib.request, 'build_opener') as opener, \
                     patch.object(plex, 'api') as api:
                 opener.return_value.open.side_effect = error
