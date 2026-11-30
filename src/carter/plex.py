@@ -22,6 +22,7 @@ STATE = Path.home() / '.local/state/carter-plex'
 LABEL = 'com.taylor.carter-plex'
 VOLUME = '/Volumes/Media'
 VOLUME_UUID = '064B4C1E-F2A7-43DA-ACA0-781C35D58B12'
+GATEWAY_URL = 'https://plex.yates.live:443'
 LIBRARIES = (
     ('Movies', 'movie', '1', 'tv.plex.agents.movie', 'Plex Movie', VOLUME + '/plex-media/cinemas'),
     ('TV Shows', 'show', '2', 'tv.plex.agents.series', 'Plex TV Series', VOLUME + '/plex-media/series'),
@@ -49,6 +50,37 @@ def api(path, method='GET', params=None, token=None):
         headers={'X-Plex-Token': token, 'X-Plex-Client-Identifier': 'dotfiles-carter-setup'})
     with urllib.request.urlopen(request, timeout=30) as response:
         return ET.fromstring(response.read() or b'<ok/>')
+
+
+def advertise_gateway():
+    """Opt in to discovery of the deployed gateway; never open a router port."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, request, fp, code, message, headers, newurl):
+            return None
+
+    # Probe without the native management credential. A healthy public route
+    # must enforce authentication, with normal HTTPS certificate validation.
+    request = urllib.request.Request(GATEWAY_URL + '/library/sections',
+        headers={'Accept': 'application/json'})
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(request, timeout=20):
+            raise RuntimeError('The public gateway must reject anonymous catalog access.')
+    except urllib.error.HTTPError as response:
+        try:
+            if response.code != 401 or not response.headers.get('Content-Type', '').startswith('application/json'):
+                raise RuntimeError('The public gateway is not ready for authenticated discovery.')
+        finally:
+            response.close()
+    settings = {x.get('id'): x.get('value') for x in api('/:/prefs')}
+    urls = [x.strip() for x in (settings.get('customConnections') or '').split(',') if x.strip()]
+    changed = GATEWAY_URL not in urls
+    if changed:
+        api('/:/prefs', 'PUT', {'customConnections': ','.join([*urls, GATEWAY_URL])})
+    saved = {x.get('id'): x.get('value') for x in api('/:/prefs')}
+    if GATEWAY_URL not in [x.strip() for x in (saved.get('customConnections') or '').split(',')]:
+        raise RuntimeError('Plex gateway discovery setting did not persist.')
+    return {'changed': changed, 'gateway_advertised': True,
+            'discovery_url': GATEWAY_URL, 'client_discovery_verified': False}
 
 
 def volume_status():
@@ -160,8 +192,9 @@ def check():
     result = {'version': identity.get('version'), 'claimed': identity.get('claimed') == '1',
               'volume': volume, 'service': job, 'libraries': libraries,
               'settings_match': all(settings.get(k) == v for k, v in SETTINGS.items()),
+              'gateway_advertised': GATEWAY_URL in [x.strip() for x in (settings.get('customConnections') or '').split(',')],
               'private_media': 'not managed or traversed by this tool',
-              'public_endpoint': 'outside this tool\'s scope'}
+              'public_endpoint': 'gateway routing and authorization managed by yates.live'}
     result['ready'] = (result['claimed'] and all(volume.values()) and job.get('state') == 'running'
         and result['settings_match'] and all(x['layout_matches'] for x in libraries)
         and sum(x['items'] for x in libraries) > 0)
@@ -170,9 +203,12 @@ def check():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['setup', 'check'])
+    parser.add_argument('action', choices=['setup', 'check', 'gateway'])
     args = parser.parse_args()
     require_carter()
+    if args.action == 'gateway':
+        print(json.dumps(advertise_gateway(), indent=2))
+        return 0
     if args.action == 'setup':
         if not all(volume_status().values()):
             raise RuntimeError('The expected Media drive is not mounted; no library changes made.')
@@ -184,7 +220,8 @@ def main():
         created = ensure_libraries()
         service = install_service()
         private_json(STATE / 'configured.json', {'volume_uuid': VOLUME_UUID,
-            'library_roots': [x[-1] for x in LIBRARIES], 'public_endpoint': False})
+            'library_roots': [x[-1] for x in LIBRARIES],
+            'gateway_advertised': GATEWAY_URL in [x.strip() for x in (existing.get('customConnections') or '').split(',')]})
         print(json.dumps({'created_libraries': created, 'changed_settings': list(changed),
                           'service': service}, indent=2))
     else:

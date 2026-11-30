@@ -1,4 +1,5 @@
 import unittest
+import urllib.error
 from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
@@ -12,6 +13,28 @@ def section(desired, key='1', location=None):
 
 
 class PlexTests(unittest.TestCase):
+    def test_gateway_refuses_anonymous_success_before_touching_native_settings(self):
+        with patch.object(plex.urllib.request, 'build_opener') as opener, \
+                patch.object(plex, 'api') as api:
+            with self.assertRaises(RuntimeError):
+                plex.advertise_gateway()
+            request = opener.return_value.open.call_args.args[0]
+            self.assertEqual(request.full_url, plex.GATEWAY_URL + '/library/sections')
+            self.assertNotIn('x-plex-token', {k.lower() for k in request.headers})
+            self.assertNotIn('authorization', {k.lower() for k in request.headers})
+            api.assert_not_called()
+
+    def test_gateway_refuses_redirect_or_non_json_denial(self):
+        for code, content_type in ((302, 'text/html'), (401, 'text/html')):
+            error = urllib.error.HTTPError(plex.GATEWAY_URL, code, 'rejected',
+                {'Content-Type': content_type}, None)
+            with patch.object(plex.urllib.request, 'build_opener') as opener, \
+                    patch.object(plex, 'api') as api:
+                opener.return_value.open.side_effect = error
+                with self.assertRaises(RuntimeError):
+                    plex.advertise_gateway()
+                api.assert_not_called()
+
     def test_existing_exact_libraries_do_not_create_or_rescan(self):
         root = ET.Element('MediaContainer')
         for desired in plex.LIBRARIES:

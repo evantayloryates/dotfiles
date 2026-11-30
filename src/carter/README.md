@@ -357,9 +357,26 @@ Hardware acceleration remains enabled with the existing Plex Pass.
 
 Public Remote Access, automatic router publishing, Plex Relay and DLNA are off.
 No unauthenticated LAN/tailnet allowlist is configured. Plex account and library
-permissions still apply; Tailscale can provide private routing in the next phase.
-Plex still uses its account/metadata services. `plex.yates.live` and the yates.live
-project were not changed or deployed in this phase.
+permissions still apply. The deployed yates.live gateway reaches Carter over a
+tagged Tailscale identity restricted to TCP32400; clients need no VPN. Plex still
+uses its account/metadata services. Current release and playback evidence is in
+[the Media launch checkpoint](media-launch.md).
+
+After the authenticated public gateway is deployed and verified, explicitly opt
+in to its native Plex discovery advertisement on Carter:
+
+```sh
+python3 ~/dotfiles/src/carter/plex.py gateway
+```
+
+This idempotently appends only `https://plex.yates.live:443` to Plex's custom
+server access URLs, preserving other entries. It first verifies normal public
+HTTPS and anonymous JSON401 without sending a native credential. Explicit443
+avoids Plex inheriting Remote Access's32400. It neither enables router mapping
+nor changes Remote Access, Relay, security or library grants. Native discovery
+and playback require separate client verification; `check` reports only whether
+the advertisement is saved. Reapplying ordinary setup preserves that setting.
+Rollback removes only this URL from `customConnections`, retaining other URLs.
 
 The Verizon router blocked Plex's dynamic private-IP DNS response. Its existing
 DNS settings now contain one exact local record:
