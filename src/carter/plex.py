@@ -28,7 +28,7 @@ LIBRARIES = (
     ('TV Shows', 'show', '2', 'tv.plex.agents.series', 'Plex TV Series', VOLUME + '/plex-media/series'),
     ('Adult', 'movie', '1', 'com.plexapp.agents.none', 'Plex Video Files Scanner', VOLUME + '/plex-media/adult'),
 )
-SETTINGS = {'FriendlyName': 'Carter', 'autoEmptyTrash': '0', 'allowMediaDeletion': '0',
+SETTINGS = {'FriendlyName': 'carter', 'autoEmptyTrash': '0', 'allowMediaDeletion': '0',
             'FSEventLibraryUpdatesEnabled': '1', 'FSEventLibraryPartialScanEnabled': '1',
             'ScheduledLibraryUpdatesEnabled': '1', 'ScheduledLibraryUpdateInterval': '3600',
             'HardwareAcceleratedCodecs': '1', 'secureConnections': '1',
