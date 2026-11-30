@@ -18,7 +18,7 @@ Taylor authorizes the first production path: viewers → `plex.yates.live` HTTPS
 - Numeric library allowlist: Movies **2**, TV Shows **1**. Safe PG test: Fantastic Mr. Fox, rating key **465**. Adult-labeled material stays unindexed and outside tests.
 - Railway interface agreed with worker: userspace tailscaled, loopback HTTP CONNECT proxy, TLS to Carter with the SNI above. Proposed variables: `TS_AUTHKEY`, `MEDIA__PLEX_UPSTREAM_URL`, `MEDIA__PLEX_TAILNET_IP`, `MEDIA__PLEX_LIBRARY_IDS`, `MEDIA__PLEX_MANAGEMENT_TOKEN`.
 - Viewer requests use only that viewer's validated Carter resource token. Account tokens and server resource tokens are distinct; native token handling must be observed, not inferred.
-- Management token remains server-side and confined to authorized rescan routes. No dedicated non-owner management credential exists yet; native owner credential must never substitute for viewer authorization.
+- Management token remains server-side and confined to authorized rescan routes. No dedicated non-owner management credential exists; the native owner-scope credential is privately brokered for application-confined rescan/activity and must never substitute for viewer authorization.
 
 ## Implemented and verified state
 
@@ -39,6 +39,11 @@ Plex's supported UI offers an operator-run share/removal fallback; automatic Ple
 Enrollment-key expiry affects future enrollments even though tagged node-key expiry is disabled. Arrange renewal before that date; do not reuse the preexisting unrestricted personal key. No key/token values belong in this checkpoint, logs, Git or chat.
 
 Credential handoff completed through the shared broker: Personal account `7VFHSPIKIVERNPF7AU5VCUIJII`, verified reference `op://ic3xdwmtaekbrxummdmovsojwe/6w4zjuhzkg5gepq5fs6qyzektm/credential` (`Tailscale Railway Media Gateway`). Taylor supplied it as `TEMP_TS_KEY` in his ignored local `.env`; source was left unchanged and he was told the entry can now be removed. The worker completed scoped ephemeral-container enrollment and read-only Carter TLS/unauthenticated-denial probes as recorded above. Verified viewer, sharing, native playback and revocation gates remain open.
+
+
+Version-one preparation advanced after the release audit: Railway still runs `2bd9c24` with Media disabled. Worker created the empty `media` logical database and restricted `yates_media` owner/login on existing Postgres, migrated the two link/PIN tables, and staged required Media/Tailscale variables without deployment. Worker local source merged current trunk, now `24edc29`, with Media28/28, gateway17/17, registry3/3 and Root16/16 locally passing; no exact-release CI or production playback established.
+
+Management-credential handoff: coordinator stored only the native Carter Plex token in Personal 1Password `Carter Plex Management`, concealed ref `op://ic3xdwmtaekbrxummdmovsojwe/fc3nixlejbs35pkgpnzhkbjpkq/credential`, and independently verified private readback. Secret travelled only captured SSH/process memory and broker stdin; no plaintext file/argv/log/chat. **Plex grants owner scope to this credential**; gateway confinement to rescan/activity is application enforcement, not vendor token scoping. Worker owns staging `MEDIA__PLEX_MANAGEMENT_TOKEN` via stdin/skip-deploys and presence readback. No Carter settings, Plex identities, shares or tokens were created/changed. Real non-owner linking, native playback, sharing/revocation, public routing and final release gates remain pending.
 
 Tailnet policy delta: replace the old default grant source `*` with `autogroup:member`, retain its destinations/ports, and add `tag:media-gateway` → `100.86.45.87` `tcp:32400`. Existing SSH rule is unchanged. The previous file had default allow-all, no tag owners, and no tests. Rollback is restoring that saved prior policy and revoking only the new enrollment key; preserve unrelated subsequent edits.
 
