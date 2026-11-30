@@ -138,11 +138,9 @@ if [[ "$(uname)" == "Darwin" && "$CARTER_SERVER" == 0 ]]; then
     /bin/sh "$DOTFILES_DIR/src/ghostty/install.sh" --quick-terminal || exit 1
 fi
 
-# Desktop wallpaper from assets/. No-ops on Linux, and only touches System
-# Events when a desktop isn't already showing it.
-if [[ "$CARTER_SERVER" == 0 ]]; then
-  bash "$DOTFILES_DIR/install_wallpaper.sh"
-fi
+# Keep the familiar static wallpaper on workstations and Carter alike.
+# No-ops on Linux and when every desktop already shows the asset.
+bash "$DOTFILES_DIR/install_wallpaper.sh"
 
 # macOS only: quiet the login banner, then install the user LaunchAgents kept
 # in src/launchd/. See its README.md.

@@ -168,8 +168,10 @@ login-time key-repeat tuning job, and the tested always-on/login/lock setup.
 Karabiner is an explicit required exception: its existing remapping configuration,
 driver permissions and both original background helpers remain enabled. It skips
 unneeded workstation app installation, automatic
-project cloning, desktop workspace opening, wallpaper/defaults scripts and
+project cloning, desktop workspace opening, workstation defaults scripts and
 workstation LaunchAgents. Existing apps, files and recordings are preserved.
+The static `assets/wallpaper.webp` wallpaper is retained for a familiar remote
+maintenance desktop, and the idempotent wallpaper installer also runs on Carter.
 Spotlight indexing, exclusions and its keyboard shortcut are outside this role.
 
 ```sh
@@ -240,6 +242,8 @@ Native Settings readback verified Focus device sharing off (Taylor confirmed no
 active Focus), Siri/suggestions off, Screen Time activity/device sharing off,
 Stage Manager/widgets/iPhone widgets off, disabled Hot Corners, a static Black
 wallpaper, no startup chime or UI/alert sounds, and no automatic Spaces reorder.
+Taylor subsequently requested the familiar dotfiles wallpaper instead of Black;
+`assets/wallpaper.webp` is the current choice and the setup script preserves it.
 Full macOS automatic installation is off; update downloads, security/system data,
 Background Security Improvements and App Store automatic updates remain on.
 No backup destination was configured and none was created or erased.
