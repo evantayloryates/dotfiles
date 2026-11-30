@@ -60,6 +60,16 @@ class PlexTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 plex.ensure_libraries()
 
+    def test_adult_online_agent_conflict_prevents_any_creation_or_scan(self):
+        root = ET.Element('MediaContainer')
+        adult = section(plex.LIBRARIES[2])
+        adult.set('agent', 'tv.plex.agents.movie')
+        root.append(adult)
+        with patch.object(plex, 'api', return_value=root) as api:
+            with self.assertRaises(RuntimeError):
+                plex.ensure_libraries()
+        api.assert_called_once_with('/library/sections')
+
     def test_only_explicit_safe_roots_are_created_and_scanned(self):
         stored = ET.Element('MediaContainer')
         calls = []
@@ -81,6 +91,7 @@ class PlexTests(unittest.TestCase):
                      if path == '/library/sections' and params and params.get('name') == 'Adult')
         self.assertEqual(adult['agent'], 'com.plexapp.agents.none')
         self.assertEqual(adult['scanner'], 'Plex Video Files Scanner')
+        self.assertEqual(adult['language'], 'xn')
         self.assertEqual(adult['prefs[hidden]'], '2')
         self.assertEqual(adult['prefs[enableBIFGeneration]'], '0')
         self.assertEqual([p for p, _, _ in calls if p.endswith('/refresh')],

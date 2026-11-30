@@ -114,7 +114,7 @@ def ensure_libraries():
         if matches:
             continue
         params = {'name': name, 'type': code, 'agent': agent,
-            'scanner': scanner, 'language': 'en-US', 'location': location,
+            'scanner': scanner, 'language': 'xn' if agent == 'com.plexapp.agents.none' else 'en-US', 'location': location,
             'prefs[enableBIFGeneration]': '0'}
         if name == 'Adult':
             # Local Personal Media agent; no online title matching. Keep this
