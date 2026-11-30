@@ -1,5 +1,8 @@
 # Carter server access
 
+Future deployment work: [Carter supervisor and versioned application bundles](supervisor-brief.md)
+captures the deferred yates.live integration plan, repo ownership, and resume checklist.
+
 `carter` is the Mac mini server on the home LAN. Its Wi-Fi DHCP reservation is
 `192.168.1.185`, bound to `9a:90:fc:96:2c:62`. macOS Private Wi-Fi Address is
 Fixed. The router reservation was saved and independently reloaded on 2026-11-29.
