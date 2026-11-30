@@ -598,6 +598,8 @@ enabled. This also dismisses reminders and permission requests; review anything
 you still need to act on before clearing. The terminal running it needs macOS
 Accessibility and System Events automation access. Run `notif permissions`
 from that terminal to check both without dismissing alerts.
+If macOS ignores an alert's Close action, `notif clear` asks before restarting
+Notification Center. Answering No (the default) leaves it running.
 
 ### Add a new alias
 Create `src/aliases/myaliases.sh`:

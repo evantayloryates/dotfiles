@@ -24,6 +24,25 @@ if output=$(/usr/bin/osascript "$@" 2>&1); then
     printf '%s\n' "${success:-$output}"
 else
     result=$?
+    case "$operation:$output" in
+        clear:*'An initially visible notification remained after clearing. (-2700)'*)
+            printf '%s\n' "$output" >&2
+            answer=''
+            if [ -t 0 ]; then
+                printf 'A notification did not close. Restart Notification Center? This may affect other on-screen alerts. [y/N] ' >&2
+                IFS= read -r answer || answer=''
+            fi
+            case "$answer" in
+                y|Y)
+                    if /usr/bin/killall NotificationCenter; then
+                        printf '%s\n' 'Restarted Notification Center. Check whether the stuck alert is gone.'
+                        exit 0
+                    fi
+                    printf '%s\n' 'Could not restart Notification Center.' >&2
+                    exit 1 ;;
+            esac
+            exit "$result" ;;
+    esac
     case "$output" in
         *'(-25211)'*)
             printf '%s\n' 'Enable your terminal app under System Settings → Privacy & Security → Device Control and Data Access (Accessibility on earlier macOS), then retry.' >&2
