@@ -157,6 +157,17 @@ const isDialog = (n) =>
     n.attrs['aria-modal'] === 'true' ||
     /(^|[\s_-])(modal|dialog|drawer|popover)([\s_-]|$)/i.test(String(n.attrs.class || '')))
 
+// A portal adds its wrapper first; the dialog itself sits a level or two down.
+function findDialog(mirror, root, depth = 0) {
+  if (!root || depth > 4) return null
+  if (isDialog(root)) return root
+  for (const c of root.children) {
+    const hit = findDialog(mirror, mirror.nodes.get(c), depth + 1)
+    if (hit) return hit
+  }
+  return null
+}
+
 function describe(mirror, id) {
   const chain = mirror.ancestors(id)
   if (!chain.length) return '(unknown element: not in the snapshot)'
@@ -326,7 +337,7 @@ async function timeline(args) {
             for (const a of d.adds || []) {
               const n = mirror.nodes.get(a.node?.id)
               if (!n) continue
-              const dialog = isDialog(n) ? n : null
+              const dialog = findDialog(mirror, n)
               if (dialog && !openDialogs.has(dialog.id)) {
                 const label = mirror.text(dialog.id, 70) || '(no text)'
                 openDialogs.set(dialog.id, label)

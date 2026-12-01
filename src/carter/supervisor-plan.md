@@ -364,9 +364,9 @@ run attempt and its `required` job. Snapshot at2026-12-01T20:25:17Z:
 
 [GitHub evidence](experiments/github-check-evidence.json) records the snapshot.
 This read did not issue approval, execute an artifact or trigger a workflow.
-**The authenticated rig still uses injected server-owned check fixtures; this
-live source probe is not wired into its approval path.** Do not present the two
-independent proofs as an operational production release chain.
+**At this earlier checkpoint, the authenticated rig still used injected check
+fixtures; the live probe was not wired into approval.** The connected live-provider
+experiment below supersedes that gap for synthetic admissions, not production builds.
 
 GitHub's [check-run API](https://docs.github.com/en/rest/checks/runs) distinguishes
 head SHA, check identity, completion and conclusion; a name alone is insufficient.
@@ -378,10 +378,11 @@ private, confirm feature availability before choosing that issuer; no paid plan
 or attestation availability was assumed. A pinned approval-signing identity is
 the proven synthetic alternative, not a production key already provisioned.
 
-### Remaining boundary and next slice
+### Boundary after the original approval experiment
 
-The TLS and signature checks are real cryptography over real sockets. The CI
-provider, approval authority, deployment locks and payload are still synthetic.
+At that checkpoint, TLS and signature checks were real, while the CI provider,
+approval authority, deployment locks and payload remained synthetic. The live CI
+integration below now replaces the fixture provider when explicitly selected.
 No source-owned yates.live declaration, real build attestation, private-network
 transport, persistent credential delivery, sandbox or production controller is
 installed. Mode0600 does not isolate processes running as the same user. Actual
@@ -389,7 +390,7 @@ runtime selection must use a maintained pinned TLS stack, not inherit the test's
 system Python3.9. Persistent login/boot, resource enforcement, external-effect
 idempotency and real migrations remain untested.
 
-Next: co-locate the minimal app-owned declaration/release lock in yates.live,
+Next at that checkpoint: co-locate the app-owned declaration/release lock,
 connect an exact-check collector and deliberately provisioned approval authority,
 then integrate one source-pinned consumer against the synthetic controller. Test
 offline cached operation, credential rotation and rollback across that real
@@ -405,6 +406,115 @@ See [Python TLS verification](https://docs.python.org/3/library/ssl.html) and
 [tar archive handling](https://docs.python.org/3/library/tarfile.html); the rig
 uses explicit member validation and never `extractall`.
 
+## Real GitHub CI connected to synthetic approval
+
+2026-12-01. Taylor authorized wiring the live source into admission, while keeping
+production Plex untouched. [The collector](experiments/github_ci.py) is now called
+inside signed `prepare` verification in explicit `github-bridge` mode. There is
+no fallback to `verified-checks.json`, supplied CI claims or a stale probe file.
+Archive/signature validation still precedes admission; only fixed synthetic
+worker code executes. The prior `fixture` mode remains explicit for isolated
+regression tests and is not evidence of live GitHub validation.
+
+Carter has no GitHub CLI. This experiment leaves the existing CLI authentication
+on the laptop. Carter's transport asks a private mode0600 Unix socket inside its
+mode0700 run directory for a live check. The synthetic orchestrator forwards that
+bounded query/reply over the existing authenticated SSH stdin/stdout channel;
+the laptop collector reads `api.github.com` using `gh api --method GET`. No GitHub
+token, auth configuration or account session is exported to Carter. No new SSH
+forward, tailnet permission, public listener or package installation is needed.
+This is an ephemeral operator-bound bridge, not an unattended production service.
+
+The collector fixes the repository ID1476094474, workflow ID434162115, workflow
+path and master ref. It validates an exact requested SHA/run/attempt, then:
+
+- Requires a successful completed master push in the same repository.
+- Rejects a newer failed run or attempt rather than selecting an older success.
+- Reads all bounded job pages and requires exactly one successful `required` job.
+- Matches that job's run ID and head SHA; skipped jobs are not success.
+- Checks historical revisions remain ancestors of the current immutable master head.
+- Reads the run and latest run list again to detect changes during validation.
+- Fails closed on unavailable, malformed, ambiguous or incomplete provider data.
+
+Replies are correlated to their query and must contain freshly verified evidence
+(at most10seconds old). The server compares that evidence to the signed approval
+and records the approval-record hash, archive digest and accepted GitHub facts.
+This is a real data dependency during preparation, not a separate diagnostic.
+External GitHub state can change after verification; it is a bounded point-in-time
+admission check, not a promise to freeze or continuously supervise GitHub runs.
+
+A discovered retry issue was corrected: transient503 results remain pending in
+the request journal instead of becoming permanently cached failures. Retrying
+the same request after CI recovers revalidates against GitHub and preserves its
+original identity/time. Exact successful acknowledgments stay idempotent and do
+not repeat admission. Current machine authorization still gates every request.
+Existing accepted services and consumer reads do not depend on GitHub availability.
+
+### Current smoke evidence
+
+[Consolidated evidence](experiments/github-ci-live-evidence.json) binds final
+source hashes and results for both Macs:
+
+| Test layer | Laptop | Carter | Scope |
+| --- | --- | --- | --- |
+| Provider-contract tests | 30/30 | 30/30 | Isolated adversarial metadata and IPC cases; no network. |
+| Live admission integration | 8/8 | 8/8 | Real GitHub reads inside mTLS signed-prepare path. |
+| Authorization regression | 21/21 | 21/21 | Existing explicit-fixture crypto, scope, retry and cleanup checks. |
+
+Live acceptance used exact revision `e30cef2770ce3f555a0998564cad092152615c6a`,
+workflow run46739806918, attempt1, required job142973599975. Both runs selected
+the then-current master explicitly. Each made five bridge queries, with three
+successful fresh checks and two genuine mismatched-run/attempt denials. A fake
+passing local file could not start the controller or worker. A valid live-backed
+approval then prepared/activated the fixed fixture and served its pinned consumer.
+
+Removing the bridge made a fresh preparation return503 while its old worker/PID
+and authenticated read remained healthy. Restoring it allowed the same request
+to succeed; an exact duplicate did not make another GitHub request. SIGKILL of
+the temporary transport caused the next fresh admission to read GitHub again
+and adopt the unchanged worker. No real workflow was rerun to manufacture failures.
+
+An additional live read verified historical revision
+`362f13d6b3ef4cf34885bfae12209e020f34a216`, run46726083509/attempt1, required
+job142924741774, remained an ancestor of mastere30cef2. This exercises the actual
+compare API, separately from synthetic graph tests. The smoke runner may select
+an explicitly recorded older passing trunk revision when head is pending; the
+admission verifier never substitutes a different SHA/run/attempt for its request.
+
+Final integration timings:17.503seconds locally,16.651seconds on Carter, plus
+read-only target selection. The authorization regressions took15.315/11.117seconds.
+Each integration made41 read-only GitHub API calls, including selection; the
+historical probe made9. These are API reads, not billed Actions runner minutes.
+There were no dispatches, reruns, commits or deployments in yates.live.
+
+Every synthetic launchd label, worker, TLS transport, bridge thread/socket and
+test credential directory was gone after cleanup. The SSH source staging folder
+was also removed before the remote result returned. Production snapshots matched
+before/after: Plex job PID630/run1 and caffeinate PID618/run1, running/never exited.
+No Plex configuration, catalog, media, account or network policy was changed.
+
+### Reproduction and remaining work
+
+- `python3 src/carter/experiments/test_github_ci.py`: contract tests only.
+- `python3 src/carter/experiments/github_ci_integration.py --mode local`: live local experiment.
+- `python3 src/carter/experiments/github_ci_integration.py --mode carter`: live SSH-backed Carter experiment.
+
+Both live modes need the laptop's existing read access to the private repository;
+they use real GitHub reads and temporary local/remote launchd jobs. No fixture
+success is substituted when credentials, GitHub or the bridge are unavailable.
+The production signing authority, app-owned declaration, compiled-artifact
+provenance and unattended CI identity are still unprovisioned. A successful CI
+run plus a signed inert test archive is not proof that a real binary was built
+from that revision. Same-user isolation, private-network ingress, machine boot,
+capacity limits, schema migrations and offline authorization of a new rollback
+remain separate gates. Existing cached operation through an outage is verified;
+new admissions deliberately require live validation.
+
+Next: co-locate the release declaration/lock and producer with yates.live, define
+the real build-provenance and approval authority, and replace the operator-bound
+bridge with deliberately provisioned unattended read-only collection. Exercise
+that interface against synthetic workers before changing Media/Plex.
+
 ## First implementation slice
 
 1. Freeze a minimal app-owned bundle/deployment schema and fixtures in yates.live;
@@ -416,15 +526,16 @@ uses explicit member validation and never `extractall`.
    actual boot tests remain separate; never reuse Plex's job label.
 4. Synthetic signed approvals, exact-check policy, mTLS, archive/path rejection,
    current authorization and crash-safe reservations now pass21 checks on both
-   machines. Wire the real CI collector/issuer next; credential isolation and
-   actual offline boot remain separate gates.
+   machines. Real CI collection is now connected and tested through the synthetic
+   admission path; real issuance/build provenance, isolation and offline boot
+   remain separate gates.
 5. Integrate one source-pinned Railway consumer against the synthetic Carter monolith.
    Verify overlap, lease renewal, feature-local failure and rollout interruption.
 6. Only then migrate the stateless Media adapter/policy with a reversible switch;
    keep native Plex startup/database and the current working playback path intact.
    Add Pics after its storage/job contracts and backup plan are explicit.
 
-Next confidence work is the app-owned declaration and real approval-provider/client
-integration against the synthetic controller, followed by persistent login recovery
-testing. Keep live Media cutover separate. No production supervisor is installed
-and these experiments do not authorize a production migration.
+Next confidence work is the app-owned release/build-provenance contract and an
+unattended issuer/collector against the synthetic controller, followed by persistent
+login recovery testing. Keep live Media cutover separate. No production supervisor
+is installed and these experiments do not authorize a production migration.

@@ -8,6 +8,8 @@ Launchd follow-up: Taylor explicitly authorized synthetic deployment and crash t
 
 Approval/transport follow-up: 21 checks now pass locally and on Carter for signed release policy, mutual TLS, archive rejection, current authorization, source-pinned versions, rollback and crash-safe retries. All keys/jobs are synthetic and removed; production Plex remains PID630/run1. A separate read-only GitHub probe confirms the actual exact-master required gate, but the test authority still uses server-owned CI fixtures: the live collector is not integrated. See [approval/transport evidence](supervisor-plan.md#approved-release-validation-and-authenticated-synthetic-transport). Next is an app-owned declaration and real provider/client integration against the fixture, not a production cutover.
 
+Live CI follow-up supersedes that disconnected-provider limitation: signed preparation now requires fresh real GitHub validation in explicit github-bridge mode, with no fixture fallback. Both Macs passed30 provider-contract tests,8 live-path checks and21 authorization regressions. Carter uses a temporary authenticated SSH metadata bridge to the laptop's existing GitHub CLI; no GitHub credential was copied. All fixture jobs/keys/bridge sockets were removed and Plex stayed PID630/run1. See [connected CI evidence](supervisor-plan.md#real-github-ci-connected-to-synthetic-approval). Next is app-owned declarations, real artifact provenance and an unattended issuer/collector; production remains untouched.
+
 ## Purpose and ownership
 
 Make Carter a persistent deployment target for yates.live, starting with Media/Plex and later Pics/InFrame. One physical machine hosts one application monolith per required version, managed by a stable supervisor.

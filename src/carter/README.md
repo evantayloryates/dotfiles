@@ -6,8 +6,9 @@ The [resumed plan and smoke evidence](supervisor-plan.md) records the 2026-12-01
 planning pass; the production supervisor is not installed.
 Its synthetic launchd follow-up passed 13 crash/recovery checks locally and on
 Carter, then removed every temporary job/process. Production Plex is unchanged.
-Its signed-release/mutual-TLS follow-up passed21 checks on both machines; live
-CI-provider integration and production credential provisioning remain pending.
+Its signed-release/mutual-TLS follow-up passed21 checks on both machines. Real
+GitHub CI is now connected to synthetic admission (30 contract/8 live/21 regression
+checks per Mac). Unattended credentials and real artifact provenance remain pending.
 
 Current work: [Media launch and playback experiments](media-launch.md) records the
 Railway release interface, Carter verification, ownership, and experiment rollback plans.
