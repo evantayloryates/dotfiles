@@ -2,7 +2,8 @@
 """Synthetic signed-release and mutual-TLS experiment; NOT production auth.
 
 Only task-owned credentials, loopback TLS and the isolated launchd fixture.
-Check evidence is a SERVER-OWNED TEST FIXTURE, not live GitHub verification.
+Default check evidence is an explicit fixture. The github-bridge mode instead
+requires fresh read-only GitHub validation, with no fixture fallback.
 Archives contain inert data; only the existing fixed fixture program executes.
 """
 import argparse
@@ -225,14 +226,30 @@ def verify_approval(root, actor, envelope):
     require(type(record['issued_at']) is int and type(record['expires_at']) is int and
             now - 300 <= record['issued_at'] <= now + 2 and now < record['expires_at'] <= record['issued_at'] + 300,
             403, 'approval_expired_or_future')
-    # Deliberately injected provider evidence: caller claims are never sufficient.
-    evidence = strict_json((root / 'verified-checks.json').read_bytes()).get(record['source_sha'])
+    files = validate_archive(artifact, record)
+    mode = strict_json((root / 'transport.json').read_bytes()).get('ci_mode')
+    if mode == 'github-bridge':
+        from github_ci import bridge_query, CIDenied, CIUnavailable
+        try:
+            evidence = bridge_query(root, {key: record[key] for key in ('source_sha', 'run_id')} |
+                                    {'attempt': record['attempt']})
+        except CIDenied:
+            raise Rejected(403, 'exact_required_check_unproven')
+        except CIUnavailable:
+            raise Rejected(503, 'github_validation_unavailable')
+    elif mode == 'fixture':
+        evidence = strict_json((root / 'verified-checks.json').read_bytes()).get(record['source_sha'])
+    else:
+        raise Rejected(503, 'ci_provider_not_configured')
     require(evidence and evidence['repository'] == REPO and evidence['ref'] == record['ref'] and
             evidence['workflow'] == record['workflow'] and evidence['check'] == 'required' and
             evidence['status'] == 'completed' and evidence['conclusion'] == 'success' and
             evidence['source_sha'] == record['source_sha'] and evidence['run_id'] == record['run_id'] and
             evidence['latest_attempt'] == record['attempt'], 403, 'exact_required_check_unproven')
-    files = validate_archive(artifact, record)
+    if mode == 'github-bridge':
+        lab.atomic(root / 'last-github-proof.json', {'approval_record_sha': digest(raw),
+                                                   'artifact_sha256': record['artifact_sha256'],
+                                                   'evidence': evidence})
     return record, raw, files
 
 
@@ -419,9 +436,12 @@ def server(root):
                         status, value = error.status, {'error': error.code}
                     except (ValueError, KeyError, TypeError, tarfile.TarError):
                         status, value = 422, {'error': 'malformed_release_or_request'}
-                    with contextlib.closing(db(root)) as connection, connection:
-                        connection.execute('UPDATE nonce SET status=?,response=? WHERE principal=? AND nonce=?',
-                                           (status, encoded(value), actor['principal'], nonce))
+                    # Transient provider failure must be retryable with the same
+                    # ID; preserve its original timestamp instead of caching503.
+                    if status < 500:
+                        with contextlib.closing(db(root)) as connection, connection:
+                            connection.execute('UPDATE nonce SET status=?,response=? WHERE principal=? AND nonce=?',
+                                               (status, encoded(value), actor['principal'], nonce))
                     self.send(status, value)
             except Rejected as error:
                 self.close_connection = True
@@ -489,10 +509,13 @@ def initialise_transport(root):
     certificates(root)
     (root / 'transport.py').write_bytes(Path(__file__).read_bytes())
     (root / 'launchd_smoke.py').write_bytes(Path(lab.__file__).read_bytes())
+    provider = Path(__file__).with_name('github_ci.py')
+    if provider.exists():
+        (root / 'github_ci.py').write_bytes(provider.read_bytes())
     with socket.socket() as reservation:
         reservation.bind(('127.0.0.1', 0))
         port = reservation.getsockname()[1]
-    lab.atomic(root / 'transport.json', {'port': port})
+    lab.atomic(root / 'transport.json', {'port': port, 'ci_mode': 'fixture'})
     with contextlib.closing(db(root)) as connection, connection:
         connection.execute('PRAGMA journal_mode=WAL')
         connection.executescript('''
