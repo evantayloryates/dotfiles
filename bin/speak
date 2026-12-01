@@ -86,7 +86,8 @@ case "${1:-}" in
             exit 2
         fi
         mkdir -p "$disabled" || exit 1
-        echo 'speak: off'
+        state=off
+        show_status
         exit 0
         ;;
     --on)
@@ -97,7 +98,8 @@ case "${1:-}" in
         if [ -d "$disabled" ]; then
             rmdir "$disabled" || exit 1
         fi
-        echo 'speak: on'
+        state=on
+        show_status
         exit 0
         ;;
 esac
