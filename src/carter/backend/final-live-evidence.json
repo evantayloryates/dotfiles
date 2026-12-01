@@ -1,0 +1,71 @@
+{
+  "ready_versions": [
+    {
+      "version": "0.1.0",
+      "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+      "pid": 25101,
+      "http": 200,
+      "stub": true
+    },
+    {
+      "version": "0.2.1",
+      "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "pid": 26867,
+      "http": 200,
+      "stub": true
+    }
+  ],
+  "denials": {
+    "retired_B": 503,
+    "scope_override": 400,
+    "network_deploy": 403,
+    "invalid_auth": 401
+  },
+  "status": {
+    "app": "pics",
+    "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+    "environment": "prod",
+    "observed_at": 1796168518.96959,
+    "releases": [
+      {
+        "active_leases": 0,
+        "active_requests": 0,
+        "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+        "generation": 46768138167,
+        "lease_until": null,
+        "pid": 25101,
+        "ready": true,
+        "retire_at": 1796254744.8895779,
+        "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+        "state": "draining",
+        "version": "0.1.0"
+      },
+      {
+        "active_leases": 0,
+        "active_requests": 0,
+        "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+        "generation": 46770859642,
+        "lease_until": null,
+        "ready": false,
+        "retire_at": 1796168349.8895779,
+        "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+        "state": "stopped",
+        "version": "0.2.0"
+      },
+      {
+        "active_leases": 1,
+        "active_requests": 0,
+        "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+        "generation": 46771553966,
+        "lease_until": 1796168629.977985,
+        "pid": 26867,
+        "ready": true,
+        "retire_at": null,
+        "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+        "state": "active",
+        "version": "0.2.1"
+      }
+    ],
+    "serving": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6"
+  }
+}

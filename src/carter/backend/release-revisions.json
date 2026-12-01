@@ -1,0 +1,31 @@
+{
+  "A": {
+    "source": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+    "CI": 46768138167,
+    "railway": "2a1aa744-43cd-408e-8ee8-c3c268d0c821",
+    "version": "0.1.0",
+    "status": "retained_ready"
+  },
+  "B": {
+    "head": "8046fed211a8282b9590a181ce2b25b288e60240",
+    "source": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "PR": 50,
+    "PR_CI": 46770494806,
+    "CI": 46770859642,
+    "railway": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+    "image": "sha256:9b554ceade3a6ec400c4888e946b7027b37c06912e520de33b151f6f2ce2e652",
+    "version": "0.2.0",
+    "status": "drained_stopped"
+  },
+  "C": {
+    "head": "2124f60d38367c2e5af9209547404fc490b23446",
+    "source": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "PR": 51,
+    "PR_CI": 46770926809,
+    "CI": 46771553966,
+    "railway": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+    "image": "sha256:69207ee79aeb7b477593cfae4d0a58e65c6edf093000c22b7d798f39c170247e",
+    "version": "0.2.1",
+    "status": "live_verified"
+  }
+}

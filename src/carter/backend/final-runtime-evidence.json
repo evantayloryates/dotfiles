@@ -1,0 +1,52 @@
+{
+  "jobs": {
+    "com.taylor.carter-backend": {
+      "pid": 27429,
+      "runs": 2
+    },
+    "com.taylor.carter-plex": {
+      "pid": 630,
+      "runs": 1
+    },
+    "com.taylor.caffeinate": {
+      "pid": 618,
+      "runs": 1
+    }
+  },
+  "source_proof": {
+    "CI": {
+      "check": "required",
+      "conclusion": "success",
+      "latest_attempt": 1,
+      "master_head_observed": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+      "ref": "refs/heads/master",
+      "repository": "evantayloryates/yates.live",
+      "repository_id": 1476094474,
+      "required_job_id": 143086616289,
+      "run_id": 46771553966,
+      "source": "live-github-actions-api",
+      "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+      "status": "completed",
+      "verified_at": 1796168522.191553,
+      "workflow": ".github/workflows/ci.yml",
+      "workflow_id": 434162115
+    },
+    "apps": [
+      "pics"
+    ],
+    "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08"
+  },
+  "controller": {
+    "observed_source": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "pid": 27429,
+    "source_error": null
+  },
+  "synthetic_jobs": [],
+  "stage_removed": true,
+  "listen": [
+    "127.0.0.1",
+    "100.86.45.87"
+  ],
+  "port": 8443,
+  "installed_manager_sha256": "5506012b5134c801ec099207e76adc1b392844266c40713f9b861ac83435b760"
+}

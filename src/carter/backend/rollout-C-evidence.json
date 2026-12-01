@@ -1,0 +1,707 @@
+[
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168260.7760792,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168357.6977012,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168273.949564,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168387.784849,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168287.215544,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168387.784849,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": "CIDenied"
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168300.339652,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168417.717792,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": "CIDenied"
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "INITIALIZING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168326.84533,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168417.717792,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": "CIDenied"
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "observed_at": 1796168339.984569,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168447.745466,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": "CIDenied"
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168353.3720682,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168447.745466,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": null,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168366.654191,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168477.749562,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": null,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168393.222775,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168507.8587189,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": null,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168419.983299,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168537.75289,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": null,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "DEPLOYING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168446.489912,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168537.75289,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": null,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "SUCCESS"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168459.786192,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168567.86384,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": 1796168570.154899,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "SUCCESS"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168473.04469,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": 1796168567.86384,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "draining",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": 1796168570.154899,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6"
+    },
+    "error": null
+  },
+  {
+    "sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+    "railway": {
+      "id": "1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99",
+      "status": "SUCCESS"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+      "environment": "prod",
+      "observed_at": 1796168486.288555,
+      "releases": [
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "lease_until": null,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254744.8895779,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "active_leases": 0,
+          "active_requests": 0,
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "lease_until": null,
+          "ready": false,
+          "retire_at": 1796168349.8895779,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "stopped",
+          "version": "0.2.0"
+        },
+        {
+          "active_leases": 1,
+          "active_requests": 0,
+          "bundle": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+          "generation": 46771553966,
+          "lease_until": 1796168600.015499,
+          "pid": 26867,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "a966a55ae3e10c1e2b99e8766182e1ba7a34aa08",
+          "state": "active",
+          "version": "0.2.1"
+        }
+      ],
+      "serving": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6"
+    },
+    "error": null
+  }
+]

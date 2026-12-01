@@ -1,5 +1,12 @@
 # Carter bundles: resumed plan and smoke evidence
 
+Current follow-up: [InFrame trusted-stub backend v0](backend/README.md) now runs
+source-pinned production versions and isolated development on Carter. The
+[implementation ledger](backend/WORK.md) records the real first deployment,
+A→B→C handoff, recovery tests and exact GitHub/Railway revisions. The experiments
+below remain historical; native Plex migration and real image processing are
+not included.
+
 2026-12-01. Planning and isolated experiments only. Temporary synthetic launchd
 jobs were tested and removed. No production supervisor, application migration,
 release hook, tailnet policy or Railway setting was installed.

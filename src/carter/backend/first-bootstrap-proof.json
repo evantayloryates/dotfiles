@@ -1,0 +1,23 @@
+{
+  "CI": {
+    "check": "required",
+    "conclusion": "success",
+    "latest_attempt": 1,
+    "master_head_observed": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+    "ref": "refs/heads/master",
+    "repository": "evantayloryates/yates.live",
+    "repository_id": 1476094474,
+    "required_job_id": 143074734814,
+    "run_id": 46768138167,
+    "source": "live-github-actions-api",
+    "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+    "status": "completed",
+    "verified_at": 1796167862.114229,
+    "workflow": ".github/workflows/ci.yml",
+    "workflow_id": 434162115
+  },
+  "apps": [
+    "pics"
+  ],
+  "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a"
+}

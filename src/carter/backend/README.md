@@ -53,7 +53,8 @@ checks blob identity, compiles the declared module, prepares the worker, verifie
 readiness, and rechecks master before activation. No laptop/1Password runtime
 session, untrusted PR build hooks or arbitrary revisions are admitted. Cached
 workers run independently of the controller and GitHub. Failed preparation,
-stale generations, source outages or resource limits preserve existing workers.
+stale generations, source outages or resource limits preserve existing workers. Restoration also
+honors still-valid leases after the old-version admission cutoff.
 
 Version policy defaults: overlap24h, two minor lines, superseded-patch grace5min,
 maximum four running app versions including candidates/draining workers. An
@@ -73,7 +74,7 @@ retained; code/data deletion is a separate explicit policy.
 ## Evidence and limits
 
 [Active checkpoint](WORK.md) records live revisions and remaining steps.
-`handoff-test-evidence.json` records 9 policy, 11 source/auth and 15 real launchd
+`handoff-test-evidence.json` records 9 policy, 11 source/auth and 16 real launchd
 checks on Carter. `dev-watch-evidence.json` records actual SSH watch/hot reload
 alongside production. `controller-recovery-evidence.json` records live controller
 SIGKILL recovery with unchanged application, Plex and caffeinate workers.

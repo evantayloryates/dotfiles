@@ -1,0 +1,10 @@
+{
+  "installed": true,
+  "changed": false,
+  "label": "com.taylor.carter-backend",
+  "listen": [
+    "127.0.0.1",
+    "100.86.45.87"
+  ],
+  "port": 8443
+}

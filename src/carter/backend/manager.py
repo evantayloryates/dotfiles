@@ -304,8 +304,12 @@ class Manager:
                 self.job(row,'bootout')
                 continue
             if row['state'] in ('active','draining'):
-                with self.db() as db:served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(row['app'],row['environment'])).fetchone()
-                if row['retire_at'] is not None and row['retire_at']<=self.clock() and not (row['environment']=='prod' and served and served['bundle']==row['bundle']):continue
+                with self.db() as db:
+                    served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(row['app'],row['environment'])).fetchone()
+                    leased=db.execute('SELECT count(*) FROM lease WHERE app=? AND environment=? AND bundle=? AND expires>?',
+                        (row['app'],row['environment'],row['bundle'],self.clock())).fetchone()[0]
+                protected=leased or row['environment']=='prod' and served and served['bundle']==row['bundle']
+                if row['retire_at'] is not None and row['retire_at']<=self.clock() and not protected:continue
                 try:self.start(row)
                 except Exception:
                     # One corrupt/unready cached version must not prevent the
@@ -319,9 +323,14 @@ class Manager:
             value={k:row[k] for k in ('bundle','version','state','retire_at','source_sha','generation')}
             try:value.update(pid=self.health(row)['pid'],ready=True)
             except Exception:value.update(ready=False)
+            with self.db() as db:
+                live=db.execute('SELECT count(*) AS count,MAX(expires) AS until FROM lease WHERE app=? AND environment=? AND bundle=? AND expires>?',
+                    (app,environment,row['bundle'],self.clock())).fetchone()
+            value.update(active_leases=live['count'],lease_until=live['until'],
+                         active_requests=self.inflight.get((app,environment,row['bundle']),0))
             values.append(value)
         with self.db() as db:served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(app,environment)).fetchone()
-        return {'app':app,'environment':environment,'current':current['bundle'] if current else None,'serving':served['bundle'] if served else None,'releases':values}
+        return {'app':app,'environment':environment,'observed_at':self.clock(),'current':current['bundle'] if current else None,'serving':served['bundle'] if served else None,'releases':values}
 
 
 class DB:

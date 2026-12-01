@@ -1,6 +1,6 @@
 # Carter server access
 
-Future deployment work: [Carter supervisor and versioned application bundles](supervisor-brief.md)
+Deployment roadmap: [Carter supervisor and versioned application bundles](supervisor-brief.md)
 captures the yates.live integration plan, repo ownership, and resume checklist.
 The [resumed plan and smoke evidence](supervisor-plan.md) records the 2026-12-01
 planning pass. The [trusted stub backend v0](backend/README.md) now implements

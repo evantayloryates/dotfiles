@@ -79,6 +79,18 @@ class Lifecycle(unittest.TestCase):
         self.assertEqual(replacement.status('pics','prod')['releases'][0]['pid'],a['pid'])
         self.assertEqual(replacement.transform('test-consumer',lease,{'operation':'thumbnail','request_id':'retry'})['message'],'A')
 
+    def test_restart_restores_admitted_old_bundle_after_new_admission_cutoff(self):
+        a=self.deploy();lease=self.lease(a['bundle'])
+        b=self.deploy('0.2.0','B',overlap_seconds=1);self.lease(b['bundle'])
+        self.now[0]+=2
+        old=next(r for r in self.m.rows() if r['bundle']==a['bundle'])
+        self.m.job(old,'bootout')
+        until=time.monotonic()+5
+        while self.m.job(old,'print').returncode==0 and time.monotonic()<until:time.sleep(.05)
+        replacement=Manager(self.root,self.m.namespace,clock=lambda:self.now[0]);replacement.restore()
+        self.assertTrue(next(r for r in replacement.status('pics','prod')['releases'] if r['bundle']==a['bundle'])['ready'])
+        self.assertEqual(replacement.transform('test-consumer',lease,{'operation':'analyze','request_id':'resume'})['message'],'A')
+
     def test_mutated_same_version_bad_syntax_and_stale_generation_preserve_prod(self):
         a=self.deploy()
         for args in [(manifest(),payload('changed'),'b'*40,2),(manifest('0.2.0'),{'responses.py':b'not valid python ;'},'b'*40,2),

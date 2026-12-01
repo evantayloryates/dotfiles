@@ -30,8 +30,9 @@ Steps:
 5. Exact-revision CI/release and live first/follow-up deployment checks; local
    and Carter smoke evidence; preserve original Plex630/caffeinate618 processes.
 
-Current persistent CI collector is live; no production supervisor or Inframe
-Carter app is installed yet. No approval requested yet for a new network route.
+Initial baseline (superseded by checkpoints below): the CI collector was live,
+with no application supervisor yet installed. The v0 backend and narrow tailnet
+route are now installed and first-deploy proof is recorded below.
 Runtime credentials must use the shared broker for provisioning; no laptop/1P
 runtime dependency. Generic build/sandbox expansion beyond trusted stub code
 is separate work. No reboot is needed for this task.
@@ -60,8 +61,9 @@ is separate work. No reboot is needed for this task.
   with measured overlap/retention. A+C must remain, B retire after configured
   short patch grace, in-flight work drain. Keep final defaults long.
 - Existing Plex630 and caffeinate618 must remain unchanged; no photo access.
-- Task-owned browser tabs: t27 failed GitHub OAuth (cancelled, no org grants),
-  t28 personal Google/Tailscale policy page. Close only those when finished.
+- Initial task browser tabs were failed/cancelled OAuth and personal Tailscale
+  policy. Final inventory has neither URL; no remaining task tab to close. The
+  current t28 is unrelated user Notion content and was left untouched.
 - Bootstrap source staging path in /tmp/carter-backend-stage.json; remove only
   that task-owned Carter temp directory after final install/tests. Local Docker
   test container stopped/auto-removed; new image retained during verification.
@@ -83,3 +85,68 @@ is separate work. No reboot is needed for this task.
 - yates.live B0.2.0 PR50 at f5430c6; selected CI46770139705 and exact local image
   are in progress. Next: verify B serving handoff, release C0.2.1 with5s patch
   grace, observe B preserved during build then retired only after real handoff.
+
+## Release B queued
+
+PR50 final head8046fed passed selected CI46770494806. Exact candidate image
+sha256:9b554ceade3a6ec400c4888e946b7027b37c06912e520de33b151f6f2ce2e652
+built, matched the source-owned0.2.0 lock and gateway file hash, and returned
+packaged health200. Merged master c37578af534e9abbfe21517e6ea627d8e883175d
+has the identical tested tree. Automatic trunk CI/Railway/Carter observation is
+running; C is prepared separately but must not merge until B serves. Dev watcher
+was stopped and explicit dev-stop verified no ready dev worker; prodA unchanged.
+The updated idempotent installer returned changed=false on the installed Mac.
+
+## B serving; C ready to merge
+
+B c37578a passed trunk CI46770859642. Railway a1b400c3-4a60-4974-9f75-e6afc57f5fe3
+is SUCCESS; public shell header matches cfd45599… and safe gateway log records
+serving=true, version0.2.0. Carter independently marked B serving. Active gateway
+lease renews; observed at1796168238, expires1796168357. A PID25101 and B PID26260
+remain ready through controller source update. Status now exposes scoped lease
+counts/expiry and observation time, with no request IDs or credentials. Final
+Carter source tests again passed9/11/15.
+
+C PR51 exact2124f60 passed selected CI46770926809 (Pics only, iOS/shared skipped).
+Exact candidate image sha256:69207ee79aeb7b477593cfae4d0a58e65c6edf093000c22b7d798f39c170247e
+contains the0.2.1 lock daf75184… and returned packaged health200. C overrides
+patch_overlap_seconds=5; previous-line overlap remains86400. No app/source
+changes remain uncommitted in the isolated yates worktree.
+
+## C release in progress
+
+PR51 merged a966a55ae3e10c1e2b99e8766182e1ba7a34aa08; merged tree35fc673f…
+exactly matches the tested candidate. Trunk CI46771553966 and Railway are being
+observed. The watcher must see B still ready past its5s deadline while serving,
+then C serving with B stopped before declaring A+C complete. No further app
+source edits are planned unless that live test reveals an edge.
+
+## Completed live v0 rollout
+
+- C a966a55ae3e10c1e2b99e8766182e1ba7a34aa08 passed exact trunk required
+  CI46771553966. Railway1b297d0d-0eeb-4aa0-9525-e0f75fd5fa99 is SUCCESS.
+  Public Pics header and safe gateway serving=true stub log match daf75184….
+- B remained ready and renewing at least109 seconds beyond its5s admission
+  cutoff while C built. After the public C handoff, B's lease drained and its
+  launchd worker stopped. Final A0.1.0 PID25101 and C0.2.1 PID26867 both return
+  authenticated200 stub responses; new B admission returns503. A's configured
+  window ends2026-12-02 18:39:04 Eastern; C is the current/serving version.
+- Scope override400, network deploy403, invalid machine credential401. Public
+  Pics Carter API denies anonymous requests403; shared health and all checked
+  human apps200, Plex identity anonymous401. No photos or Adult content accessed.
+- Additional restart test first reproduced a leased-old-version restoration
+  failure, then passed after fixing restore to honor unexpired admitted leases.
+  Final suites:9 policy/11 source+auth/16 actual launchd lifecycle tests passed
+  locally and on Carter. No fixture pass is labeled live deployment proof.
+- Final real controller SIGKILL recovered27381→27429, preserving A/C worker
+  identities, serving pointer and lease journal. Plex630/run1 and caffeinate618/run1
+  stayed unchanged throughout. Production Plex setup was not modified.
+- Dev watcher/job and all isolated test jobs/containers stopped. Temporary Carter
+  bootstrap source removed after installed-runtime hash verification. No task
+  browser page remains; unrelated user tabs preserved. Local B/C build images
+  are retained as task-owned verification artifacts; the isolated yates worktree
+  is retained for the next backend iteration. No plaintext credentials persisted.
+- All processing remains deliberately stubbed. No new cold-boot test, malicious
+  code sandbox, real-image resource policy, migration or durable queue is claimed.
+  App source/declaration are merged in yates.live; generic host runtime and this
+  evidence are published through dotfiles' serialized publisher.

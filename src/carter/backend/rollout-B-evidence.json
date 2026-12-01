@@ -1,0 +1,162 @@
+[
+  {
+    "sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "railway": {
+      "id": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+      "environment": "prod",
+      "releases": [
+        {
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "active",
+          "version": "0.1.0"
+        }
+      ],
+      "serving": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388"
+    },
+    "error": null
+  },
+  {
+    "sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "railway": {
+      "id": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+      "status": "WAITING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+      "environment": "prod",
+      "releases": [
+        {
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "active",
+          "version": "0.1.0"
+        }
+      ],
+      "serving": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388"
+    },
+    "error": "CIDenied"
+  },
+  {
+    "sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "railway": {
+      "id": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+      "status": "BUILDING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "releases": [
+        {
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388"
+    },
+    "error": null
+  },
+  {
+    "sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "railway": {
+      "id": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+      "status": "DEPLOYING"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "releases": [
+        {
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388"
+    },
+    "error": null
+  },
+  {
+    "sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+    "railway": {
+      "id": "a1b400c3-4a60-4974-9f75-e6afc57f5fe3",
+      "status": "SUCCESS"
+    },
+    "carter": {
+      "app": "pics",
+      "current": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+      "environment": "prod",
+      "releases": [
+        {
+          "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+          "generation": 46768138167,
+          "pid": 25101,
+          "ready": true,
+          "retire_at": 1796254453.5447521,
+          "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+          "state": "draining",
+          "version": "0.1.0"
+        },
+        {
+          "bundle": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3",
+          "generation": 46770859642,
+          "pid": 26260,
+          "ready": true,
+          "retire_at": null,
+          "source_sha": "c37578af534e9abbfe21517e6ea627d8e883175d",
+          "state": "active",
+          "version": "0.2.0"
+        }
+      ],
+      "serving": "cfd455993ad038eabfe5b637bb83b2f76db7fd6754b6a271c3be25b54d82b0c3"
+    },
+    "error": null
+  }
+]

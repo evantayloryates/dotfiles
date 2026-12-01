@@ -14,7 +14,7 @@
     {
       "suite": "test_manager.py",
       "passed": true,
-      "summary": "ner_replay_scope_and_expiry (__main__.Lifecycle) ... ok\ntest_mutated_same_version_bad_syntax_and_stale_generation_preserve_prod (__main__.Lifecycle) ... ok\ntest_new_controller_adopts_worker_and_lease_without_fetch (__main__.Lifecycle) ... ok\ntest_shorter_overlap_denies_new_consumers_but_live_gateway_can_renew (__main__.Lifecycle) ... ok\ntest_unchanged_component_advances_generation_without_restarting (__main__.Lifecycle) ... ok\ntest_worker_SIGKILL_restores_exact_bundle (__main__.Lifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 15 tests in 8.561s\n\nOK\n"
+      "summary": "stale_generation_preserve_prod (__main__.Lifecycle) ... ok\ntest_new_controller_adopts_worker_and_lease_without_fetch (__main__.Lifecycle) ... ok\ntest_restart_restores_admitted_old_bundle_after_new_admission_cutoff (__main__.Lifecycle) ... ok\ntest_shorter_overlap_denies_new_consumers_but_live_gateway_can_renew (__main__.Lifecycle) ... ok\ntest_unchanged_component_advances_generation_without_restarting (__main__.Lifecycle) ... ok\ntest_worker_SIGKILL_restores_exact_bundle (__main__.Lifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 9.113s\n\nOK\n"
     }
   ],
   "install": {
