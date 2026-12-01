@@ -40,9 +40,13 @@ async function get(url, { text = false } = {}) {
     } catch (err) {
       throw new ToolError(`PostHog is not reachable (${err.cause?.code || err.message})`)
     }
-    if ((res.status === 429 || res.status >= 500) && attempt < 2) {
+    if (res.status >= 500 && attempt < 2) {
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)))
       continue
+    }
+    if (res.status === 429) {
+      const body = (await res.text().catch(() => '')).slice(0, 200)
+      throw new ToolError(`PostHog rate limit on recordings (retry-after ${res.headers.get('retry-after') || '?'} s): ${body}. Wait, then read a narrower window.`)
     }
     if (!res.ok) {
       const body = (await res.text().catch(() => '')).slice(0, 300)
@@ -60,9 +64,12 @@ async function sources(sessionId) {
   return (data.sources || []).filter((s) => s.source === 'blob_v2')
 }
 
-async function blob(sessionId, key) {
+// One request per range of chunks: PostHog rate-limits the snapshot route per
+// key, and a long call has dozens of chunks.
+const BATCH = 15
+async function blobRange(sessionId, startKey, endKey) {
   const raw = await get(
-    `${API}/${encodeURIComponent(sessionId)}/snapshots?source=blob_v2&start_blob_key=${key}&end_blob_key=${key}`,
+    `${API}/${encodeURIComponent(sessionId)}/snapshots?source=blob_v2&start_blob_key=${startKey}&end_blob_key=${endKey}`,
     { text: true }
   )
   const out = []
@@ -76,7 +83,7 @@ async function blob(sessionId, key) {
       /* skip a torn line */
     }
   }
-  return out
+  return out.sort((a, b) => a.timestamp - b.timestamp)
 }
 
 // ---------------------------------------------------------------------------
@@ -265,7 +272,7 @@ async function timeline(args) {
   // snapshot before `from`. Fetch from the latest blob that starts with one.
   const inWindow = all.filter((s) => Date.parse(s.end_timestamp) >= from && Date.parse(s.start_timestamp) <= to)
   if (!inWindow.length) throw new ToolError(`The window has no recording data. Recording spans ${new Date(recStart).toISOString()} to ${new Date(recEnd).toISOString()}`)
-  let first = all.indexOf(inWindow[0])
+  const first = all.indexOf(inWindow[0])
   const last = all.indexOf(inWindow[inWindow.length - 1])
 
   const mirror = new Mirror()
@@ -284,25 +291,58 @@ async function timeline(args) {
     lines.push(`+${fmtOffset(ts - recStart)} ${new Date(ts).toISOString().slice(11, 21)}Z ${kind.padEnd(10)} ${detail}`)
   }
 
-  // Walk back to a blob holding a full snapshot (type 2) before the window.
-  const load = async (i) => {
-    fetched++
-    if (fetched > MAX_BLOBS) throw new ToolError(`More than ${MAX_BLOBS} recording chunks; narrow from/to`)
-    return blob(sessionId, all[i].blob_key)
-  }
-  const preloaded = new Map()
-  while (first > 0) {
-    const evs = await load(first)
-    preloaded.set(first, evs)
-    if (evs.some((e) => e.type === 2 && e.timestamp <= from)) break
-    first--
+  const scanScreen = (ts, title) => {
+    if (!watch) return
+    const seen = new Set()
+    for (const n of mirror.nodes.values()) {
+      if (n.type !== NODE.Element || n.tag === 'script' || n.tag === 'style') continue
+      const own = n.children
+        .map((c) => mirror.nodes.get(c))
+        .filter((c) => c && c.type === NODE.Text)
+        .map((c) => c.text)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+      if (!own || own.length > TEXT_CHARS || !watch.test(own)) continue
+      const key = `${n.tag}:${own}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      if (seen.size > 25) break
+      const inDialog = mirror.ancestors(n.id).some(isDialog) ? ' (in a dialog)' : ''
+      push(Math.max(ts, from), 'watch', `${title}: ${n.tag} "${clip(own, 100)}"${inDialog}`)
+    }
   }
 
-  for (let i = first; i <= last; i++) {
-    const evs = preloaded.get(i) || (await load(i))
-    for (const ev of evs) {
+  // Walk back, a batch at a time, to a chunk holding a full snapshot (type 2)
+  // at or before the window start: the DOM mirror needs it to name elements.
+  const batches = []
+  const fetchRange = async (a, b) => {
+    fetched += b - a + 1
+    if (fetched > MAX_BLOBS) throw new ToolError(`More than ${MAX_BLOBS} recording chunks; narrow from/to`)
+    return blobRange(sessionId, all[a].blob_key, all[b].blob_key)
+  }
+  let hi = last
+  let lo = Math.max(first, last - BATCH + 1)
+  for (;;) {
+    const evs = await fetchRange(lo, hi)
+    batches.unshift(evs)
+    const reachedStart = lo <= first
+    if (reachedStart && (lo === 0 || evs.some((e) => e.type === 2 && e.timestamp <= from))) break
+    if (lo === 0) break
+    hi = lo - 1
+    lo = Math.max(0, hi - BATCH + 1)
+  }
+  const stream = batches.flat()
+  let startScanned = false
+
+  {
+    for (const ev of stream) {
       const ts = ev.timestamp
       if (ts > to) break
+      if (!startScanned && ts >= from && sawFull) {
+        startScanned = true
+        scanScreen(from, 'on screen at window start')
+      }
       const d = ev.data || {}
       switch (ev.type) {
         case 4: // meta
@@ -313,6 +353,7 @@ async function timeline(args) {
           openDialogs.clear()
           mirror.add(d.node)
           sawFull = true
+          if (ts >= from && startScanned) scanScreen(ts, 'on screen after page reload')
           break
         case 3: {
           if (d.source === 0) {

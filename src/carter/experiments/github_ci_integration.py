@@ -88,7 +88,7 @@ def remote_callback(query):
     return reply
 
 
-def integration(target, callback):
+def integration(target, callback=None, collector=None):
     root = Path(tempfile.mkdtemp(prefix='carter-launchd-smoke-')).resolve()
     root.chmod(0o700)
     before = lab.production_snapshot()
@@ -118,10 +118,13 @@ def integration(target, callback):
     try:
         transport.initialise_transport(root)
         settings = transport.strict_json((root / 'transport.json').read_bytes())
-        settings['ci_mode'] = 'github-bridge'
+        settings['ci_mode'] = 'github-local' if collector else 'github-bridge'
+        if collector:
+            settings['ci_socket'] = collector.socket
         lab.atomic(root / 'transport.json', settings)
-        bridge = BridgeServer(root, callback)
-        all_bridges.append(bridge)
+        bridge = collector.start() if collector else BridgeServer(root, callback)
+        if not collector:
+            all_bridges.append(bridge)
         transport.transport_job(root, 'bootstrap')
         ready = lab.wait_for('live CI TLS transport not ready', server_ready)
         pids.append(ready['pid'])
@@ -179,8 +182,9 @@ def integration(target, callback):
         assert lab.worker_health(root, 'v1')['pid'] == pid
         assert request(200, 'consumer', route)['bundle'] == accepted['bundle']
         checks.append('CI_outage_blocks_new_admission_without_fixture_fallback_or_interrupting_existing_service')
-        bridge = BridgeServer(root, callback)
-        all_bridges.append(bridge)
+        bridge = collector.start() if collector else BridgeServer(root, callback)
+        if not collector:
+            all_bridges.append(bridge)
         request(200, 'deployer', '/v1/prepare', next_envelope, nonce=nonce)
         assert lab.worker_health(root, 'v1')['pid'] == pid
         calls = bridge.requests
@@ -195,15 +199,26 @@ def integration(target, callback):
         newer = dict(next_record, generation=12)
         calls = bridge.requests
         request(200, 'deployer', '/v1/prepare', transport.signed(root, newer, artifact))
-        assert bridge.requests == calls + 1
+        assert bridge.requests > calls if collector else bridge.requests == calls + 1
         assert lab.worker_health(root, 'v1')['pid'] == pid
         assert request(200, 'consumer', route)['bundle'] == accepted['bundle']
         checks.append('transport_restart_revalidates_real_GitHub_on_new_admission_and_adopts_running_worker')
+        if collector:
+            previous_collector = collector.pid()
+            collector.crash()
+            lab.wait_for('collector did not recover', lambda: collector.pid() and collector.pid() != previous_collector and collector.ready())
+            request(200, 'deployer', '/v1/prepare', transport.signed(root, dict(newer, generation=13), artifact))
+            assert lab.worker_health(root, 'v1')['pid'] == pid
+            assert request(200, 'consumer', route)['bundle'] == accepted['bundle']
+            checks.append('machine_collector_SIGKILL_recovers_and_mints_fresh_token_without_laptop')
+            result['collector_status'] = collector.status()
         result['passed'] = True
     except Exception as error:
         result.update({'passed': False, 'failure_type': type(error).__name__, 'failure': str(error)[:180]})
     finally:
-        if bridge:
+        if collector:
+            collector.start()  # Restore the permanent collector even after a failed smoke.
+        elif bridge:
             bridge.close()
         result['bridge_queries'] = sum(item.requests for item in all_bridges)
         result['bridge_successes'] = sum(item.successes for item in all_bridges)

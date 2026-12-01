@@ -64,6 +64,8 @@
     "bugsnag_bugsnag_list_trace_fields": "allow",
     "bugsnag_bugsnag_get_network_endpoint_groupings": "allow",
     "posthog_exec": "allow",
+    "replay_replay_timeline": "allow",
+    "replay_replay_chunks": "allow",
     "todowrite": "allow",
     "awslogs_list_groups": "allow",
     "awslogs_list_streams": "allow",
@@ -202,6 +204,16 @@
       },
       "oauth": false,
       "timeout": 120000
+    },
+    "replay": {
+      "type": "local",
+      "command": [
+        "{env:ZDR_HARNESS_REPLAY_MCP}"
+      ],
+      "environment": {
+        "KICKOFF_POSTHOG_TOKEN": "{env:KICKOFF_POSTHOG_TOKEN}"
+      },
+      "timeout": 300000
     },
     "awslogs": {
       "type": "local",

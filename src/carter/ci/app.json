@@ -1,0 +1,17 @@
+{
+  "app_id": 6015072,
+  "client_id": "Iv23liOwk89NkXDx3fEp",
+  "slug": "yates-carter-ci-collector",
+  "owner": "evantayloryates",
+  "permissions": {
+    "actions": "read",
+    "contents": "read",
+    "metadata": "read"
+  },
+  "private_key_reference": "op://ic3xdwmtaekbrxummdmovsojwe/xyjuafnha66g2rcxjseyik5dey/credential",
+  "account": "7VFHSPIKIVERNPF7AU5VCUIJII",
+  "installation_url": "https://github.com/apps/yates-carter-ci-collector/installations/new",
+  "installation_id": 188013014,
+  "repository_id": 1476094474,
+  "workflow_id": 434162115
+}

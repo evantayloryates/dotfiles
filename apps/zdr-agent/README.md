@@ -88,6 +88,17 @@ key) and `ZDR_HARNESS_PASSWORD` (web UI / API Basic auth, username `opencode`).
   to `project_id=433067` (Kickoff Production). Anything that key can read,
   including person-level rows, is reachable inside the harness; the agent's
   answer rule and `zdr_ask`'s scrubbing are what keep it from coming back out.
+- **Session replays are parsed locally (`replay_*`).** `mcps/kickoff-replay`
+  reads a recording's raw rrweb chunks with the same read-scoped PostHog key
+  (two GET routes: `session_recordings/{id}/snapshots`) and rebuilds a timeline
+  of navigation, labelled clicks, inputs (length only, except date/time/select
+  values), dialogs and watched text for the model to read. It exists because
+  PostHog's Replay Vision (`POST /vision/requests/`, scope
+  `replay_scanner:write`) sends the recording to PostHog's Gemini models and
+  needs the organisation to approve AI data processing
+  (`ai_data_processing_not_approved`, 2026-12-01); the harness does not use it.
+  Kickoff records with network bodies and console logs off, so timelines carry
+  clicks, inputs and dialogs; CloudWatch says what reached the server.
 - **No vendor egress.** Sharing, auto-update, Claude Code file loading, project
   config, default plugins, external skills, LSP downloads and the model-catalog
   fetch are all off. Config is passed as a single file (`OPENCODE_CONFIG`)

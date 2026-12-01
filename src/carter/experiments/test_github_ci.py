@@ -7,6 +7,7 @@ import tempfile
 import threading
 import time
 import unittest
+import os
 
 from github_ci import (GitHubActions, REPOSITORY, REPOSITORY_ID, WORKFLOW, WORKFLOW_ID,
                        CIDenied, CIUnavailable, bridge_query)
@@ -192,11 +193,12 @@ class Contract(unittest.TestCase):
 
 
 class Bridge(unittest.TestCase):
-    def query(self, reply):
+    def query(self, reply, local=False):
         with tempfile.TemporaryDirectory(prefix='ci-bridge-test-') as directory:
             root = Path(directory)
             with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
                 listener.bind(str(root / 'ci.sock'))
+                os.chmod(str(root / 'ci.sock'), 0o600)
                 listener.listen(1)
                 def serve():
                     connection, _ = listener.accept()
@@ -207,9 +209,34 @@ class Bridge(unittest.TestCase):
                 worker = threading.Thread(target=serve, daemon=True)
                 worker.start()
                 try:
-                    return bridge_query(root, QUERY)
+                    return __import__('github_ci').local_query(root / 'ci.sock', QUERY) if local else bridge_query(root, QUERY)
                 finally:
                     worker.join(timeout=2)
+
+    def test_private_local_collector_socket_accepts_fresh_evidence(self):
+        proof = self.query(lambda q: {'id':q['id'],'ok':True,'evidence':
+            {'source':'live-github-actions-api','verified_at':time.time()}}, local=True)
+        self.assertEqual(proof['source'], 'live-github-actions-api')
+
+    def test_local_collector_missing_has_no_fixture_fallback(self):
+        from github_ci import local_query
+        with tempfile.TemporaryDirectory() as directory, self.assertRaises(CIUnavailable):
+            local_query(Path(directory)/'ci.sock', QUERY)
+
+    def test_local_collector_insecure_parent_is_refused(self):
+        from github_ci import local_query
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as listener:
+                listener.bind(str(root/'ci.sock'))
+                os.chmod(root, 0o755)
+                with self.assertRaises(CIUnavailable):local_query(root/'ci.sock', QUERY)
+
+    def test_local_collector_regular_file_is_refused(self):
+        from github_ci import local_query
+        with tempfile.TemporaryDirectory() as directory:
+            path=Path(directory)/'ci.sock';path.write_text('untrusted fixture');path.chmod(0o600)
+            with self.assertRaises(CIUnavailable):local_query(path, QUERY)
 
     def test_old_bridge_evidence_is_not_reused(self):
         with self.assertRaises(CIUnavailable):

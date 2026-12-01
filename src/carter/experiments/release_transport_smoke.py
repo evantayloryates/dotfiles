@@ -227,12 +227,16 @@ def verify_approval(root, actor, envelope):
             now - 300 <= record['issued_at'] <= now + 2 and now < record['expires_at'] <= record['issued_at'] + 300,
             403, 'approval_expired_or_future')
     files = validate_archive(artifact, record)
-    mode = strict_json((root / 'transport.json').read_bytes()).get('ci_mode')
-    if mode == 'github-bridge':
-        from github_ci import bridge_query, CIDenied, CIUnavailable
+    ci_config = strict_json((root / 'transport.json').read_bytes())
+    mode = ci_config.get('ci_mode')
+    if mode in ('github-bridge', 'github-local'):
+        from github_ci import bridge_query, local_query, CIDenied, CIUnavailable
         try:
-            evidence = bridge_query(root, {key: record[key] for key in ('source_sha', 'run_id')} |
-                                    {'attempt': record['attempt']})
+            query = {key: record[key] for key in ('source_sha', 'run_id')} | {'attempt': record['attempt']}
+            if mode == 'github-local':
+                evidence = local_query(ci_config.get('ci_socket', ''), query)
+            else:
+                evidence = bridge_query(root, query)
         except CIDenied:
             raise Rejected(403, 'exact_required_check_unproven')
         except CIUnavailable:
@@ -246,7 +250,7 @@ def verify_approval(root, actor, envelope):
             evidence['status'] == 'completed' and evidence['conclusion'] == 'success' and
             evidence['source_sha'] == record['source_sha'] and evidence['run_id'] == record['run_id'] and
             evidence['latest_attempt'] == record['attempt'], 403, 'exact_required_check_unproven')
-    if mode == 'github-bridge':
+    if mode in ('github-bridge', 'github-local'):
         lab.atomic(root / 'last-github-proof.json', {'approval_record_sha': digest(raw),
                                                    'artifact_sha256': record['artifact_sha256'],
                                                    'evidence': evidence})

@@ -196,13 +196,13 @@ def line_read(handle):
         raise CIUnavailable('bridge_message_invalid') from error
 
 
-def bridge_query(root, query):
+def bridge_query(root, query, socket_path=None):
     """Server-owned socket, never a client-selected URL or supplied evidence file."""
     identifier = uuid.uuid4().hex
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
         channel.settimeout(30)
         try:
-            channel.connect(str(root / 'ci.sock'))
+            channel.connect(str(socket_path or root / 'ci.sock'))
             channel.sendall(json.dumps({'id': identifier, 'query': query}).encode() + b'\n')
             with channel.makefile('rb') as handle:
                 reply = line_read(handle)
@@ -220,3 +220,23 @@ def bridge_query(root, query):
             type(stamp) not in (int, float) or not 0 <= time.time() - stamp <= 10:
         raise CIUnavailable('github_bridge_stale_or_malformed')
     return evidence
+
+
+def local_query(socket_path, query):
+    """Trusted controller configuration only; private same-user local socket."""
+    import os
+    from pathlib import Path
+    import stat
+    if not isinstance(socket_path, (str, Path)):
+        raise CIUnavailable('collector_socket_policy')
+    path = Path(socket_path)
+    if not path.is_absolute() or path.is_symlink() or path.parent.is_symlink():
+        raise CIUnavailable('collector_socket_policy')
+    try:
+        parent, node = path.parent.stat(), path.stat()
+        if (parent.st_uid != os.getuid() or parent.st_mode & 0o077 or
+                node.st_uid != os.getuid() or node.st_mode & 0o077 or not stat.S_ISSOCK(node.st_mode)):
+            raise CIUnavailable('collector_socket_policy')
+    except OSError as error:
+        raise CIUnavailable('local_collector_unavailable') from error
+    return bridge_query(path.parent, query, socket_path=path)

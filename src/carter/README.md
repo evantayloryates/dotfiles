@@ -8,7 +8,9 @@ Its synthetic launchd follow-up passed 13 crash/recovery checks locally and on
 Carter, then removed every temporary job/process. Production Plex is unchanged.
 Its signed-release/mutual-TLS follow-up passed21 checks on both machines. Real
 GitHub CI is now connected to synthetic admission (30 contract/8 live/21 regression
-checks per Mac). Unattended credentials and real artifact provenance remain pending.
+checks per Mac). [Carter-local collection](ci/README.md) now has a dedicated
+read-only GitHub App and live token-renewal proof; persistent Keychain enrollment
+and real artifact provenance remain pending.
 
 Current work: [Media launch and playback experiments](media-launch.md) records the
 Railway release interface, Carter verification, ownership, and experiment rollback plans.

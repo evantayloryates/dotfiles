@@ -539,3 +539,27 @@ Next confidence work is the app-owned release/build-provenance contract and an
 unattended issuer/collector against the synthetic controller, followed by persistent
 login recovery testing. Keep live Media cutover separate. No production supervisor
 is installed and these experiments do not authorize a production migration.
+
+
+## Carter-local unattended CI collection — 2026-12-01 checkpoint
+
+See [collector runbook](ci/README.md), [source](ci/runtime.py) and the
+[one-shot real App API proof](ci/memory-api-evidence.json). The private app is
+selected-repository only, Actions/Contents/Metadata read, with no personal token
+or GitHub Actions dispatch. Carter minted/renewed narrow tokens and validated
+current master CI using a one-shot RAM key. This is real provider proof, **not**
+yet unattended runtime proof.
+
+Source adds `github-local` admission through the same-uid private Unix socket,
+launchd installation, native Keychain signing and a no-laptop-RPC recovery smoke
+runner. Scope/renewal tests pass13/13 and provider/socket tests34/34 on both Macs;
+local signed-transport regression passes21/21. System Keychain enrollment is
+pending a generated-key diagnostic authorization after the first import failed.
+No real app key was stored, no plaintext fallback was installed, and production
+Plex was neither changed nor restarted.
+
+Next changed-condition step: obtain the native import error from the pending
+generated-key test, correct enrollment, verify ordinary-user signing with UI
+disabled, install the collector, then run actual signed admission/outage/SIGKILL
+recovery and no-op installation on Carter. Keep the old laptop bridge as an
+explicit regression mode only, never as fallback for `github-local`.

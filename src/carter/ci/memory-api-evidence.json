@@ -1,0 +1,32 @@
+{
+  "passed": true,
+  "token_refresh_distinct": true,
+  "scope_verified": true,
+  "api_reads": 10,
+  "target": {
+    "query": {
+      "source_sha": "e30cef2770ce3f555a0998564cad092152615c6a",
+      "run_id": 46739806918,
+      "attempt": 1
+    },
+    "evidence": {
+      "repository": "evantayloryates/yates.live",
+      "repository_id": 1476094474,
+      "ref": "refs/heads/master",
+      "source_sha": "e30cef2770ce3f555a0998564cad092152615c6a",
+      "workflow": ".github/workflows/ci.yml",
+      "workflow_id": 434162115,
+      "check": "required",
+      "required_job_id": 142973599975,
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46739806918,
+      "latest_attempt": 1,
+      "verified_at": 1796159307.453435,
+      "source": "live-github-actions-api",
+      "master_head_observed": "e30cef2770ce3f555a0998564cad092152615c6a"
+    },
+    "selected_current_head": true
+  },
+  "credential_mode": "one_shot_in_memory_only_not_persistent_collector"
+}
