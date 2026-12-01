@@ -17,6 +17,12 @@ spec.loader.exec_module(carter)
 
 
 class CarterTests(unittest.TestCase):
+    def test_backend_dispatch_preserves_arguments_and_uses_its_local_self_guard(self):
+        with patch.object(carter.subprocess,'call',return_value=0) as call:
+            self.assertEqual(carter.main(['backend','dev','--source','/a path']),0)
+            self.assertEqual(call.call_args.args[0],[carter.sys.executable,
+                str(carter.ROOT/'backend/control.py'),'dev','--source','/a path'])
+
     def test_standard_screen_sharing_repeat_never_requests_sudo(self):
         data = plistlib.dumps({'hostSettings': {'preventHighPerformanceConnections': True}})
         with patch.object(carter, 'local_names', return_value={'carter'}), \

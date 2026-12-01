@@ -11,6 +11,9 @@ and Git-ignored.
 In Claude Desktop only, Cmd+Shift+O sends Cmd+N to open a new session instead
 of Claude's Open Folder dialog. Other applications keep their own shortcut.
 
+In Ardia only, Cmd+= sends Cmd+Shift+= so the unshifted key on the += key also
+zooms in. Ardia already handles the shifted plus shortcut directly.
+
 The default profile maps Caps Lock to Left Control for all managed keyboards.
 Setup removes the old macOS Caps Lock → Right Control mapping so Karabiner
 owns the remap. The profile has no mapping to Caps Lock.

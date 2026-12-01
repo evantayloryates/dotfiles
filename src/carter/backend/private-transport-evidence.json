@@ -1,0 +1,10 @@
+{
+  "anonymous": 401,
+  "invalid": 401,
+  "scoped_status": 200,
+  "network_deploy_denied": 403,
+  "unapproved_bundle_denied": 503,
+  "passed": true,
+  "production_initially_empty": true,
+  "transport": "encrypted-tailnet-private-HTTP-bearer-app-scope"
+}

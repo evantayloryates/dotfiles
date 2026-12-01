@@ -239,8 +239,12 @@ def server_setup(rename):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ['backend']:
+        return subprocess.call([sys.executable, str(ROOT / 'backend/control.py'), *argv[1:]])
     parser = argparse.ArgumentParser(description='Carter remote server access, with a self-connection guard.')
     subs = parser.add_subparsers(dest='command')
+    subs.add_parser('backend', help='Versioned Carter backend status, isolated development and hot reload.')
     for name in ('check', 'status', 'public-key'):
         subs.add_parser(name)
     setup_parser = subs.add_parser('setup', help='Generate/reuse this client key and save its connection settings.')

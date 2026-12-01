@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "suite": "test_policy.py",
+      "passed": true,
+      "summary": ". ok\ntest_policy_changes_do_not_change_code_identity (__main__.ReleasePolicy) ... ok\ntest_rollback_selects_old_version_without_losing_newer_draining (__main__.ReleasePolicy) ... ok\ntest_superseded_patch_deadline_never_extends (__main__.ReleasePolicy) ... ok\ntest_unsafe_paths_hooks_runtime_and_unbounded_policy_rejected (__main__.ReleasePolicy) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.000s\n\nOK\n"
+    },
+    {
+      "suite": "test_service.py",
+      "passed": true,
+      "summary": "_untrusted_admin_command_denied (__main__.Boundaries) ... ok\ntest_exact_blob_and_revision_are_required (__main__.SourceClosure) ... ok\ntest_provider_blob_corruption_rejected (__main__.SourceClosure) ... ok\ntest_symlink_rejected_before_read (__main__.SourceClosure) ... ok\ntest_wrong_file_identity_and_oversize_rejected (__main__.SourceClosure) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.038s\n\nOK\n"
+    },
+    {
+      "suite": "test_manager.py",
+      "passed": true,
+      "summary": ".Lifecycle) ... ok\ntest_first_deploy_and_duplicate_adopt_same_worker (__main__.Lifecycle) ... ok\ntest_lease_owner_replay_scope_and_expiry (__main__.Lifecycle) ... ok\ntest_mutated_same_version_bad_syntax_and_stale_generation_preserve_prod (__main__.Lifecycle) ... ok\ntest_new_controller_adopts_worker_and_lease_without_fetch (__main__.Lifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 4.122s\n\nOK\n"
+    }
+  ],
+  "stage": "/var/folders/5t/cp3wfp014bb1mqmvv9j7r6900000gn/T/carter-backend-bootstrap-yrsqenjq",
+  "installation": {
+    "installed": true,
+    "changed": true,
+    "label": "com.taylor.carter-backend",
+    "listen": [
+      "127.0.0.1"
+    ],
+    "port": 8443
+  }
+}
