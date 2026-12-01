@@ -342,6 +342,7 @@ async function timeline(args) {
   }
   const stream = batches.flat()
   let startScanned = false
+  let lastHref = null
 
   {
     for (const ev of stream) {
@@ -353,15 +354,22 @@ async function timeline(args) {
       }
       const d = ev.data || {}
       switch (ev.type) {
-        case 4: // meta
-          push(ts, 'navigation', `${clip(String(d.href || ''), 140)} (${d.width}x${d.height})`)
+        case 4: {
+          // rrweb writes a meta event before every full snapshot, including
+          // PostHog's re-captures (tab refocused, periodic): only a changed
+          // URL is a navigation. A same-URL one may or may not be a reload.
+          const href = String(d.href || '')
+          if (href !== lastHref) push(ts, 'navigation', `${clip(href, 140)} (${d.width}x${d.height})`)
+          else push(ts, 'navigation', `re-captured, same URL (tab refocus, periodic snapshot or reload; not proof of a reload)`)
+          lastHref = href
           break
+        }
         case 2: // full snapshot
           mirror.reset()
           openDialogs.clear()
           mirror.add(d.node)
           sawFull = true
-          if (ts >= from && startScanned) scanScreen(ts, 'on screen after page reload')
+          if (ts >= from && startScanned) scanScreen(ts, 'on screen after re-capture')
           break
         case 3: {
           if (d.source === 0) {
