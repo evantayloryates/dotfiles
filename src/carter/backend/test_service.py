@@ -29,7 +29,7 @@ class Boundaries(unittest.TestCase):
         self.s.manager=Mock();self.s.manager.lease.return_value={'lease':'fixture'}
         actor=self.s.principal('fixture');payload={'bundle':'a'*64,'request_id':'x','seconds':30}
         self.s.public(actor,'/v1/reserve',payload)
-        self.s.manager.lease.assert_called_once_with('pics-prod','pics','prod','a'*64,'x',30)
+        self.s.manager.lease.assert_called_once_with('pics-prod','pics','prod','a'*64,'x',30,phase='serving')
     def test_duplicate_fields_and_nonfinite_json_rejected(self):
         for raw in (b'{"x":1,"x":2}',b'{"x":NaN}'):
             with self.assertRaises(ValueError):read_json(raw)

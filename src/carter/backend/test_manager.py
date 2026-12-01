@@ -45,7 +45,7 @@ class Lifecycle(unittest.TestCase):
         c=self.deploy('0.2.1','C',overlap_seconds=200,patch_overlap_seconds=2)
         self.assertEqual(self.transform(self.lease(a['bundle']))['message'],'A')
         self.assertEqual(self.transform(self.lease(b['bundle']))['message'],'B')
-        self.now[0]+=121;self.m.tick()
+        self.lease(c['bundle']);self.now[0]+=121;self.m.tick()
         status=self.m.status('pics','prod')
         ready={r['version'] for r in status['releases'] if r['ready']}
         self.assertEqual(ready,{'0.1.0','0.2.1'})
@@ -65,7 +65,8 @@ class Lifecycle(unittest.TestCase):
         thread=threading.Thread(target=lambda:answers.append(self.transform(lease,1000)));thread.start()
         end=time.monotonic()+3
         while not self.m.inflight and time.monotonic()<end:time.sleep(.01)
-        self.deploy('0.2.0','B',overlap_seconds=0,patch_overlap_seconds=0)
+        b=self.deploy('0.2.0','B',overlap_seconds=0,patch_overlap_seconds=0)
+        self.lease(b['bundle'])
         self.now[0]+=121;self.m.tick()
         self.assertTrue(next(r for r in self.m.status('pics','prod')['releases'] if r['bundle']==a['bundle'])['ready'])
         thread.join(4);self.assertEqual(answers[0]['message'],'A')
@@ -108,7 +109,8 @@ class Lifecycle(unittest.TestCase):
 
     def test_shorter_overlap_denies_new_consumers_but_live_gateway_can_renew(self):
         a=self.deploy();lease=self.lease(a['bundle'])
-        self.deploy('0.2.0','B',overlap_seconds=1)
+        b=self.deploy('0.2.0','B',overlap_seconds=1)
+        self.lease(b['bundle'])
         self.now[0]+=2
         with self.assertRaises(Denied):self.lease(a['bundle'])
         self.assertEqual(self.transform(lease)['message'],'A')
@@ -119,6 +121,20 @@ class Lifecycle(unittest.TestCase):
         self.m.release('test-consumer',lease,('pics','prod'));self.m.tick()
         self.assertFalse(self.m.status('pics','prod')['releases'][0]['ready'])
         with self.assertRaises(Denied):self.m.renew('test-consumer',lease,('pics','prod'))
+
+    def test_candidate_and_partition_preserve_last_serving_until_verified_handoff(self):
+        a=self.deploy();old=self.lease(a['bundle'],seconds=2)
+        b=self.deploy('0.2.0','B',overlap_seconds=1)
+        candidate=self.lease(b['bundle'],phase='candidate')
+        self.now[0]+=3;self.m.tick()
+        self.assertEqual(self.m.status('pics','prod')['serving'],a['bundle'])
+        recovered=self.lease(a['bundle'])
+        self.assertEqual(self.transform(recovered)['message'],'A')
+        self.m.mark_serving('test-consumer',candidate,('pics','prod'))
+        with self.assertRaises(Denied):self.m.mark_serving('test-consumer',recovered,('pics','prod'))
+        self.m.release('test-consumer',recovered,('pics','prod'));self.m.tick()
+        self.assertFalse(next(r for r in self.m.status('pics','prod')['releases'] if r['bundle']==a['bundle'])['ready'])
+        self.assertEqual(self.m.status('pics','prod')['serving'],b['bundle'])
 
     def test_unchanged_component_advances_generation_without_restarting(self):
         a=self.deploy();self.deploy();self.gen+=1
@@ -143,6 +159,18 @@ class Lifecycle(unittest.TestCase):
         with self.assertRaises(Denied):self.deploy('0.3.0','C',retained_lines=1,max_running=2)
         self.assertEqual(self.transform(self.lease(a['bundle']))['message'],'A')
         self.assertEqual(self.transform(self.lease(b['bundle']))['message'],'B')
+
+    def test_changed_master_rejects_candidate_and_preserves_policy_only_current(self):
+        a=self.deploy()
+        def reject():raise Denied('master_changed_during_prepare')
+        with self.assertRaises(Denied):
+            self.m.deploy(manifest(overlap_seconds=10),payload(),'b'*40,2,approve=reject)
+        self.assertEqual(self.transform(self.lease(a['bundle']))['backend']['pid'],a['pid'])
+        with self.assertRaises(Denied):
+            self.m.deploy(manifest('0.2.0'),payload('B'),'b'*40,2,approve=reject)
+        candidate=next(r for r in self.m.rows() if r['version']=='0.2.0')
+        self.assertNotEqual(self.m.job(candidate,'print').returncode,0)
+        self.assertEqual(self.m.status('pics','prod')['current'],a['bundle'])
 
     def test_backwards_clock_does_not_retire_or_extend_access(self):
         a=self.deploy();self.m.tick();self.now[0]-=10

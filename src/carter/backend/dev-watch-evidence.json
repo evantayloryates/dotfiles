@@ -1,0 +1,10 @@
+{
+  "dev_pid": 24803,
+  "prod_pid_before": 25101,
+  "hot_reload": true,
+  "same_dev_pid": true,
+  "invalid_edit_last_good": true,
+  "source_restored": true,
+  "prod_pid_after": 25101,
+  "prod_ready": true
+}

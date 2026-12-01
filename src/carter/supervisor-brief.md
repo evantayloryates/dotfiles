@@ -1,6 +1,8 @@
 # Carter supervisor and versioned application bundles
 
-Original planning checkpoint, 2026-11-29. Taylor resumed planning and isolated smoke testing on 2026-12-01. The [resumed plan and evidence](supervisor-plan.md) supersede the deferred status and initial handshake assumptions below. No production supervisor or release pipeline has been installed.
+Original planning checkpoint, 2026-11-29. Taylor resumed planning and isolated smoke testing on 2026-12-01. The [resumed plan and evidence](supervisor-plan.md) supersede the deferred status and initial handshake assumptions below. The [InFrame trusted-stub v0 implementation](backend/README.md) now supplies
+source-pinned production collection, isolated hot reload and versioned workers.
+The broader capabilities below remain a roadmap; Plex migration is excluded.
 
 Resume result: 15 lifecycle experiments passed locally and on Carter using only disposable loopback fixtures. Existing Plex/caffeinate jobs remained running. The next implementation slice is synthetic launchd ownership/recovery, approved-release verification and a source-pinned consumer; live Plex policy migration comes afterward. See the resumed plan for test limitations and proposed defaults. Historical playback statements below describe the original checkpoint; later real off-LAN browser playback and saved resume evidence are in [Media launch](media-launch.md).
 

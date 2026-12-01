@@ -3,15 +3,18 @@
 Future deployment work: [Carter supervisor and versioned application bundles](supervisor-brief.md)
 captures the yates.live integration plan, repo ownership, and resume checklist.
 The [resumed plan and smoke evidence](supervisor-plan.md) records the 2026-12-01
-planning pass; the production supervisor is not installed.
+planning pass. The [trusted stub backend v0](backend/README.md) now implements
+app-owned source collection, isolated development and production jobs; Plex
+continues using its existing native supervisor.
 Its synthetic launchd follow-up passed 13 crash/recovery checks locally and on
 Carter, then removed every temporary job/process. Production Plex is unchanged.
 Its signed-release/mutual-TLS follow-up passed21 checks on both machines. Real
 GitHub CI is now connected to synthetic admission (30 contract/8 live/21 regression
 checks per Mac). [Carter-local collection](ci/README.md) now has a dedicated
 read-only GitHub App, non-exportable System Keychain identity, and9 passing
-unattended admission/recovery checks. Real application artifact provenance and
-production supervisor rollout remain pending. Production Plex is untouched.
+unattended admission/recovery checks. The InFrame v0 follow-up now verifies immutable app source from exact passing
+master CI. Broader executable artifacts and Plex migration remain separate.
+Production Plex is untouched.
 
 Current work: [Media launch and playback experiments](media-launch.md) records the
 Railway release interface, Carter verification, ownership, and experiment rollback plans.

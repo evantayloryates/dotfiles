@@ -65,3 +65,21 @@ is separate work. No reboot is needed for this task.
 - Bootstrap source staging path in /tmp/carter-backend-stage.json; remove only
   that task-owned Carter temp directory after final install/tests. Local Docker
   test container stopped/auto-removed; new image retained during verification.
+
+## Handoff and first production evidence
+
+- A0.1.0 automatically bootstrapped from merged master e98f622, exact passing
+  CI46768138167: bundle af119cd4…, prod PID25101. Railway2a1aa744… is SUCCESS
+  at that exact SHA; safe startup log proves its authenticated stub call to Carter.
+- Real SSH watch changed/restored the response, rejected invalid Python and kept
+  dev PID24803 and prod PID25101. No real photos/media were used.
+- Found slow-build retirement edge; added candidate/serving handoff, scoped
+  renewal/release, concurrent reservation coalescing and last-serving retention
+  across partitions. A public nonsecret fingerprint header confirms the actual
+  routed gateway before allowing the new serving pointer; stale signals denied.
+- Updated Carter runtime passed9 policy/11 auth+source/15 real launchd lifecycle
+  tests. Controller SIGKILL recovered PID25559→25716, workers unchanged; native
+  Plex630/run1 and caffeinate618/run1 unchanged. Evidence files linked in README.
+- yates.live B0.2.0 PR50 at f5430c6; selected CI46770139705 and exact local image
+  are in progress. Next: verify B serving handoff, release C0.2.1 with5s patch
+  grace, observe B preserved during build then retired only after real handoff.

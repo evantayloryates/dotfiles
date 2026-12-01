@@ -70,10 +70,13 @@ class Service:
         app,environment=principal['app'],principal['environment']
         if path=='/v1/status' and body is None:return self.manager.status(app,environment)
         if path=='/v1/reserve' and body is not None:
-            demand(type(body) is dict and set(body)=={'bundle','request_id','seconds'},'reserve_fields')
-            return self.manager.lease(principal['id'],app,environment,body['bundle'],body['request_id'],body['seconds'])
-        management=re.fullmatch(r'/v1/lease/([a-f0-9]{32})/(renew|release)',path)
+            demand(type(body) is dict and set(body) in ({'bundle','request_id','seconds'},{'bundle','request_id','seconds','phase'}),'reserve_fields')
+            return self.manager.lease(principal['id'],app,environment,body['bundle'],body['request_id'],body['seconds'],phase=body.get('phase','serving'))
+        management=re.fullmatch(r'/v1/lease/([a-f0-9]{32})/(renew|release|serving)',path)
         if management and body is not None:
+            if management.group(2)=='serving':
+                demand(body=={},'serving_fields')
+                return self.manager.mark_serving(principal['id'],management.group(1),(app,environment))
             if management.group(2)=='release':
                 demand(body=={},'release_fields')
                 return self.manager.release(principal['id'],management.group(1),(app,environment))

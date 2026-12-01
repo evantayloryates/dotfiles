@@ -40,7 +40,7 @@ def call(message):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request-stdin',action='store_true')
-    parser.add_argument('command',nargs='?',choices=('status','poll','dev','dev-call','dev-stop'))
+    parser.add_argument('command',nargs='?',choices=('status','poll','dev','dev-call','dev-stop','install'))
     parser.add_argument('--app',default='pics');parser.add_argument('--source',type=Path)
     parser.add_argument('--watch',action='store_true');parser.add_argument('--ttl',type=int,default=7200)
     args=parser.parse_args()
@@ -48,6 +48,14 @@ def main():
         raw=sys.stdin.buffer.readline(100001)
         if len(raw)>100000:raise RuntimeError('oversized_request')
         print(json.dumps(local(json.loads(raw))));return
+    if args.command=='install':
+        if platform.node().split('.')[0].lower()=='carter':
+            from install import install
+            install();return
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]));import carter,shlex
+        config=carter.host_config();carter.guard(config)
+        command=shlex.join(['/usr/bin/python3','-B','/Users/'+config['user']+'/dotfiles/src/carter/backend/install.py'])
+        raise SystemExit(subprocess.call(carter.ssh_args(config)+[command]))
     if args.command=='dev':
         if not args.source:parser.error('--source points to the app carter directory')
         prior=None

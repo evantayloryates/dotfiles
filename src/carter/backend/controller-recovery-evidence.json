@@ -1,0 +1,34 @@
+{
+  "controller_recovered": true,
+  "independent_workers_same_pid": true,
+  "before": {
+    "com.taylor.carter-backend": {
+      "pid": 25559,
+      "runs": 1
+    },
+    "com.taylor.carter-plex": {
+      "pid": 630,
+      "runs": 1
+    },
+    "com.taylor.caffeinate": {
+      "pid": 618,
+      "runs": 1
+    }
+  },
+  "after": {
+    "com.taylor.carter-backend": {
+      "pid": 25716,
+      "runs": 2
+    },
+    "com.taylor.carter-plex": {
+      "pid": 630,
+      "runs": 1
+    },
+    "com.taylor.caffeinate": {
+      "pid": 618,
+      "runs": 1
+    }
+  },
+  "current": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+  "serving": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388"
+}

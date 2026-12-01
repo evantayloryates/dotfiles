@@ -1,0 +1,85 @@
+# Versioned Carter backends — trusted stub runtime v0
+
+Dotfiles owns the machine service. App source and declarations belong beside the
+app in yates.live; the first working slice is `apps/pics/carter/`. All image
+responses are stubs. Native Plex, its media paths and its supervisor are separate.
+
+## Bootstrap and new apps
+
+On Carter, with its existing read-only GitHub CI collector configured, run:
+
+```sh
+~/dotfiles/bin/carter backend install
+```
+
+The idempotent installer copies its fixed runtime into
+`/Users/taylor/Library/Application Support/carter-backend/source`, preserves
+configuration/journal/artifacts, and installs `com.taylor.carter-backend`.
+Only a changed controller is restarted; independent app workers are adopted.
+A fresh installation initially binds loopback and has no network principals.
+The deployed Carter additionally binds its exact tailnet IP at TCP8443. It
+exposes no public/LAN port and has no network deployment command.
+
+For another app, add `apps/<app>/carter/release.json` and `responses.py` in
+yates.live, following Pics' strict v0 schema. The machine creates that app's
+first production job after exact master CI passes; no placeholder process or
+manual app-specific launchd job is necessary. A new app's consumer still needs
+one explicit machine-credential provisioning step and its app-owned client.
+Run `python3 src/carter/backend/provision.py --app <app>` from dotfiles only
+when authorizing that app: it creates/reuses a broker-escrowed credential,
+installs only an app/prod hash, and stages two Railway variables without deploy.
+The existing narrow server-side tailnet route is shared. Provisioning cannot
+create an application grant or bypass yates.live's identity checks.
+
+## Development and release control
+
+```sh
+carter backend status --app pics
+carter backend dev --app pics --source /absolute/yates.live/apps/pics/carter --watch
+carter backend dev-call --app pics
+carter backend dev-stop --app pics
+carter backend poll --app pics
+```
+
+Development runs explicitly, expires within two hours, uses a separate mutable
+module directory and lease/job namespace, and hot reloads in the same process.
+Invalid source preserves the last good module. Production artifacts are immutable.
+No user photos, media mounts or app database credentials are exposed to the stub.
+This is same-user separation for trusted code, not an operating-system sandbox.
+
+The collector polls master every30 seconds with Carter's installed nonexportable
+GitHub App identity. It requires the exact successful master `required` job,
+checks blob identity, compiles the declared module, prepares the worker, verifies
+readiness, and rechecks master before activation. No laptop/1Password runtime
+session, untrusted PR build hooks or arbitrary revisions are admitted. Cached
+workers run independently of the controller and GitHub. Failed preparation,
+stale generations, source outages or resource limits preserve existing workers.
+
+Version policy defaults: overlap24h, two minor lines, superseded-patch grace5min,
+maximum four running app versions including candidates/draining workers. An
+explicit `retain_versions` list chooses A+C across three minor lines. Each release
+may override the windows. Current + old retained/draining versions share no
+mutable stub state. Workers stop only after the new-admission window, leases,
+and in-flight work finish. Capacity refusal retries later instead of killing work.
+
+Gateways pin an exact source fingerprint. New gateways reserve as candidates,
+renew120s leases every30s, and mark serving only after the public app shell reports
+their fingerprint. The last publicly serving version is preserved across a failed
+replacement/network partition. A newer serving signal cannot be rolled back by
+an older gateway. Graceful shutdown releases its lease; crash cleanup waits for
+expiry. Dev expiry remains a hard admission bound. Stopped cached artifacts are
+retained; code/data deletion is a separate explicit policy.
+
+## Evidence and limits
+
+[Active checkpoint](WORK.md) records live revisions and remaining steps.
+`handoff-test-evidence.json` records 9 policy, 11 source/auth and 15 real launchd
+checks on Carter. `dev-watch-evidence.json` records actual SSH watch/hot reload
+alongside production. `controller-recovery-evidence.json` records live controller
+SIGKILL recovery with unchanged application, Plex and caffeinate workers.
+
+No real image processing, hostile-code isolation, shared writable migrations,
+queue durability, cross-machine disaster recovery or new cold-boot test is
+claimed. The prior signed/mTLS fixtures remain experiments; this v0 production
+path trusts exact approved master source over app-scoped authenticated Tailscale.
+Expanding executable capabilities needs its own contract and tests.

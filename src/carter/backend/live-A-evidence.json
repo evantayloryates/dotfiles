@@ -1,0 +1,28 @@
+{
+  "phase": "A",
+  "status": 200,
+  "version": "0.1.0",
+  "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+  "pid": 25101,
+  "stub_response": true,
+  "anonymous_denied": true,
+  "network_deploy_denied": true,
+  "status_detail": {
+    "app": "pics",
+    "current": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+    "environment": "prod",
+    "releases": [
+      {
+        "bundle": "af119cd47a7edea0b518e3dfb6586876c2c829e409963aeb18ae68a63dab8388",
+        "generation": 46768138167,
+        "pid": 25101,
+        "ready": true,
+        "retire_at": null,
+        "source_sha": "e98f622d64333263069f92257f8a41f36f7b6c5a",
+        "state": "active",
+        "version": "0.1.0"
+      }
+    ],
+    "serving": null
+  }
+}

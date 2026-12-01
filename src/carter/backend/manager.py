@@ -41,6 +41,7 @@ class Manager:
             CREATE TABLE IF NOT EXISTS lease(id TEXT PRIMARY KEY,principal TEXT,app TEXT,environment TEXT,
               bundle TEXT,expires REAL,request_id TEXT,payload_sha TEXT,UNIQUE(principal,request_id));
             CREATE TABLE IF NOT EXISTS metadata(key TEXT PRIMARY KEY,value TEXT);
+            CREATE TABLE IF NOT EXISTS serving(app TEXT,environment TEXT,bundle TEXT,generation INTEGER,PRIMARY KEY(app,environment));
             ''')
     def db(self):
         db=sqlite3.connect(str(self.root/'journal.sqlite'),timeout=5)
@@ -140,8 +141,9 @@ class Manager:
             row=dict(app=app,environment=environment,bundle=bundle,version=manifest['version'],source_sha=source_sha,
                      generation=generation,manifest=encode(manifest).decode(),state=old['state'] if old and old['state'] in ('active','draining') else 'prepared',retire_at=old['retire_at'] if old else None,
                      instance=old['instance'] if old else uuid.uuid4().hex)
-            with self.db() as db:
-                db.execute('INSERT OR REPLACE INTO release VALUES (?,?,?,?,?,?,?,?,?,?)',tuple(row.values()))
+            if not current or current['bundle']!=bundle:
+                with self.db() as db:
+                    db.execute('INSERT OR REPLACE INTO release VALUES (?,?,?,?,?,?,?,?,?,?)',tuple(row.values()))
         try:
             ready=self.start(row)
             for kept in rows:
@@ -151,10 +153,13 @@ class Manager:
                     self.start(kept)
             if approve:approve()
         except Exception:
-            # A failed candidate cannot replace current. Only this owned job stops.
-            if not current or current['bundle']!=bundle:self.job(row,'bootout')
-            with self.db() as db:db.execute('UPDATE release SET state=? WHERE app=? AND environment=? AND bundle=?',
-                                         ('failed',app,environment,bundle))
+            # A failed candidate cannot replace current or corrupt a policy-only
+            # update to the current bundle when master advances during preparation.
+            with self.lock,self.db() as db:
+                active=db.execute('SELECT bundle FROM current WHERE app=? AND environment=?',(app,environment)).fetchone()
+                if not active or active['bundle']!=bundle:
+                    self.job(row,'bootout')
+                    db.execute('UPDATE release SET state=? WHERE app=? AND environment=? AND bundle=?',('failed',app,environment,bundle))
             raise
         try:
             with self.lock,self.db() as db:
@@ -162,6 +167,7 @@ class Manager:
                 demand(not latest or latest['generation']<=generation,'superseded_candidate')
                 eligible=[r for r in self.rows(app,environment) if r['state'] in ('active','draining') or r['bundle']==bundle or r['version'] in manifest['rollout']['retain_versions']]
                 deadlines=retirement(manifest['version'],eligible,manifest['rollout'],self.clock())
+                db.execute('INSERT OR REPLACE INTO release VALUES (?,?,?,?,?,?,?,?,?,?)',tuple(row.values()))
                 for r in eligible:
                     deadline=expires if environment=='dev' and r['bundle']==bundle else deadlines[r['version']]
                     if environment=='dev' and r['bundle']!=bundle:deadline=self.clock()
@@ -176,15 +182,16 @@ class Manager:
                     db.execute('UPDATE release SET state=? WHERE app=? AND environment=? AND bundle=?',('failed',app,environment,bundle))
             raise
         return ready
-    def lease(self,principal,app,environment,bundle,request_id,seconds=120):
+    def lease(self,principal,app,environment,bundle,request_id,seconds=120,phase='serving'):
         demand(APP.fullmatch(app) and environment in ('prod','dev') and DIGEST.fullmatch(bundle),'lease_identity')
         demand(isinstance(request_id,str) and re.fullmatch(r'[a-zA-Z0-9-]{1,64}',request_id),'lease_request_id')
         demand(type(seconds) is int and 1<=seconds<=120,'lease_ttl')
+        demand(phase in ('candidate','serving'),'consumer_phase')
         now=self.clock()
         with self.db() as db:
             last=db.execute("SELECT value FROM metadata WHERE key='clock'").fetchone()
             demand(not last or now>=float(last[0]),'clock_backwards')
-        payload=digest(encode([app,environment,bundle,seconds]))
+        payload=digest(encode([app,environment,bundle,seconds,phase]))
         with self.lock,self.db() as db:
             old=db.execute('SELECT * FROM lease WHERE principal=? AND request_id=?',(principal,request_id)).fetchone()
             if old:
@@ -192,11 +199,17 @@ class Manager:
                 demand(old['expires']>now,'lease_expired')
                 return {'lease':old['id'],'expires':old['expires'],'bundle':bundle}
             row=db.execute('SELECT * FROM release WHERE app=? AND environment=? AND bundle=?',(app,environment,bundle)).fetchone()
-            demand(row and row['state'] in ('active','draining') and (row['retire_at'] is None or row['retire_at']>now),'bundle_unavailable')
+            serving=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(app,environment)).fetchone()
+            demand(row and row['state'] in ('active','draining') and
+                   (row['retire_at'] is None or row['retire_at']>now or serving and serving['bundle']==bundle),'bundle_unavailable')
             self.health(dict(row))
-            expiry=min(now+seconds,row['retire_at']) if row['retire_at'] is not None else now+seconds
+            expiry=min(now+seconds,row["retire_at"]) if environment=="dev" and row["retire_at"] is not None else now+seconds
             identifier=uuid.uuid4().hex
             db.execute('INSERT INTO lease VALUES (?,?,?,?,?,?,?,?)',(identifier,principal,app,environment,bundle,expiry,request_id,payload))
+            if phase=='serving':
+                previous=db.execute('SELECT generation FROM serving WHERE app=? AND environment=?',(app,environment)).fetchone()
+                if not previous or previous['generation']<=row['generation']:
+                    db.execute('INSERT OR REPLACE INTO serving VALUES (?,?,?,?)',(app,environment,bundle,row['generation']))
             return {'lease':identifier,'expires':expiry,'bundle':bundle}
     def renew(self,principal,lease_id,scope,seconds=120):
         demand(type(seconds) is int and 1<=seconds<=120,'lease_ttl')
@@ -215,6 +228,20 @@ class Manager:
             expiry=now+seconds
             db.execute('UPDATE lease SET expires=? WHERE id=?',(expiry,lease_id))
             return {'lease':lease_id,'bundle':lease['bundle'],'expires':expiry}
+    def mark_serving(self,principal,lease_id,scope):
+        with self.lock,self.db() as db:
+            previous=db.execute("SELECT value FROM metadata WHERE key='clock'").fetchone()
+            demand(not previous or self.clock()>=float(previous[0]),'clock_backwards')
+            lease=db.execute('SELECT * FROM lease WHERE id=?',(lease_id,)).fetchone()
+            demand(lease and lease['principal']==principal and lease['expires']>self.clock() and
+                   (lease['app'],lease['environment'])==scope,'lease_denied')
+            row=db.execute('SELECT generation,state FROM release WHERE app=? AND environment=? AND bundle=?',
+                           (*scope,lease['bundle'])).fetchone()
+            demand(row and row['state'] in ('active','draining'),'bundle_unavailable')
+            old=db.execute('SELECT generation FROM serving WHERE app=? AND environment=?',scope).fetchone()
+            demand(not old or row['generation']>=old['generation'],'stale_serving_signal')
+            db.execute('INSERT OR REPLACE INTO serving VALUES (?,?,?,?)',(*scope,lease['bundle'],row['generation']))
+            return {'serving':True,'bundle':lease['bundle']}
     def release(self,principal,lease_id,scope):
         with self.lock,self.db() as db:
             row=db.execute('SELECT * FROM lease WHERE id=?',(lease_id,)).fetchone()
@@ -253,6 +280,8 @@ class Manager:
             for row in self.rows():
                 if row['state'] not in ('active','draining') or row['retire_at'] is None or row['retire_at']>now:continue
                 key=(row['app'],row['environment'],row['bundle'])
+                served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(row['app'],row['environment'])).fetchone()
+                if row['environment']=='prod' and served and served['bundle']==row['bundle']:continue
                 live=db.execute('SELECT count(*) FROM lease WHERE app=? AND environment=? AND bundle=? AND expires>?',(*key,now)).fetchone()[0]
                 if live or self.inflight.get(key,0):continue
                 try:
@@ -275,7 +304,8 @@ class Manager:
                 self.job(row,'bootout')
                 continue
             if row['state'] in ('active','draining'):
-                if row['retire_at'] is not None and row['retire_at']<=self.clock():continue
+                with self.db() as db:served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(row['app'],row['environment'])).fetchone()
+                if row['retire_at'] is not None and row['retire_at']<=self.clock() and not (row['environment']=='prod' and served and served['bundle']==row['bundle']):continue
                 try:self.start(row)
                 except Exception:
                     # One corrupt/unready cached version must not prevent the
@@ -290,7 +320,8 @@ class Manager:
             try:value.update(pid=self.health(row)['pid'],ready=True)
             except Exception:value.update(ready=False)
             values.append(value)
-        return {'app':app,'environment':environment,'current':current['bundle'] if current else None,'releases':values}
+        with self.db() as db:served=db.execute('SELECT bundle FROM serving WHERE app=? AND environment=?',(app,environment)).fetchone()
+        return {'app':app,'environment':environment,'current':current['bundle'] if current else None,'serving':served['bundle'] if served else None,'releases':values}
 
 
 class DB:
