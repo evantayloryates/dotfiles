@@ -2,6 +2,9 @@
   "default": "init-default",
   "profiles": {
     "init-default": {
+      "id": "init-default",
+      "name": "Skylar",
+      "description": "Fast, flat en-US female voice with locally boosted playback speed.",
       "_note": "Skylar, en-US female. Fast and flat: Cartesia speed at its 1.5 cap (about 10% faster in practice), then time-stretched locally.",
       "_playback_rate": 1.25,
       "model_id": "sonic-3.6",
@@ -11,6 +14,9 @@
       "generation_config": { "speed": 1.5, "volume": 1.0, "emotion": "distant" }
     },
     "init-alt": {
+      "id": "init-alt",
+      "name": "Daniel",
+      "description": "Natural en-US male voice at standard speed.",
       "_note": "Daniel, en-US male. Also on Cartesia's voice-agent shortlist.",
       "model_id": "sonic-3.6",
       "voice": { "mode": "id", "id": "47c38ca4-5f35-497b-b1a3-415245fb35e1" },

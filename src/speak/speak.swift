@@ -301,6 +301,15 @@ func loadVoices() -> (fallback: String, profiles: [String: [String: Any]]) {
           let fallback = root["default"] as? String
     else { die("\(path) must be {\"default\": id, \"profiles\": {id: {...}}}") }
     guard profiles[fallback] != nil else { die("default profile '\(fallback)' is not in \(path)") }
+    for (id, profile) in profiles {
+        guard profile["id"] as? String == id,
+              let name = profile["name"] as? String,
+              let description = profile["description"] as? String,
+              !name.isEmpty, name.split(separator: " ").count <= 3,
+              name.unicodeScalars.filter({ CharacterSet.alphanumerics.contains($0) }).count <= 14,
+              description.count <= 80
+        else { die("profile '\(id)' needs matching id, name (up to 3 words/14 letters or digits), and description (up to 80 characters)") }
+    }
     return (fallback, profiles)
 }
 
@@ -326,7 +335,38 @@ let voices = loadVoices()
 let known = voices.profiles.keys.sorted().map { "--\($0)" }.joined(separator: " ")
 let usage = "usage: speak [--<voice-profile>] <text to speak>\nvoice profiles: \(known) (default: --\(voices.fallback))"
 
+func listProfiles() {
+    let ids = [voices.fallback] + voices.profiles.keys.filter { $0 != voices.fallback }.sorted()
+    let width = max(40, ids.map { id in
+        let profile = voices.profiles[id]!
+        let name = profile["name"] as! String
+        let description = profile["description"] as! String
+        return max("——[\(id)]—".count, name.count + (id == voices.fallback ? " (default)".count : 0), description.count)
+    }.max() ?? 40)
+    let color = isatty(STDOUT_FILENO) != 0 && (environment["NO_COLOR"] ?? "").isEmpty
+    func styled(_ text: String, _ code: String) -> String {
+        color ? "\u{001B}[\(code)m\(text)\u{001B}[0m" : text
+    }
+    for (index, id) in ids.enumerated() {
+        let profile = voices.profiles[id]!
+        let prefix = "——[\(id)]"
+        let rule = String(repeating: "—", count: width - prefix.count)
+        let heading = styled("——[", "90") + styled(id, "95") + styled("]\(rule)", "90")
+        let name = styled(profile["name"] as! String, "1;97")
+        let suffix = id == voices.fallback ? " " + styled("(default)", "1;33") : ""
+        if index > 0 { print() }
+        print(heading)
+        print(name + suffix)
+        print(styled(profile["description"] as! String, "37"))
+    }
+}
+
 var arguments = Array(CommandLine.arguments.dropFirst())
+if arguments.first == "--profiles" {
+    guard arguments.count == 1 else { die("--profiles takes no text", code: 2) }
+    listProfiles()
+    exit(0)
+}
 var profileID = voices.fallback
 if let first = arguments.first, first.hasPrefix("-") {
     arguments.removeFirst()
@@ -350,10 +390,10 @@ if arguments.isEmpty, isatty(STDIN_FILENO) == 0 {
 text = text.trimmingCharacters(in: .whitespacesAndNewlines)
 if text.isEmpty { die(usage, code: 2) }
 
-// The profile is the request body, minus `_` keys (local to speak), plus the transcript.
+// Send only Cartesia settings, plus the transcript; keep display metadata local.
 let profile = voices.profiles[profileID]!
 let playbackRate = min(3, max(0.5, (profile["_playback_rate"] as? NSNumber)?.doubleValue ?? 1))
-var body = profile.filter { !$0.key.hasPrefix("_") }
+var body = profile.filter { !$0.key.hasPrefix("_") && !["id", "name", "description"].contains($0.key) }
 let format = body["output_format"] as? [String: Any]
     ?? ["container": "raw", "encoding": "pcm_s16le", "sample_rate": 24000]
 body["output_format"] = format

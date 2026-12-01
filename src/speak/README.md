@@ -11,13 +11,16 @@ speak -- --text that starts with a dash
 speak --off
 speak --on
 speak --status
+speak -s
 speak --help
+speak --profiles
 ```
 
 Everything after the optional voice flag is sent as one literal string. With no
 arguments at an interactive prompt, `speak` shows a colored usage guide with
 its current on/off status at the top. `-h` and `--help` show the same guide;
-`--status` prints only the status. With piped stdin and no text arguments,
+`--status` and `-s` print only the status. `--profiles` lists the default voice
+first, followed by the other profiles. With piped stdin and no text arguments,
 `speak` reads stdin. Colors are omitted when output is redirected or `NO_COLOR`
 is set.
 
@@ -30,10 +33,13 @@ is the directory `~/.local/state/speak/off`.
 ## Voice profiles
 
 `voices.json` maps a profile id to the Cartesia request body for that voice.
+Each entry also has `id`, `name`, and `description` for `--profiles`; those
+fields stay local and are not sent to Cartesia.
 The flag is the id: `--init-alt` selects `profiles["init-alt"]`. With no flag,
 the `default` id is used.
 
-Each profile is sent to `POST /tts/bytes` as written, plus the `transcript`.
+Each profile's Cartesia settings are sent to `POST /tts/bytes`, plus the
+`transcript`; display metadata is excluded.
 Any Cartesia setting can go in it (`model_id`, `voice`, `language`,
 `generation_config.speed`, `.volume`, `.emotion`, `output_format`). Keys that
 start with `_` are local to `speak` and are not sent. Edits take effect on the
