@@ -8,6 +8,7 @@ import re
 import subprocess
 import socket
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / 'experiments'))
@@ -38,15 +39,21 @@ class Collector:
                 client.settimeout(1);client.connect(self.socket)
             return True
         except OSError:return False
+    def loaded(self):
+        return subprocess.run(['/bin/launchctl','print',self.target],capture_output=True).returncode == 0
     def start(self):
-        if not self.pid():
-            result = subprocess.run(['/bin/launchctl', 'bootstrap', 'gui/501', str(self.plist)], capture_output=True)
-            if result.returncode and not self.pid():raise RuntimeError('collector bootstrap failed')
+        if not self.loaded():
+            until = time.monotonic()+15
+            while True:
+                result = subprocess.run(['/bin/launchctl','bootstrap','gui/501',str(self.plist)],capture_output=True)
+                if result.returncode == 0 or self.loaded():break
+                if result.returncode != 5 or time.monotonic() >= until:raise RuntimeError('collector bootstrap failed')
+                time.sleep(.1)
         lab.wait_for('collector socket unavailable', self.ready)
         return self
     def close(self):
         subprocess.run(['/bin/launchctl', 'bootout', self.target], capture_output=True, check=True)
-        lab.wait_for('collector bootout incomplete', lambda:not self.pid())
+        lab.wait_for('collector bootout incomplete', lambda:not self.loaded())
     def crash(self):
         subprocess.run(['/bin/launchctl', 'kill', 'SIGKILL', self.target], capture_output=True, check=True)
 

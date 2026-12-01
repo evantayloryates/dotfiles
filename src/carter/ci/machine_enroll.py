@@ -57,7 +57,7 @@ def enroll():
         return re.search(r'last exit code = (-?\d+)',state)
     sent = False
     try:
-        end = time.monotonic() + 300
+        end = time.monotonic() + 900
         while time.monotonic() < end and not finished():
             try:
                 channel, _ = listener.accept()

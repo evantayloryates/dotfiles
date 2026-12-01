@@ -178,7 +178,6 @@ def collect(config):
                             reply = {'ok': False, 'kind': 'denied'}
                         except github_ci.CIUnavailable:
                             reply = {'ok': False, 'kind': 'unavailable'}
-                        channel.sendall(json.dumps(dict(reply, id=message['id'])).encode() + b'\n')
                         status = {'pid': os.getpid(), 'tokens_minted': auth.minted,
                                   'api_reads': reader.calls, 'last_request_ok': reply['ok'],
                                   'last_request_at': time.time()}
@@ -186,6 +185,7 @@ def collect(config):
                         temporary.write_text(json.dumps(status))
                         temporary.chmod(0o600)
                         os.replace(str(temporary), str(path.parent / 'status.json'))
+                        channel.sendall(json.dumps(dict(reply, id=message['id'])).encode() + b'\n')
                     except (OSError, ValueError, KeyError, TypeError, AttributeError, github_ci.CIUnavailable):
                         continue
         finally:

@@ -61,3 +61,13 @@ Coordinator smoke tests on 2026-11-29 passed 27 synthetic gateway checks coverin
 Review these choices with Taylor, inspect both repos and active work, then implement the smallest generic controller plus a synthetic Media bundle. Prove prepare/activate/drain/rollback and isolated development before migrating live Plex policy or adding Pics workloads. Test duplicate signals, overlapping releases, crashes, reboot, missing drives, network partitions, and duplicate jobs. A single machine still has power/hardware outages; singleton upgrades may require maintenance.
 
 Reference existing yates.live `docs/ci-and-release.md`, `services/gateway`, and `packages/jobs-contract`; the Media worker's `apps/media` holds the separate launcher/provider work. Consult current [Railway deployment hooks](https://docs.railway.com/deployments/pre-deploy-command) and [health checks](https://docs.railway.com/deployments/healthchecks) when implementing the handshake. This checkpoint authorizes no production deployment.
+
+
+## Implementation checkpoint — 2026-12-01
+
+The [Carter-local collector](ci/README.md) is installed with a non-exportable
+System Keychain GitHub App key. It passed9 real-CI synthetic admission/recovery
+checks without a laptop bridge, including collector SIGKILL and renewed tokens.
+Production Plex remains untouched. Continue with real artifact provenance and
+release-authority design before any production bundle migration; cold boot
+remains untested. Detailed evidence and cleanup are in the collector runbook.

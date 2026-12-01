@@ -1,0 +1,130 @@
+{
+  "checks": [
+    "forged_local_CI_file_cannot_admit_code_in_live_provider_mode",
+    "real_GitHub_rejects_mismatched_run_attempt",
+    "fresh_real_GitHub_exact_check_is_required_inside_signed_prepare_path",
+    "real_validated_signed_admission_starts_and_activates_only_fixed_synthetic_worker",
+    "authenticated_source_pinned_consumer_reads_real_validated_fixture",
+    "CI_outage_blocks_new_admission_without_fixture_fallback_or_interrupting_existing_service",
+    "same_request_recovers_after_CI_outage_then_retries_idempotently",
+    "transport_restart_revalidates_real_GitHub_on_new_admission_and_adopts_running_worker",
+    "machine_collector_SIGKILL_recovers_and_mints_fresh_token_without_laptop"
+  ],
+  "target": {
+    "query": {
+      "source_sha": "e30cef2770ce3f555a0998564cad092152615c6a",
+      "run_id": 46739806918,
+      "attempt": 1
+    },
+    "evidence": {
+      "repository": "evantayloryates/yates.live",
+      "repository_id": 1476094474,
+      "ref": "refs/heads/master",
+      "source_sha": "e30cef2770ce3f555a0998564cad092152615c6a",
+      "workflow": ".github/workflows/ci.yml",
+      "workflow_id": 434162115,
+      "check": "required",
+      "required_job_id": 142973599975,
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46739806918,
+      "latest_attempt": 1,
+      "verified_at": 1796164088.776055,
+      "source": "live-github-actions-api",
+      "master_head_observed": "e30cef2770ce3f555a0998564cad092152615c6a"
+    },
+    "selected_current_head": true
+  },
+  "production_before": {
+    "com.taylor.carter-plex": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 630,
+      "last exit code": "(never exited)"
+    },
+    "com.taylor.caffeinate": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 618,
+      "last exit code": "(never exited)"
+    }
+  },
+  "python": "3.9.6",
+  "sources": {
+    "github_ci.py": "6111142a58b51ab36645b9991d48280d3fcbaf323fd3b8ade11b0abdc39f026c",
+    "release_transport_smoke.py": "ba20f7d0659d8d9cd753cbcacab5ff1f3d5ba744c750209b03cf85b66078137e",
+    "launchd_smoke.py": "6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692",
+    "github_ci_integration.py": "dddecb99390d726a7ade5bd18b3e5309482e4d1430f334c1744bc17e194da185",
+    "runtime.py": "ecfb2199f5238ea07d0bdfa49acbfaedb82f2705dace8cf91c358bd5441ab280",
+    "keychain.swift": "0bc613eb0d5508884249350a7af6a4da9aa01084ada2530919ae8d7fde299e6b",
+    "install.py": "93b16ddee941e0567cb285d21a7d7b712c69a1400799f3e0417054de6db27191",
+    "smoke.py": "0203058e5a42659075fc74d194dc8e384698b87c64591049c26dcab189f4827e"
+  },
+  "accepted_proof": {
+    "approval_record_sha": "ff53f646b5c4283a310abd0d7e327d2a6d1c1e5df0863cbcd20c1d5119e83801",
+    "artifact_sha256": "a7dafcd79754fb647b8182f80a1124c012bdfaa5feac5d0046d8ae59f5a88928",
+    "evidence": {
+      "repository": "evantayloryates/yates.live",
+      "repository_id": 1476094474,
+      "ref": "refs/heads/master",
+      "source_sha": "e30cef2770ce3f555a0998564cad092152615c6a",
+      "workflow": ".github/workflows/ci.yml",
+      "workflow_id": 434162115,
+      "check": "required",
+      "required_job_id": 142973599975,
+      "status": "completed",
+      "conclusion": "success",
+      "run_id": 46739806918,
+      "latest_attempt": 1,
+      "verified_at": 1796164097.860099,
+      "source": "live-github-actions-api",
+      "master_head_observed": "e30cef2770ce3f555a0998564cad092152615c6a"
+    }
+  },
+  "collector_status": {
+    "pid": 24032,
+    "tokens_minted": 1,
+    "api_reads": 8,
+    "last_request_ok": true,
+    "last_request_at": 1796164114.969818
+  },
+  "passed": true,
+  "bridge_queries": 0,
+  "bridge_successes": 0,
+  "production_after": {
+    "com.taylor.carter-plex": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 630,
+      "last exit code": "(never exited)"
+    },
+    "com.taylor.caffeinate": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 618,
+      "last exit code": "(never exited)"
+    }
+  },
+  "production_unchanged": true,
+  "seconds": 26.472,
+  "check_count": 9,
+  "cleanup": {
+    "labels_absent": true,
+    "remaining_labels": [],
+    "owned_processes_absent": true,
+    "remaining_owned_pids": [],
+    "transport_label_absent": true,
+    "bridge_stopped": true,
+    "bridge_socket_absent": true,
+    "transport_processes_absent": true,
+    "scratch_and_test_credentials_removed": true
+  },
+  "collection_mode": "Carter-native-GitHub-App-no-laptop-bridge",
+  "selection_api_reads": 10,
+  "launchd_state": "state = not running\nlast exit code = 0\nstate = active\nstate = active",
+  "ssh_launcher_exited_before_validation": true
+}

@@ -1,0 +1,28 @@
+{
+  "passed": true,
+  "generated_runtime_drift_corrected": true,
+  "changed_install_replaced_collector": true,
+  "post_update_live_CI_verified": true,
+  "no_op_installs": 2,
+  "collector_pid_before_update": 24032,
+  "collector_pid_after_update": 24247,
+  "no_op_PID_preserved": true,
+  "helper_sha256": "9d34b574cad46a89e23cad7de5f25048e37b0c2e61658b20b720a7103ddb51c8",
+  "helper_identity_preserved": true,
+  "production": {
+    "com.taylor.carter-plex": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 630,
+      "last exit code": "(never exited)"
+    },
+    "com.taylor.caffeinate": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 618,
+      "last exit code": "(never exited)"
+    }
+  }
+}

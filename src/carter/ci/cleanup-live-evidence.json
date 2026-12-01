@@ -1,0 +1,30 @@
+{
+  "permanent_collector_running": true,
+  "collector_status": {
+    "pid": 24247,
+    "tokens_minted": 1,
+    "api_reads": 8,
+    "last_request_ok": true,
+    "last_request_at": 1796164211.832234
+  },
+  "private_directory_and_socket": true,
+  "temporary_enrollment_and_diagnostic_jobs_absent": true,
+  "temporary_smoke_job_absent": true,
+  "temporary_auditor_removed": true,
+  "production": {
+    "com.taylor.carter-plex": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 630,
+      "last exit code": "(never exited)"
+    },
+    "com.taylor.caffeinate": {
+      "loaded": true,
+      "state": "running",
+      "runs": "1",
+      "pid": 618,
+      "last exit code": "(never exited)"
+    }
+  }
+}

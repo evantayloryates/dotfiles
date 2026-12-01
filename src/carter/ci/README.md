@@ -5,24 +5,32 @@ approval path. It does not migrate, restart or reconfigure production Plex.
 
 ## Current checkpoint — 2026-12-01
 
+**Installed and live on Carter.** Production Plex and caffeinate remain on
+PID630/run1 and PID618/run1 respectively; neither was changed or restarted.
+
 - Private GitHub App **Yates Carter CI Collector**, app6015072,
   installation188013014, is installed only on `evantayloryates/yates.live`.
-- Its permissions are exactly Actions read, Contents read and Metadata read.
-  It cannot dispatch jobs, write source or change repository settings.
-- The RSA key is escrowed through the shared 1Password broker; `app.json`
-  contains only public identifiers and the broker reference, never its value.
-- Carter independently minted two distinct, repository-restricted installation
-  tokens and validated the real current master CI run. See
-  [one-shot API evidence](memory-api-evidence.json). That probe received the
-  key into RAM once; it is **not proof of persistent unattended credentials**.
-- Credential renewal/scope tests pass13/13 on both Macs; exact-CI/private-socket
-  tests pass34/34 on both. Local signed/mTLS regression passes21/21; the existing live GitHub
-  bridge admission regression passes8/8 (41 read-only API calls, no CI runs).
-- Persistent activation remains pending macOS Keychain enrollment. The initial
-  direct-SSH authorization failed with `-60007`; a GUI-session authorization
-  reached the import but did not store the key. No plaintext-file fallback was
-  installed. A temporary generated-key diagnostic is awaiting administrator
-  approval. Native key parsing itself passed.
+  Its permissions are exactly Actions read, Contents read and Metadata read.
+- The actual App key is in System Keychain, non-exportable and signing-enabled.
+  The ordinary-user trusted helper signs without UI. An independently signed
+  auditor was denied signing (`-25293`). See [Keychain evidence](keychain-live-evidence.json).
+- Carter minted two distinct, correctly scoped installation tokens using that
+  native key. Token renewal/scope tests pass13/13 and provider/socket tests34/34
+  on both Macs. The earlier [one-shot RAM-key proof](memory-api-evidence.json)
+  is historical, separate evidence.
+- [Unattended admission/recovery](unattended-live-evidence.json) passes9/9. It
+  ran as a one-shot Carter LaunchAgent after the SSH launcher exited, using no
+  laptop bridge, personal GitHub token, GitHub CLI or 1Password runtime session.
+- Real GitHub checks reject forged local evidence and wrong attempts; signed
+  preparation/activation and pinned reads work. Stopping the collector denies
+  new admissions while an accepted synthetic worker keeps running. Restoration
+  revalidates; exact duplicate requests are idempotent. Transport and collector
+  SIGKILL recover without replacing that worker; the collector mints anew.
+- [Installation evidence](installation-live-evidence.json) verifies repair of
+  inert generated-runtime drift, collector replacement, live CI after update,
+  and two no-op installs preserving its PID and helper identity.
+- Local signed/mTLS regression passes21/21; the existing laptop-bridge live
+  regression passes8/8. No GitHub Actions workflow was dispatched or rerun.
 
 ## Runtime boundary
 
@@ -64,14 +72,16 @@ provisioner must use the absolute shared broker wrapper, capture privately,
 and pipe directly over authenticated SSH to that script. Do not paste the key
 into a shell command or create a PEM file. The one-time OS approval belongs to
 Taylor. A root helper reads a mode0600 temporary Unix socket whose server checks
-its peer uid, then imports the key into System Keychain. GUI-session launchd is
+its peer uid, then imports the key into System Keychain with signing-only use,
+a caller-specific ACL and extraction disabled. GUI-session launchd is
 required to surface macOS authorization; launching the prompt directly from SSH
 is unsupported by Carter's security session.
 
 The intended Keychain ACL trusts only the signed helper. Runtime Security calls
 disable UI and private-key export is not implemented. Enrollment must pass the
-ordinary-user signing probe before being considered complete. System Keychain
-behavior is currently under live verification; do not describe it as established.
+ordinary-user signing probe before being considered complete. The persisted
+non-exportable flag and rejection of a different signed caller were read back
+independently, without printing private material.
 An existing enrolled helper is not automatically rebuilt: changing its code
 identity requires a separately reviewed Keychain trust migration.
 
@@ -111,10 +121,19 @@ reviewed rotation/removal. Rollback never targets Plex, caffeinate or their
 launchd labels. These tests do not establish cold-boot/logout recovery, real
 artifact provenance, a production approval issuer or production bundle rollout.
 
-Checkpoint cleanup: the GitHub enrollment listener and its own browser tab were
-closed. One-shot auth/key-parse source and binaries were removed from Carter.
-The pending generated-key diagnostic retains only its own one-shot launchd job,
-public logs and plist (`com.taylor.carter-ci-test.6785d598`); finish/read/clean
-these after Taylor approves. No PEM or installation token is retained there.
-Carter's Plex PID630/run1 and caffeinate PID618/run1 were independently read
-back unchanged. The permanent CI collector is not yet loaded.
+The file-Keychain path deliberately uses `SecItemImport` and an exact namespaced
+label. The earlier `SecKeyCreateWithData` → file-based `SecItemAdd` failed with
+`-50`, and ApplicationTag did not survive file-Keychain import. Generated-key
+self-tests now cover import, saved-label lookup, signing, non-exportability and
+temporary Keychain cleanup on both Macs. These APIs are deprecated but available
+on Carter's current macOS; do not silently substitute a different Keychain or
+broaden ACLs. [Apple import API](https://developer.apple.com/documentation/security/secitemimport(_:_:_:_:_:_:_:_:))
+and [import attributes](https://developer.apple.com/documentation/security/secitemimportexportkeyparameters/keyattributes)
+document the file-Keychain path and non-exportable flag.
+
+[Final cleanup](cleanup-live-evidence.json) removed the one-shot enrollment/diagnostic/smoke jobs, synthetic
+credentials/workers and temporary auditor files; the permanent collector,
+System Keychain app key, public source/config and 1Password escrow are retained
+intentionally. The GitHub enrollment listener and its browser tab are closed.
+No production media was read or exercised. Cold boot/logout, actual application
+artifact provenance and a production supervisor remain untested/unimplemented.

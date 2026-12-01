@@ -1,0 +1,9 @@
+{
+  "persisted_nonextractable": true,
+  "persisted_signing_allowed": true,
+  "untrusted_caller_denied": true,
+  "untrusted_status": -25293,
+  "auditor_source_sha256": "9a8132e07efc675ea09f80980dc1e9d52b0f3905bedd4da6e9b674ab9d433b27",
+  "verified_at_utc": "2026-12-01T22:30:42.439157+00:00",
+  "trusted_helper_sha256": "9d34b574cad46a89e23cad7de5f25048e37b0c2e61658b20b720a7103ddb51c8"
+}

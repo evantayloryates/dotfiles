@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import plistlib
 import subprocess
+import time
 
 ROOT = Path(__file__).resolve().parent
 HOME = Path.home()
@@ -83,12 +84,24 @@ def install():
                'StandardErrorPath': str(DEST / 'collector.err.log')}
     changed = write(plist, plistlib.dumps(payload)) or changed
     target = 'gui/501/' + LABEL
-    loaded = subprocess.run(['/bin/launchctl', 'print', target], capture_output=True).returncode == 0
+    def is_loaded():
+        return subprocess.run(['/bin/launchctl', 'print', target], capture_output=True).returncode == 0
+    loaded = is_loaded()
     if loaded and changed:
         run(['/bin/launchctl', 'bootout', target])
+        until = time.monotonic() + 15
+        while is_loaded() and time.monotonic() < until:
+            time.sleep(.1)
+        if is_loaded():raise RuntimeError('collector unload still pending')
         loaded = False
     if not loaded:
-        run(['/bin/launchctl', 'bootstrap', 'gui/501', str(plist)])
+        until = time.monotonic() + 15
+        while True:
+            result = subprocess.run(['/bin/launchctl', 'bootstrap', 'gui/501', str(plist)], capture_output=True)
+            if result.returncode == 0 or is_loaded():break
+            if result.returncode != 5 or time.monotonic() >= until:
+                raise RuntimeError('collector bootstrap failed after bounded teardown wait')
+            time.sleep(.1)
     print(json.dumps({'installed': True, 'changed': changed, 'label': LABEL,
                       'socket': config['socket'], 'machine_signer_without_ui': True}))
 

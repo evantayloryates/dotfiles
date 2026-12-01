@@ -541,25 +541,34 @@ login recovery testing. Keep live Media cutover separate. No production supervis
 is installed and these experiments do not authorize a production migration.
 
 
-## Carter-local unattended CI collection — 2026-12-01 checkpoint
+## Carter-local unattended CI collection — completed synthetic slice, 2026-12-01
 
-See [collector runbook](ci/README.md), [source](ci/runtime.py) and the
-[one-shot real App API proof](ci/memory-api-evidence.json). The private app is
-selected-repository only, Actions/Contents/Metadata read, with no personal token
-or GitHub Actions dispatch. Carter minted/renewed narrow tokens and validated
-current master CI using a one-shot RAM key. This is real provider proof, **not**
-yet unattended runtime proof.
+The [collector runbook](ci/README.md) and [live recovery evidence](ci/unattended-live-evidence.json)
+now replace the laptop dependency for synthetic admission. A private, selected-repo
+GitHub App grants only Actions/Contents/Metadata read. Its actual key is in System
+Keychain, signing-only and non-exportable. Native signing succeeds as `taylor`
+without UI; a different signed caller is denied. Tokens remain in RAM and renew
+through the App installation API, with repository and permission readback.
+1Password holds escrow only; neither it nor `gh` is required at runtime.
 
-Source adds `github-local` admission through the same-uid private Unix socket,
-launchd installation, native Keychain signing and a no-laptop-RPC recovery smoke
-runner. Scope/renewal tests pass13/13 and provider/socket tests34/34 on both Macs;
-local signed-transport regression passes21/21. System Keychain enrollment is
-pending a generated-key diagnostic authorization after the first import failed.
-No real app key was stored, no plaintext fallback was installed, and production
-Plex was neither changed nor restarted.
+The one-shot Carter LaunchAgent ran after its SSH launcher disconnected and
+passed9 live checks: forged-CI and wrong-attempt denial; signed admission and
+activation; pinned consumer reads; collector outage denial with the accepted
+worker retained; restored/idempotent retry; transport restart; collector SIGKILL,
+fresh token mint and renewed CI validation. The exact yates.live source was
+`e30cef2770ce3f555a0998564cad092152615c6a`, workflow run46739806918 attempt1,
+required job142973599975. No GitHub Actions job was started or rerun.
 
-Next changed-condition step: obtain the native import error from the pending
-generated-key test, correct enrollment, verify ordinary-user signing with UI
-disabled, install the collector, then run actual signed admission/outage/SIGKILL
-recovery and no-op installation on Carter. Keep the old laptop bridge as an
-explicit regression mode only, never as fallback for `github-local`.
+[Installer checks](ci/installation-live-evidence.json) repair inert generated-runtime
+drift, replace only the collector, prove live CI afterward and preserve its PID
+and helper hash across two subsequent no-op installs. The teardown race discovered
+in the first update is handled with bounded launchd state waits/retry. Native
+import self-tests pass on both Macs, alongside13 credential and34 provider/socket
+unit checks; prior signed-transport21 and local live-bridge8 regressions passed.
+
+Plex remains PID630/run1 and caffeinate PID618/run1. No media, native Plex setting,
+Railway runtime or tailnet grant was touched. The persistent collector and machine
+key are intentionally retained; all temporary enrollment/smoke jobs, synthetic
+keys/workers and auditor artifacts are removed after readback. Cold boot/logout
+is not tested because it would disturb Plex. Real artifact provenance, unattended
+release issuance, and production application-bundle rollout are separate next work.
