@@ -35,3 +35,10 @@ pushes without prompting. Both harnesses use the same publisher and Git defaults
 Install repo defaults and Codex/Claude guards on another Mac with
 `python3 src/git-publishing/install.py`. Worktrees share the publication lock;
 independent machines coordinate through the remote lease.
+
+## Carter application-service requests
+
+For new or changed application services on Carter, follow `src/carter/AGENTS.md`
+and its linked yates.live workflow. Choose practical small-app rollout behavior
+without requiring Taylor to request every setup, dev, release or verification step.
+Keep documentation-only requests scoped to documentation.

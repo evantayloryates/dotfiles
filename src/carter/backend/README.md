@@ -4,6 +4,12 @@ Dotfiles owns the machine service. App source and declarations belong beside the
 app in yates.live; the first working slice is `apps/pics/carter/`. All image
 responses are stubs. Native Plex, its media paths and its supervisor are separate.
 
+Agent requests follow [Carter's operating instructions](../AGENTS.md) and the
+[yates.live service workflow](https://github.com/evantayloryates/yates.live/blob/master/docs/carter-services.md).
+Routine releases should favor short, reversible iteration for this small suite;
+choose app-owned overrides from the actual compatibility needs. The runtime
+fallback values below remain unchanged by that guidance.
+
 ## Bootstrap and new apps
 
 On Carter, with its existing read-only GitHub CI collector configured, run:
