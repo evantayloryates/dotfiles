@@ -1,6 +1,8 @@
 # Carter supervisor and versioned application bundles
 
-Planning checkpoint, 2026-11-29. Implementation is deferred while Taylor handles another task. Resume from this brief before changing the live server or release pipeline.
+Original planning checkpoint, 2026-11-29. Taylor resumed planning and isolated smoke testing on 2026-12-01. The [resumed plan and evidence](supervisor-plan.md) supersede the deferred status and initial handshake assumptions below. No production supervisor or release pipeline has been installed.
+
+Resume result: 15 lifecycle experiments passed locally and on Carter using only disposable loopback fixtures. Existing Plex/caffeinate jobs remained running. The next implementation slice is synthetic launchd ownership/recovery, approved-release verification and a source-pinned consumer; live Plex policy migration comes afterward. See the resumed plan for test limitations and proposed defaults. Historical playback statements below describe the original checkpoint; later real off-LAN browser playback and saved resume evidence are in [Media launch](media-launch.md).
 
 ## Purpose and ownership
 
