@@ -6,6 +6,8 @@ Resume result: 15 lifecycle experiments passed locally and on Carter using only 
 
 Launchd follow-up: Taylor explicitly authorized synthetic deployment and crash testing. Thirteen checks passed locally and on Carter using temporary independent launchd jobs, including controller SIGKILL during an open stream and an uncommitted activation. Existing workers survived controller restart; cleanup verified all synthetic jobs/processes gone. Production Plex/caffeinate PIDs and run counts were unchanged. See [the plan's launchd evidence](supervisor-plan.md#synthetic-launchd-deployment-and-crash-recovery) and [structured results](experiments/launchd-evidence.json). Next is approved app declarations and authenticated synthetic transport; persistent login/real boot and production migration remain untested.
 
+Approval/transport follow-up: 21 checks now pass locally and on Carter for signed release policy, mutual TLS, archive rejection, current authorization, source-pinned versions, rollback and crash-safe retries. All keys/jobs are synthetic and removed; production Plex remains PID630/run1. A separate read-only GitHub probe confirms the actual exact-master required gate, but the test authority still uses server-owned CI fixtures: the live collector is not integrated. See [approval/transport evidence](supervisor-plan.md#approved-release-validation-and-authenticated-synthetic-transport). Next is an app-owned declaration and real provider/client integration against the fixture, not a production cutover.
+
 ## Purpose and ownership
 
 Make Carter a persistent deployment target for yates.live, starting with Media/Plex and later Pics/InFrame. One physical machine hosts one application monolith per required version, managed by a stable supervisor.

@@ -1,0 +1,146 @@
+{
+  "scope": "Ephemeral signed-release approvals, loopback mutual TLS and synthetic launchd jobs only",
+  "laptop": {
+    "check_count": 21,
+    "checks": [
+      "TLS_rejects_missing_untrusted_and_expired_client_certificates",
+      "TLS_client_validates_server_CA_and_hostname",
+      "consumer_certificate_cannot_prepare_or_approve_code",
+      "unknown_signer_and_tampered_signed_record_are_denied",
+      "signed_wrong_repo_ref_SHA_workflow_attempt_or_expiry_is_denied",
+      "server_owned_failed_or_newer_CI_attempt_overrides_client_claims",
+      "corrupt_artifact_traversal_absolute_symlink_hardlink_and_special_file_are_denied",
+      "duplicate_JSON_oversized_body_and_arbitrary_command_route_are_denied",
+      "all_preapproval_rejections_leave_controller_and_workers_unstarted",
+      "valid_signature_exact_check_and_artifact_prepare_real_launchd_fixture",
+      "durable_generation_high_water_rejects_stale_approval",
+      "tampered_cache_is_rejected_without_restarting_running_version",
+      "exact_request_retry_is_idempotent_changed_replay_and_expired_request_are_denied",
+      "lease_owner_environment_exact_bundle_lock_and_activation_role_are_enforced",
+      "certificate_revocation_applies_on_existing_TLS_connection_rotation_preserves_principal",
+      "current_scope_removal_denies_old_lease_and_cached_retry",
+      "transport_SIGKILL_after_mutation_recovers_retry_without_extending_lease_or_restarting_worker",
+      "two_source_pinned_consumers_route_distinct_versions_without_implicit_upgrade",
+      "new_signed_rollback_generation_reuses_cached_version_and_preserves_other_pinned_consumer",
+      "expired_reservation_denies_new_request_without_affecting_other_consumer",
+      "synthetic_private_credential_files_are_mode_0600"
+    ],
+    "cleanup": {
+      "labels_absent": true,
+      "owned_processes_absent": true,
+      "remaining_labels": [],
+      "remaining_owned_pids": [],
+      "scratch_and_credentials_removed": true,
+      "transport_label_absent": true,
+      "transport_processes_absent": true
+    },
+    "github_evidence": "server-owned synthetic check fixture; not live GitHub CI",
+    "launchd_source_sha256": "6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692",
+    "passed": true,
+    "production_after": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 869,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "loaded": false
+      }
+    },
+    "production_before": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 869,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "loaded": false
+      }
+    },
+    "production_unchanged": true,
+    "python": "3.15.2",
+    "seconds": 22.501,
+    "source_sha256": "95c2c77c4011a565e1d1d9a55f9228aeeb11b680a09a4440d916b0989de2d7c2",
+    "tls": "OpenSSL 4.1.0 23 Oct 2026"
+  },
+  "carter": {
+    "check_count": 21,
+    "checks": [
+      "TLS_rejects_missing_untrusted_and_expired_client_certificates",
+      "TLS_client_validates_server_CA_and_hostname",
+      "consumer_certificate_cannot_prepare_or_approve_code",
+      "unknown_signer_and_tampered_signed_record_are_denied",
+      "signed_wrong_repo_ref_SHA_workflow_attempt_or_expiry_is_denied",
+      "server_owned_failed_or_newer_CI_attempt_overrides_client_claims",
+      "corrupt_artifact_traversal_absolute_symlink_hardlink_and_special_file_are_denied",
+      "duplicate_JSON_oversized_body_and_arbitrary_command_route_are_denied",
+      "all_preapproval_rejections_leave_controller_and_workers_unstarted",
+      "valid_signature_exact_check_and_artifact_prepare_real_launchd_fixture",
+      "durable_generation_high_water_rejects_stale_approval",
+      "tampered_cache_is_rejected_without_restarting_running_version",
+      "exact_request_retry_is_idempotent_changed_replay_and_expired_request_are_denied",
+      "lease_owner_environment_exact_bundle_lock_and_activation_role_are_enforced",
+      "certificate_revocation_applies_on_existing_TLS_connection_rotation_preserves_principal",
+      "current_scope_removal_denies_old_lease_and_cached_retry",
+      "transport_SIGKILL_after_mutation_recovers_retry_without_extending_lease_or_restarting_worker",
+      "two_source_pinned_consumers_route_distinct_versions_without_implicit_upgrade",
+      "new_signed_rollback_generation_reuses_cached_version_and_preserves_other_pinned_consumer",
+      "expired_reservation_denies_new_request_without_affecting_other_consumer",
+      "synthetic_private_credential_files_are_mode_0600"
+    ],
+    "cleanup": {
+      "labels_absent": true,
+      "owned_processes_absent": true,
+      "remaining_labels": [],
+      "remaining_owned_pids": [],
+      "scratch_and_credentials_removed": true,
+      "transport_label_absent": true,
+      "transport_processes_absent": true
+    },
+    "github_evidence": "server-owned synthetic check fixture; not live GitHub CI",
+    "launchd_source_sha256": "6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692",
+    "passed": true,
+    "production_after": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 618,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 630,
+        "runs": "1",
+        "state": "running"
+      }
+    },
+    "production_before": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 618,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 630,
+        "runs": "1",
+        "state": "running"
+      }
+    },
+    "production_unchanged": true,
+    "python": "3.9.6",
+    "seconds": 10.988,
+    "source_sha256": "95c2c77c4011a565e1d1d9a55f9228aeeb11b680a09a4440d916b0989de2d7c2",
+    "tls": "LibreSSL 2.8.3"
+  },
+  "ssh_exit": 0
+}

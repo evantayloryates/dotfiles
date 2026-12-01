@@ -1,0 +1,24 @@
+{
+  "observed_at": "2026-12-01T20:25:17.709293+00:00",
+  "repository": "evantayloryates/yates.live",
+  "repository_id": 1476094474,
+  "private": true,
+  "source_sha": "362f13d6b3ef4cf34885bfae12209e020f34a216",
+  "ref": "refs/heads/master",
+  "workflow_id": 434162115,
+  "workflow_path": ".github/workflows/ci.yml",
+  "scope": "Read-only exact-head CI source probe; no approval issued or deployment triggered",
+  "exact_required_gate_passed": true,
+  "run_id": 46726083509,
+  "run_attempt": 1,
+  "run_status": "completed",
+  "run_conclusion": "success",
+  "required_jobs": [
+    {
+      "id": 142924741774,
+      "status": "completed",
+      "conclusion": "success",
+      "head_sha": "362f13d6b3ef4cf34885bfae12209e020f34a216"
+    }
+  ]
+}

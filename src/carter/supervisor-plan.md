@@ -280,9 +280,130 @@ Limits: this is not a machine reboot, logout/login installation, power loss,
 production stream or production controller. A held synthetic TCP response is
 not a long Plex playback. Expiry is forced by the test's lease update; production
 TTL/clock behavior still needs testing. Short health thresholds and SIGKILL are
-fault-injection settings, not an approved production watchdog policy. Authenticated
-release/catalog provenance, sandboxing, secret delivery, real capacity limits,
-durable external job effects and cross-version data migration remain open.
+fault-injection settings, not an approved production watchdog policy. The next
+experiment below covers synthetic approval and transport authentication. Production
+release provenance, sandboxing, secret delivery, real capacity limits, durable
+external job effects and cross-version data migration remain open.
+
+## Approved-release validation and authenticated synthetic transport
+
+Taylor authorized this follow-up with production Plex untouched. The new
+[reproducible rig](experiments/release_transport_smoke.py) passed **21/21 locally**
+(Python3.15.2/OpenSSL4.1.0,22.501seconds) and **21/21 on Carter**
+(Python3.9.6/LibreSSL2.8.3,10.988seconds). OpenSSL4.1.0 CLI generated the test
+certificates and signatures on both machines. [Structured evidence](experiments/release-transport-evidence.json)
+binds both runs to source SHA256
+`95c2c77c4011a565e1d1d9a55f9228aeeb11b680a09a4440d916b0989de2d7c2`.
+
+The transport is another independent temporary launchd job in the existing
+per-run synthetic namespace. It listens on **127.0.0.1 only** and requires mutually
+authenticated TLS1.2+ with certificate-chain/hostname checks. No OS trust store,
+tailnet policy, production port or Railway setting was changed. Test CA, client,
+server and approval-signing keys were generated inside a private task directory;
+none were printed or checked into Git. No real deployment credential was enrolled.
+
+Machine certificates identify a scoped deployer or consumer; these are not new
+human Media roles. Authorization is checked on every request. Consumers are bound
+to an environment and exact bundle digest in their source-lock fixture. They can
+reserve and read their own version, but cannot prepare or activate code. A lease
+ID is not sufficient without the matching authenticated principal.
+
+Release approval is a separate RSA/SHA256 signature verified with a pinned test
+public key. It binds repository, master ref, source revision, workflow, required
+check, run/attempt, environment, generation, platform and exact archive/file
+digests. A caller-supplied CI success claim is insufficient: the verifier also
+requires matching server-owned exact-revision check evidence. The fixture source
+is fixed trusted code; approved archives contain only inert data, not arbitrary
+executables. This does not establish provenance of real built application code.
+
+Observed checks include:
+
+- Missing, untrusted and expired client certificates fail TLS authentication.
+- Clients reject a wrong server CA or hostname; verification was not relaxed.
+- Unknown approval signers, signature tampering and wrong release scopes are denied.
+- Failed CI and a newer CI attempt override a caller's success claim.
+- Corrupt archives, traversal, absolute paths, links and special files are rejected.
+- Duplicate JSON fields, oversized bodies and arbitrary command routes are denied.
+- Rejected admissions leave the controller/version workers unstarted and cache absent.
+- A valid approval starts a real launchd fixture with its exact approved digest.
+- A durable generation counter rejects stale approvals, including after transport restart.
+- A damaged cached file blocks admission without restarting the healthy version.
+- Exact retries return the same result; changed request-ID reuse and expired requests fail.
+- Current role, environment, version-lock and lease ownership checks remain enforced.
+- Certificate revocation takes effect on the same already-open TLS socket.
+- A replacement certificate preserves the stable principal without reviving the revoked certificate.
+- Removing a current bundle grant denies an existing lease and previously cached success.
+- SIGKILL after reservation commit recovers retry without extending expiry or restarting its worker.
+- Two authenticated source-pinned consumers continue using distinct live versions.
+- A newly signed rollback generation selects cached v1 while the v2 consumer keeps v2.
+- Expired reservations deny new requests without affecting another valid consumer.
+- Generated credential files are mode0600; cleanup removes all test credentials and jobs.
+
+The exact21 grouped checks are enumerated in the evidence JSON. Request IDs and
+scope-bound results are journaled in SQLite. A retry after a lost response uses
+the original reservation identity/time rather than granting another full TTL.
+Cached responses must still pass current authorization; this prevents idempotency
+handling from bypassing revocation.
+
+Both final-source runs verified every synthetic job label and observed process
+absent after cleanup, including the TLS transport. Their temporary data and keys
+were removed. Carter's production snapshots matched exactly: Plex job PID630/run1
+and caffeinate PID618/run1, both running/never exited. No Plex settings, media,
+library data or credentials were read or changed. No CI run or deployment was started.
+
+### Real GitHub source probe, distinct from synthetic approval
+
+A separate read-only GitHub API probe verified the actual private repository and
+workflow identity, then matched the master SHA, workflow ID, push event, latest
+run attempt and its `required` job. Snapshot at2026-12-01T20:25:17Z:
+
+- Repository ID1476094474; workflow434162115 at `.github/workflows/ci.yml`.
+- Exact master `362f13d6b3ef4cf34885bfae12209e020f34a216`.
+- Run46726083509, attempt1: completed/success.
+- Required job142924741774: completed/success with that same head SHA.
+
+[GitHub evidence](experiments/github-check-evidence.json) records the snapshot.
+This read did not issue approval, execute an artifact or trigger a workflow.
+**The authenticated rig still uses injected server-owned check fixtures; this
+live source probe is not wired into its approval path.** Do not present the two
+independent proofs as an operational production release chain.
+
+GitHub's [check-run API](https://docs.github.com/en/rest/checks/runs) distinguishes
+head SHA, check identity, completion and conclusion; a name alone is insufficient.
+For the real collector, use repository/workflow identity and exact run-attempt
+jobs rather than accepting an arbitrary app's similarly named check. GitHub's
+[attestation documentation](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations)
+limits private-repository attestations to Enterprise Cloud. Since yates.live is
+private, confirm feature availability before choosing that issuer; no paid plan
+or attestation availability was assumed. A pinned approval-signing identity is
+the proven synthetic alternative, not a production key already provisioned.
+
+### Remaining boundary and next slice
+
+The TLS and signature checks are real cryptography over real sockets. The CI
+provider, approval authority, deployment locks and payload are still synthetic.
+No source-owned yates.live declaration, real build attestation, private-network
+transport, persistent credential delivery, sandbox or production controller is
+installed. Mode0600 does not isolate processes running as the same user. Actual
+runtime selection must use a maintained pinned TLS stack, not inherit the test's
+system Python3.9. Persistent login/boot, resource enforcement, external-effect
+idempotency and real migrations remain untested.
+
+Next: co-locate the minimal app-owned declaration/release lock in yates.live,
+connect an exact-check collector and deliberately provisioned approval authority,
+then integrate one source-pinned consumer against the synthetic controller. Test
+offline cached operation, credential rotation and rollback across that real
+interface before any Media/Plex migration. Private network exposure needs its
+own narrow route and endpoint authentication; the current Plex-only tailnet grant
+is not deployment authority. Production Plex remains the unchanged baseline.
+
+To reproduce on the current Macs, explicitly run
+`python3 src/carter/experiments/release_transport_smoke.py` with Homebrew OpenSSL4
+available. It bootstraps temporary jobs, generates test keys, performs its own
+fault injection, emits JSON and cleans up. It is not run by normal setup.
+See [Python TLS verification](https://docs.python.org/3/library/ssl.html) and
+[tar archive handling](https://docs.python.org/3/library/tarfile.html); the rig
+uses explicit member validation and never `extractall`.
 
 ## First implementation slice
 
@@ -293,15 +414,17 @@ durable external job effects and cross-version data migration remain open.
 3. Synthetic launchd controller SIGKILL adoption, cached fixture recovery, hang
    handling and port-conflict rejection are now verified. Persistent login and
    actual boot tests remain separate; never reuse Plex's job label.
-4. Add approved-release verification and narrow authenticated transport. Exercise
-   archive/path rejection, credential isolation, offline boot and forged reservations.
+4. Synthetic signed approvals, exact-check policy, mTLS, archive/path rejection,
+   current authorization and crash-safe reservations now pass21 checks on both
+   machines. Wire the real CI collector/issuer next; credential isolation and
+   actual offline boot remain separate gates.
 5. Integrate one source-pinned Railway consumer against the synthetic Carter monolith.
    Verify overlap, lease renewal, feature-local failure and rollout interruption.
 6. Only then migrate the stateless Media adapter/policy with a reversible switch;
    keep native Plex startup/database and the current working playback path intact.
    Add Pics after its storage/job contracts and backup plan are explicit.
 
-Next confidence work is the minimal app-owned declaration/approved-release contract
-and authenticated transport against the synthetic controller, followed by persistent
-login recovery testing. Keep live Media cutover separate. No production supervisor
-is installed and this experiment does not authorize a production migration.
+Next confidence work is the app-owned declaration and real approval-provider/client
+integration against the synthetic controller, followed by persistent login recovery
+testing. Keep live Media cutover separate. No production supervisor is installed
+and these experiments do not authorize a production migration.

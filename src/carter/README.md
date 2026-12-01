@@ -6,6 +6,8 @@ The [resumed plan and smoke evidence](supervisor-plan.md) records the 2026-12-01
 planning pass; the production supervisor is not installed.
 Its synthetic launchd follow-up passed 13 crash/recovery checks locally and on
 Carter, then removed every temporary job/process. Production Plex is unchanged.
+Its signed-release/mutual-TLS follow-up passed21 checks on both machines; live
+CI-provider integration and production credential provisioning remain pending.
 
 Current work: [Media launch and playback experiments](media-launch.md) records the
 Railway release interface, Carter verification, ownership, and experiment rollback plans.
