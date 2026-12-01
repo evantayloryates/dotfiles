@@ -33,18 +33,26 @@ class ToolError extends Error {}
 
 async function get(url, { text = false } = {}) {
   if (!TOKEN) throw new ToolError('No PostHog token: KICKOFF_POSTHOG_TOKEN is not set for this server (zdr-harness reload-auth)')
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 6; attempt++) {
     let res
     try {
       res = await fetch(url, { headers: { authorization: `Bearer ${TOKEN}` } })
     } catch (err) {
       throw new ToolError(`PostHog is not reachable (${err.cause?.code || err.message})`)
     }
-    if (res.status >= 500 && attempt < 2) {
+    if (res.status >= 500 && attempt < 3) {
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)))
       continue
     }
     if (res.status === 429) {
+      // A burst limit answers with a retry-after of a few seconds: wait it out.
+      // Only a long one (the hourly snapshot quota) goes back to the caller.
+      const retryAfter = Number(res.headers.get('retry-after') || 0)
+      if (retryAfter > 0 && retryAfter <= 60 && attempt < 5) {
+        log(`rate limited; waiting ${retryAfter + 1}s`)
+        await new Promise((r) => setTimeout(r, (retryAfter + 1) * 1000))
+        continue
+      }
       const body = (await res.text().catch(() => '')).slice(0, 200)
       throw new ToolError(`PostHog rate limit on recordings (retry-after ${res.headers.get('retry-after') || '?'} s): ${body}. Wait, then read a narrower window.`)
     }
