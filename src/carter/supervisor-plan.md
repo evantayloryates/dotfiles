@@ -1,7 +1,8 @@
 # Carter bundles: resumed plan and smoke evidence
 
-2026-12-01. Planning and isolated experiments only. No live supervisor, application
-migration, release hook, tailnet policy or Railway setting was installed.
+2026-12-01. Planning and isolated experiments only. Temporary synthetic launchd
+jobs were tested and removed. No production supervisor, application migration,
+release hook, tailnet policy or Railway setting was installed.
 
 ## Recommended system properties
 
@@ -133,8 +134,9 @@ jobs, not an unjournaled parent process owning all servers. On controller restar
 reconcile only its own labels and verify process/artifact identity before adopting
 or restarting them. Keep job groups independent: the installed launchd manual
 states that a dying job's process group is normally killed. Avoid using one shared
-process group to preserve versions across controller restarts. Actual launchd
-installation, controller SIGKILL adoption and boot recovery are still untested.
+process group to preserve versions across controller restarts. Temporary synthetic
+launchd bootstrap and controller SIGKILL adoption now pass the experiment below;
+persistent login installation and real boot recovery remain untested.
 
 Separate immutable code artifacts from deployment instances. Instance identity
 includes environment, bundle and configuration digest; dev and prod cannot share
@@ -207,10 +209,80 @@ No GitHub Actions run, Railway deployment or configuration change was triggered.
 The obsolete readiness reminder was removed after Taylor resumed the work.
 
 These tests do **not** establish real release authentication, actual memory
-enforcement, launchd ownership/adoption, hard power-loss durability, schema rollback,
+enforcement, hard power-loss durability, schema rollback,
 production routing, two real video clients, long-stream recovery or an installed
 supervisor. The reconstruction test stops owned fixture processes and opens a new
 controller object; it is not an actual machine reboot or a supervisor SIGKILL.
+The separate launchd experiment below provides actual process-crash evidence.
+
+## Synthetic launchd deployment and crash recovery
+
+Taylor authorized this slice explicitly, with production Plex untouched. The
+[launchd rig](experiments/launchd_smoke.py) creates a unique
+`com.taylor.carter-synthetic.<random-run-id>` namespace. Every launchctl mutation
+is constrained to its fixed fixture names within that namespace. It bootstraps
+private temporary plists into the current GUI domain; it never writes to
+`~/Library/LaunchAgents` or changes Plex, caffeinate, Tailscale or the login setup.
+
+The controller and each fixture version are independent launchd jobs and process
+groups. A process lock excludes a competing controller. Workers report exact
+bundle/instance/PID identity and their own active request count, so a replacement
+controller does not depend on a lost in-memory stream counter. SQLite stores
+active generation and consumer reservations. Candidate activation is transactional.
+Fixture bytes, storage and journals remain synthetic and loopback-only.
+
+The same final source passed **13/13 checks on the laptop** (Python3.15.2,
+33.824seconds) and **13/13 on Carter** (Python3.9.6,14.710seconds):
+
+| Check | Observed result |
+| --- | --- |
+| Independent jobs/process groups | Worker groups differ from the controller group. |
+| Repeated reconciliation | No duplicate bootstrap or worker PID change. |
+| Concurrent controller | Second process exits78 without taking ownership. |
+| Overlapping versions | Both exact bundle identities remain available. |
+| Controller SIGKILL during a stream | Launchd restarts controller; it adopts both unchanged workers; the original TCP stream completes. |
+| Expired lease during that crash | Expiry remains unchanged; worker stays until its request drains, then retires. |
+| Retired version artifact | Cached artifact remains after job unload. |
+| Worker SIGKILL | Launchd replaces only that version and preserves its bundle identity. |
+| Hung synthetic health | Bounded watchdog restarts the unhealthy fixture; the controller remains running. |
+| Port collision/impostor200 | Candidate cannot activate; working version remains selected. |
+| Controller SIGKILL inside activation transaction | Uncommitted generation disappears; committed v2 stays selected. |
+| Explicit rollback | New generation selects the cached, ready v1. |
+| Dev storage/expiry and full fixture restore | Separate data paths; expired dev unloads; cached active/leased versions restore without a network fetch. |
+
+The evidence artifact groups retirement/artifact checks together and dev/restore
+separately, for13 assertions of lifecycle behavior; see its exact named check list.
+On Carter the first controller changed PID20510→20577 while version workers20513
+and20553 survived and the stream completed. Worker crash recovery changed
+20553→20614; health-watchdog recovery changed20614→20648. PID values are historical
+evidence, not identities to signal in future commands.
+
+[Structured evidence](experiments/launchd-evidence.json) records both runs and
+source SHA256 `6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692`.
+Both runs verified that every synthetic label and observed fixture process was
+absent after cleanup. All task-owned fixture files were removed. A240-second
+run deadline bounds fixture activity on an interrupted test; normal-exit retry
+policy prevents expired workers from restarting forever. Normal cleanup also
+unregisters all jobs, rather than relying on the deadline.
+
+Carter production readback before and after was identical: Plex's launchd job
+PID630/run1, caffeinate PID618/run1, both running and never exited. No production
+service was signalled/reloaded, no media or credentials were read, and no Railway
+deployment or tailnet change occurred. The laptop has no Carter Plex job; its
+existing caffeinate job also remained unchanged.
+
+Run explicitly with `python3 src/carter/experiments/launchd_smoke.py` on a Mac
+with the user's GUI launchd domain available, without sudo. This creates temporary
+jobs and deliberately kills only its own synthetic controller/workers. It emits
+one JSON result and cleans up. It is not part of ordinary setup or test discovery.
+
+Limits: this is not a machine reboot, logout/login installation, power loss,
+production stream or production controller. A held synthetic TCP response is
+not a long Plex playback. Expiry is forced by the test's lease update; production
+TTL/clock behavior still needs testing. Short health thresholds and SIGKILL are
+fault-injection settings, not an approved production watchdog policy. Authenticated
+release/catalog provenance, sandboxing, secret delivery, real capacity limits,
+durable external job effects and cross-version data migration remain open.
 
 ## First implementation slice
 
@@ -218,8 +290,9 @@ controller object; it is not an actual machine reboot or a supervisor SIGKILL.
    add a shared contract package only when its controller/client consumers exist.
 2. Implement generic journal/reconciliation and per-version launchd jobs in dotfiles.
    Keep installation explicitly opted in and synthetic by default.
-3. Prove real controller SIGKILL adoption, startup recovery, hang handling and port
-   conflict rejection in a dedicated test namespace. Never reuse Plex's job label.
+3. Synthetic launchd controller SIGKILL adoption, cached fixture recovery, hang
+   handling and port-conflict rejection are now verified. Persistent login and
+   actual boot tests remain separate; never reuse Plex's job label.
 4. Add approved-release verification and narrow authenticated transport. Exercise
    archive/path rejection, credential isolation, offline boot and forged reservations.
 5. Integrate one source-pinned Railway consumer against the synthetic Carter monolith.
@@ -228,6 +301,7 @@ controller object; it is not an actual machine reboot or a supervisor SIGKILL.
    keep native Plex startup/database and the current working playback path intact.
    Add Pics after its storage/job contracts and backup plan are explicit.
 
-Next confidence work is an installed **synthetic launchd fixture**, not a live Media
-cutover. This planning result does not claim a supervisor is installed or authorize
-an unreviewed production migration.
+Next confidence work is the minimal app-owned declaration/approved-release contract
+and authenticated transport against the synthetic controller, followed by persistent
+login recovery testing. Keep live Media cutover separate. No production supervisor
+is installed and this experiment does not authorize a production migration.

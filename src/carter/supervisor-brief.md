@@ -4,6 +4,8 @@ Original planning checkpoint, 2026-11-29. Taylor resumed planning and isolated s
 
 Resume result: 15 lifecycle experiments passed locally and on Carter using only disposable loopback fixtures. Existing Plex/caffeinate jobs remained running. The next implementation slice is synthetic launchd ownership/recovery, approved-release verification and a source-pinned consumer; live Plex policy migration comes afterward. See the resumed plan for test limitations and proposed defaults. Historical playback statements below describe the original checkpoint; later real off-LAN browser playback and saved resume evidence are in [Media launch](media-launch.md).
 
+Launchd follow-up: Taylor explicitly authorized synthetic deployment and crash testing. Thirteen checks passed locally and on Carter using temporary independent launchd jobs, including controller SIGKILL during an open stream and an uncommitted activation. Existing workers survived controller restart; cleanup verified all synthetic jobs/processes gone. Production Plex/caffeinate PIDs and run counts were unchanged. See [the plan's launchd evidence](supervisor-plan.md#synthetic-launchd-deployment-and-crash-recovery) and [structured results](experiments/launchd-evidence.json). Next is approved app declarations and authenticated synthetic transport; persistent login/real boot and production migration remain untested.
+
 ## Purpose and ownership
 
 Make Carter a persistent deployment target for yates.live, starting with Media/Plex and later Pics/InFrame. One physical machine hosts one application monolith per required version, managed by a stable supervisor.

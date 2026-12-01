@@ -1,0 +1,152 @@
+{
+  "scope": "Synthetic loopback launchd jobs only; no production deployment",
+  "laptop": {
+    "check_count": 13,
+    "checks": [
+      "independent_launchd_jobs_and_process_groups",
+      "idempotent_reconciliation_keeps_worker_pid",
+      "second_controller_is_excluded_by_process_lock",
+      "overlapping_versions_keep_exact_identity",
+      "controller_SIGKILL_adopts_live_workers_and_preserves_stream_and_lease",
+      "expired_lease_retires_only_after_stream_drains_without_deleting_artifact",
+      "worker_SIGKILL_restarts_exact_version_independently",
+      "bounded_watchdog_recovers_hung_fixture_only",
+      "port_collision_and_impostor_health_do_not_replace_active_version",
+      "SIGKILL_during_SQLite_activation_preserves_committed_state",
+      "explicit_new_generation_rollback_uses_cached_ready_version",
+      "development_storage_and_expiry_are_separate",
+      "full_fixture_unload_and_restore_uses_only_local_journal_and_cache"
+    ],
+    "cleanup": {
+      "labels_absent": true,
+      "owned_processes_absent": true,
+      "remaining_labels": [],
+      "remaining_owned_pids": [],
+      "scratch_removed": true
+    },
+    "controller_stream_recovery": {
+      "after": 79508,
+      "before": 78867,
+      "stream_body_complete": true,
+      "worker_v1": 78870,
+      "worker_v2": 79393
+    },
+    "machine": "arm64",
+    "passed": true,
+    "production_after": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 869,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "loaded": false
+      }
+    },
+    "production_before": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 869,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "loaded": false
+      }
+    },
+    "production_unchanged": true,
+    "python": "3.15.2",
+    "seconds": 33.824,
+    "source_sha256": "6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692",
+    "watchdog_recovery": {
+      "after": 79951,
+      "before": 79658
+    },
+    "worker_crash_recovery": {
+      "after": 79658,
+      "before": 79393
+    }
+  },
+  "carter": {
+    "check_count": 13,
+    "checks": [
+      "independent_launchd_jobs_and_process_groups",
+      "idempotent_reconciliation_keeps_worker_pid",
+      "second_controller_is_excluded_by_process_lock",
+      "overlapping_versions_keep_exact_identity",
+      "controller_SIGKILL_adopts_live_workers_and_preserves_stream_and_lease",
+      "expired_lease_retires_only_after_stream_drains_without_deleting_artifact",
+      "worker_SIGKILL_restarts_exact_version_independently",
+      "bounded_watchdog_recovers_hung_fixture_only",
+      "port_collision_and_impostor_health_do_not_replace_active_version",
+      "SIGKILL_during_SQLite_activation_preserves_committed_state",
+      "explicit_new_generation_rollback_uses_cached_ready_version",
+      "development_storage_and_expiry_are_separate",
+      "full_fixture_unload_and_restore_uses_only_local_journal_and_cache"
+    ],
+    "cleanup": {
+      "labels_absent": true,
+      "owned_processes_absent": true,
+      "remaining_labels": [],
+      "remaining_owned_pids": [],
+      "scratch_removed": true
+    },
+    "controller_stream_recovery": {
+      "after": 20577,
+      "before": 20510,
+      "stream_body_complete": true,
+      "worker_v1": 20513,
+      "worker_v2": 20553
+    },
+    "machine": "arm64",
+    "passed": true,
+    "production_after": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 618,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 630,
+        "runs": "1",
+        "state": "running"
+      }
+    },
+    "production_before": {
+      "com.taylor.caffeinate": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 618,
+        "runs": "1",
+        "state": "running"
+      },
+      "com.taylor.carter-plex": {
+        "last exit code": "(never exited)",
+        "loaded": true,
+        "pid": 630,
+        "runs": "1",
+        "state": "running"
+      }
+    },
+    "production_unchanged": true,
+    "python": "3.9.6",
+    "seconds": 14.71,
+    "source_sha256": "6ab4f0074dce551eb8420cc9f2dbb0e79bfd8a5420ad796018515d6ed4ec9692",
+    "watchdog_recovery": {
+      "after": 20648,
+      "before": 20614
+    },
+    "worker_crash_recovery": {
+      "after": 20614,
+      "before": 20553
+    }
+  },
+  "ssh_exit": 0
+}

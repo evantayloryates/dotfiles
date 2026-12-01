@@ -4,6 +4,8 @@ Future deployment work: [Carter supervisor and versioned application bundles](su
 captures the yates.live integration plan, repo ownership, and resume checklist.
 The [resumed plan and smoke evidence](supervisor-plan.md) records the 2026-12-01
 planning pass; the production supervisor is not installed.
+Its synthetic launchd follow-up passed 13 crash/recovery checks locally and on
+Carter, then removed every temporary job/process. Production Plex is unchanged.
 
 Current work: [Media launch and playback experiments](media-launch.md) records the
 Railway release interface, Carter verification, ownership, and experiment rollback plans.
