@@ -10,10 +10,16 @@ pbpaste | speak
 speak -- --text that starts with a dash
 speak --off
 speak --on
+speak --status
+speak --help
 ```
 
 Everything after the optional voice flag is sent as one literal string. With no
-text arguments, `speak` reads stdin.
+arguments at an interactive prompt, `speak` shows a colored usage guide with
+its current on/off status at the top. `-h` and `--help` show the same guide;
+`--status` prints only the status. With piped stdin and no text arguments,
+`speak` reads stdin. Colors are omitted when output is redirected or `NO_COLOR`
+is set.
 
 `speak --off` silences future calls to `bin/speak` until `speak --on`. Both
 commands work in shells that are already open, without reloading them. While
