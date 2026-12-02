@@ -1,8 +1,8 @@
 # Versioned Carter backends
 
 Dotfiles owns the machine service. App source and declarations belong beside the
-app in yates.live; the first working slice is `apps/pics/carter/`. All image
-production responses are stubs. The opted-in development HTTP module runner now
+app in yates.live; the first working slice is `apps/pics/carter/`. The production bundle path
+still returns stubs. The opted-in development HTTP module runner now
 supports real app-owned inference; see [development inference](DEVELOPMENT-INFERENCE.md).
 Native Plex, its media paths and its supervisor are separate.
 
