@@ -209,3 +209,41 @@ headless browser removed; private reports retained. Production/Plex untouched.
 Boundary follow-up exact app head23e5b179d81e23f6d37a47f6941f5c13e32f7335
 passed required CI46809150034 (Pics30 and selected Taylor job; shared/iOS skipped).
 Draft PR53 stays unmerged. Reports/source published; no pending experiments.
+
+## Separate full-human and face detection
+
+Taylor requested full visible human subjects plus faces specifically. Added an
+app-owned development prompt/parser profile: each subject has a per-image ID,
+full visible person box, full/partial extent, and mandatory separate face entry.
+Covered/out-of-frame/uncertain faces use null rather than an expected-head guess.
+Strict geometry checks keep visible face boxes within their parent and reject
+missing fields, extra attributes and duplicate IDs. No identity matching.
+
+14 native Sol6.2/low subscription calls:8 initial cases,4 repeats,2 face-crop
+candidates. All12 person-profile calls returned valid JSON and matched expected
+subject/visible-face counts across2 natural photos and constructed crops,
+opaque occlusion, repeated/mixed-scale depictions and a no-person background.
+17 subject detections/13 visible faces across these12 calls; median provider5.23s.
+Two crop candidates returned in3.43/2.98s, mapped through actual crop provenance,
+retained original parent IDs and passed containment checks. No manual face-box
+accuracy ground truth: repeated/crop overlap is consistency, not accuracy.
+
+Source originals retain hashes; source HEIC decoded to task-owned PNG before the
+normal JPEG82/WebP82 emulation. No exact Photos parity claim. Constructed repeated
+photos are not a natural crowd or identity test. Portrait/face and multi-subject
+examples were visually inspected. The renderer uses cyan person/orange face;
+zoom candidates are separately marked. App docs PEOPLE-FACES.md and sanitized
+people-faces-evidence.json record scope/limits. Pics33/provider13 local checks pass.
+Draft PR53 app head62452f5; exact-head CI recorded below when finished.
+
+Private annotated examples/report:
+/Users/taylor/src/github/yates.live-carter-v0/.run/carter-people-faces/report.html.
+No production automatic orchestration added; existing text API/runtime revision
+5fb72bee… unchanged. Post-run dev PID41534 idle, no native image process remains.
+Production serving/current/workers A25101/C26867 unchanged, Plex630/run1 and
+caffeinate618/run1 independently unchanged. Temporary report browser and redundant
+owned JPEG decode removed; requested dev server and private evidence retained.
+
+People/faces exact app head62452f5 passed required CI46810988346 (Pics33,
+selected Taylor job; shared/iOS skipped). Draft PR53 remains unmerged.
+Report/examples retained; no pending work or user approval.
