@@ -247,3 +247,37 @@ owned JPEG decode removed; requested dev server and private evidence retained.
 People/faces exact app head62452f5 passed required CI46810988346 (Pics33,
 selected Taylor job; shared/iOS skipped). Draft PR53 remains unmerged.
 Report/examples retained; no pending work or user approval.
+
+## Retain a general head region independently of visible face
+
+Taylor clarified that partial occlusion/turn-away should retain a useful general
+face/head region. The underlying photo had been in the prior face study; this
+follow-up also used the exact attached cap-report screenshot. That screenshot
+belongs to the earlier cap study, not the person/face report.
+
+App development profile schema2 adds mandatory head visibility/box independently
+of face visibility. Partial heads retain a supported approximate region; a face
+may be null while its head remains. A truly out-of-crop/unsupported head is null.
+Parser checks face inside head inside person. Historical schema1 reports require
+explicit legacy reading; old report regeneration passed. Transport/runtime source
+remain unchanged. Prompt-only client profile, no production orchestration added.
+
+Eight native Sol6.2/low requests on6 cases plus2 repeats matched expected presence
+counts (7 subject detections,6 head regions,3 visible-face regions). Exact user
+screenshot and source photo returned head partial + face visible. Constructed
+covered face retained head + face:null. Headless body returned both null; partial
+hair/head crop retained head, background returned no subject. Natural full rear
+view and calibrated head-box accuracy remain untested; covered-head bounds coarse.
+Pics33/provider13 local checks pass. Draft PR53 app head625cd64, CI recorded below.
+
+Private inspected head/face examples and report:
+/Users/taylor/src/github/yates.live-carter-v0/.run/carter-head-regions/report.html.
+Purple=head, orange=visible face, cyan=full subject. Screenshot cap annotation is
+baked into the source, not generated head geometry. Source images unchanged.
+Post-run dev PID41534 idle, unchanged runtime5fb72bee…; production serving/current
+and A25101/C26867 unchanged, Plex630/run1 and caffeinate618/run1 unchanged.
+Owned report-browser profile removed; requested dev API/private artifacts retained.
+
+Head schema2 exact app head625cd6466f5f1055c69976698e490c28989dc00e passed
+required CI46812018957 (Pics33, selected Taylor job; shared/iOS skipped).
+Draft PR53 stays open/unmerged; source and reports saved, no pending experiments.
