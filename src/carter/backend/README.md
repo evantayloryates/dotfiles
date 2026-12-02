@@ -83,7 +83,9 @@ retained; code/data deletion is a separate explicit policy.
 
 The local schema2 `job-ticket-v1` candidate adds bounded background-job admission,
 hashed flat Python/Swift inventory and immutable development reload/drain. It is
-not installed or enabled by this documentation. Schema1 remains the live contract.
+installed on Carter after40 native policy/auth/lifecycle tests; schema1 remains
+the production app contract. Schema2 processing is development-only until the
+app-owned integration/release gates pass.
 For schema2 dev, `--context-file /absolute/private.json` accepts only
 `{"origin":"https://<private-host>.ts.net:<port>","access_token":"<dev-token>"}`
 from a0600 file. The token goes over SSH/stdin to a private per-bundle snapshot,

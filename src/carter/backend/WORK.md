@@ -172,3 +172,19 @@ This is LOCAL preparation, not installed Carter capability or live photo process
 The native Plex setup, existing production app workers and collector are untouched.
 PE implementation review and app integration remain before activation. Do not infer
 the new job ledger/native helper/UploadThing probes are an end-to-end beta release.
+
+### Reviewed runtime installed alongside unchanged production
+
+Foundation review approved exact generic host`db9683d` and app`a5fd1a6`.
+The exact host files were transferred to a task-owned temporary directory on
+Carter, where all40 policy/auth/real-launchd tests passed on native Python3.9.
+The idempotent installer updated only generic runtime files/controller; independent
+production Pics workers25101/26867, current/serving fingerprint`daf75184…`, Plex834
+and caffeinate618 were identical before/after. Installed source hashes matched the
+reviewed files. Temporary source/tests and test launchd jobs were removed.
+
+Schema2 is now an installed host capability, but the production app declaration
+remains schema1. Real photo processing is still isolated development work. The
+Python buffered-stdin shutdown regression and exited-runner orphan were fixed
+in app-owned source;9 local fault cases pass with explicit exit-code assertions.
+No Plex setting or private media was changed.
