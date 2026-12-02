@@ -1,0 +1,59 @@
+{
+  "plex": {
+    "pid": 630,
+    "runs": 1
+  },
+  "caffeinate": {
+    "pid": 618,
+    "runs": 1
+  },
+  "production": {
+    "current": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+    "serving": "daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6",
+    "workers": [
+      {
+        "version": "0.1.0",
+        "pid": 25101,
+        "ready": true,
+        "state": "draining"
+      },
+      {
+        "version": "0.2.0",
+        "pid": null,
+        "ready": false,
+        "state": "stopped"
+      },
+      {
+        "version": "0.2.1",
+        "pid": 26867,
+        "ready": true,
+        "state": "active"
+      }
+    ]
+  },
+  "development": {
+    "active_http": 0,
+    "app": "pics",
+    "app_metrics": {
+      "active": 0,
+      "max_outstanding": 16,
+      "max_parallel": 8,
+      "outstanding": 0,
+      "peak_active": 8,
+      "queued": 0
+    },
+    "desired_revision": "5fb72bee1563b18f93b747eaabeb43fc07dea246697dd1259c03b4c4b4190069",
+    "environment": "dev",
+    "expires": 1796183646.719424,
+    "http_concurrency": 16,
+    "pid": 34507,
+    "reload_error": false,
+    "revision": "5fb72bee1563b18f93b747eaabeb43fc07dea246697dd1259c03b4c4b4190069",
+    "running": true,
+    "url": "http://127.0.0.1:59615/v1/infer"
+  },
+  "removed_own_stages": [
+    "carter-batch-bootstrap-xyblip2m",
+    "carter-batch-bootstrap-ppz0rboi"
+  ]
+}

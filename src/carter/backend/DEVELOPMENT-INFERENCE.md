@@ -104,3 +104,40 @@ Local app tests12, host development lifecycle6 and source/auth11 pass; latter tw
 also passed on Carter. Live three-item/different-prompt smoke returned ordered
 Twitch/Brain/Discard in3464ms, default Sol/low. Development PID32017. Actual
 throughput measurements and final chosen controls are pending.
+
+## Batch follow-up final checkpoint
+
+Implemented ordered image/prompt items and Sol6.2/low default. Final app revision
+5fb72bee1563b18f93b747eaabeb43fc07dea246697dd1259c03b4c4b4190069.
+The declared HTTP limit is16; app pool is8 native jobs,16 total outstanding,30s
+queue deadline,180s provider deadline. Accepted batches return per-item status;
+full admission returns429 without partial execution. Default output is bounded
+to8000 characters/item. No blind retries. Structured CLI errors are classified
+without returning raw messages, and rate limiting pauses queued work.
+
+The initial16-connection burst failed before model work. Python3.9 defaults its
+TCP backlog to5; generic development server now explicitly uses32. Synthetic
+16-way launchd test passes locally/on Carter, as do all7 host lifecycle tests
+and11 source/auth tests. Real16-connection invalid-provider burst changed from
+6 expected400/10 resets to16 expected400; then16 real single-image calls passed.
+
+Measured8-item runs at HTTP concurrency1/2/4/8 took49.5/24.4/12.4/7.7s, respectively
+(0.16/0.33/0.65/1.04 images/sec).16 queued single-item requests took13.9s (1.15/s).
+Single bulk4/8/16 took6.5/7.5/14.1s. At experimental32-outstanding, first two16-image
+batches returned26/32 plus6 generic provider failures. A changed diagnostic run
+returned32/32, but one item stretched the tail to143.1s. Cause of the first6 is
+not established. More queueing did not provide dependable throughput. Reduced
+final cap to16; two8-image requests then returned16/16 in14.0s total. Measured
+peak native RSS1146.5MiB and system swap0. These are small fixed-input trials,
+not a subscription maximum or latency guarantee. Recommend8-image batches.
+
+Safe aggregate evidence: throughput-benchmark-summary.json; preserved private
+failures/outputs and report.html under the app worktree .run/carter-throughput/.
+Timings exclude SSH login/transcoding and reuse fixed derived bytes/prompt.
+Three source originals retained exact hashes. App tests13 plus Pics27 pass.
+
+Final development PID34507, local port59615, active/queued0; expiry 2026-12-01T22:54:06.719424-05:00.
+Native Plex630/run1, caffeinate618/run1, prod A25101/C26867 remain unchanged.
+Temporary source stages removed; no test jobs or inference work left. Requested
+dev server stays running until expiry. Draft PR53 remains unmerged; no shared
+Railway or production app release. Exact final PR CI recorded below after checks.

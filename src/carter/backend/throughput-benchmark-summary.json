@@ -1,0 +1,454 @@
+{
+  "profile": {
+    "provider": "codex_sub",
+    "model": "gpt-6.2-sol",
+    "reasoning_effort": "low"
+  },
+  "scope": "Carter development; fixed three derived images and prompt; Carter-local HTTP excludes SSH login/preprocessing",
+  "limits": {
+    "native_active": 8,
+    "outstanding_items": 16,
+    "items_per_request": 16,
+    "http_active": 16,
+    "queue_timeout_seconds": 30,
+    "provider_timeout_seconds": 180
+  },
+  "runs": [
+    {
+      "name": "measured",
+      "complete": false,
+      "stages": [
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 1,
+            "batch_size": 1,
+            "requests": 8
+          },
+          "elapsed_ms": 49478,
+          "successful_items": 8,
+          "expected_items": 8,
+          "items_per_second": 0.162,
+          "resources": {
+            "peak_codex_rss_mib": 145.0,
+            "peak_codex_processes": 1,
+            "peak_active": 1,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 6283.5,
+          "request_p95_ms": 7693,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 0,
+          "provider_ms_p50": 6263.0,
+          "provider_ms_p95": 7686,
+          "latency_ms_p50": 6266.0,
+          "latency_ms_p95": 7688,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 2,
+            "batch_size": 1,
+            "requests": 8
+          },
+          "elapsed_ms": 24425,
+          "successful_items": 8,
+          "expected_items": 8,
+          "items_per_second": 0.328,
+          "resources": {
+            "peak_codex_rss_mib": 290.1,
+            "peak_codex_processes": 2,
+            "peak_active": 2,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 5980.0,
+          "request_p95_ms": 6583,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 0,
+          "provider_ms_p50": 5973.5,
+          "provider_ms_p95": 6578,
+          "latency_ms_p50": 5976.0,
+          "latency_ms_p95": 6580,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 4,
+            "batch_size": 1,
+            "requests": 8
+          },
+          "elapsed_ms": 12402,
+          "successful_items": 8,
+          "expected_items": 8,
+          "items_per_second": 0.645,
+          "resources": {
+            "peak_codex_rss_mib": 570.7,
+            "peak_codex_processes": 4,
+            "peak_active": 4,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 5795.5,
+          "request_p95_ms": 6791,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 0,
+          "provider_ms_p50": 5790.0,
+          "provider_ms_p95": 6783,
+          "latency_ms_p50": 5792.0,
+          "latency_ms_p95": 6787,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 8,
+            "batch_size": 1,
+            "requests": 8
+          },
+          "elapsed_ms": 7661,
+          "successful_items": 8,
+          "expected_items": 8,
+          "items_per_second": 1.044,
+          "resources": {
+            "peak_codex_rss_mib": 1142.7,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 6306.5,
+          "request_p95_ms": 7657,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 4,
+          "provider_ms_p50": 6279.0,
+          "provider_ms_p95": 7621,
+          "latency_ms_p50": 6299.0,
+          "latency_ms_p95": 7637,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 16,
+            "batch_size": 1,
+            "requests": 16
+          },
+          "elapsed_ms": 12773,
+          "successful_items": 14,
+          "expected_items": 16,
+          "items_per_second": 1.096,
+          "resources": {
+            "peak_codex_rss_mib": 1135.7,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 6,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 6788.0,
+          "request_p95_ms": 12763,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 6455,
+          "provider_ms_p50": 6163.0,
+          "provider_ms_p95": 6987,
+          "latency_ms_p50": 6767.5,
+          "latency_ms_p95": 12717,
+          "errors": {
+            "load_client_failed": 1,
+            "load_stage_cancelled": 1
+          },
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "after-backlog-fix",
+      "complete": true,
+      "stages": [
+        {
+          "spec": {
+            "kind": "parallel_requests",
+            "concurrency": 16,
+            "batch_size": 1,
+            "requests": 16
+          },
+          "elapsed_ms": 13902,
+          "successful_items": 16,
+          "expected_items": 16,
+          "items_per_second": 1.151,
+          "resources": {
+            "peak_codex_rss_mib": 1142.1,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 8,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 8845.5,
+          "request_p95_ms": 13895,
+          "queue_ms_p50": 2637.0,
+          "queue_ms_p95": 7072,
+          "provider_ms_p50": 5771.0,
+          "provider_ms_p95": 7084,
+          "latency_ms_p50": 8824.5,
+          "latency_ms_p95": 13861,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "single_bulk_request",
+            "concurrency": 1,
+            "batch_size": 4,
+            "requests": 1
+          },
+          "elapsed_ms": 6455,
+          "successful_items": 4,
+          "expected_items": 4,
+          "items_per_second": 0.62,
+          "resources": {
+            "peak_codex_rss_mib": 570.5,
+            "peak_codex_processes": 4,
+            "peak_active": 4,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 6453,
+          "request_p95_ms": 6453,
+          "queue_ms_p50": 0.0,
+          "queue_ms_p95": 0,
+          "provider_ms_p50": 6039.5,
+          "provider_ms_p95": 6441,
+          "latency_ms_p50": 6042.5,
+          "latency_ms_p95": 6449,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "single_bulk_request",
+            "concurrency": 1,
+            "batch_size": 8,
+            "requests": 1
+          },
+          "elapsed_ms": 7467,
+          "successful_items": 8,
+          "expected_items": 8,
+          "items_per_second": 1.071,
+          "resources": {
+            "peak_codex_rss_mib": 1138.6,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 0,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 7464,
+          "request_p95_ms": 7464,
+          "queue_ms_p50": 1.0,
+          "queue_ms_p95": 2,
+          "provider_ms_p50": 6502.0,
+          "provider_ms_p95": 7450,
+          "latency_ms_p50": 6508.0,
+          "latency_ms_p95": 7456,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        },
+        {
+          "spec": {
+            "kind": "single_bulk_request",
+            "concurrency": 1,
+            "batch_size": 16,
+            "requests": 1
+          },
+          "elapsed_ms": 14071,
+          "successful_items": 16,
+          "expected_items": 16,
+          "items_per_second": 1.137,
+          "resources": {
+            "peak_codex_rss_mib": 1139.1,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 8,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 14068,
+          "request_p95_ms": 14068,
+          "queue_ms_p50": 2546.5,
+          "queue_ms_p95": 6631,
+          "provider_ms_p50": 6079.0,
+          "provider_ms_p95": 7838,
+          "latency_ms_p50": 8626.5,
+          "latency_ms_p95": 14061,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two-bulk-requests",
+      "complete": false,
+      "stages": [
+        {
+          "spec": {
+            "kind": "parallel_bulk_requests",
+            "concurrency": 2,
+            "batch_size": 16,
+            "requests": 2
+          },
+          "elapsed_ms": 30795,
+          "successful_items": 26,
+          "expected_items": 32,
+          "items_per_second": 0.844,
+          "resources": {
+            "peak_codex_rss_mib": 1143.1,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 24,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 26322.5,
+          "request_p95_ms": 30792,
+          "queue_ms_p50": 9047.5,
+          "queue_ms_p95": 23114,
+          "provider_ms_p50": 5938.0,
+          "provider_ms_p95": 6918,
+          "latency_ms_p50": 18741.5,
+          "latency_ms_p95": 28941,
+          "errors": {
+            "provider_failed": 6
+          },
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "fc2aee0ffb8031df2d9bd16333280b058d3f8141cbecc0a55ddc71a622064532"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "two-bulk-classified",
+      "complete": true,
+      "stages": [
+        {
+          "spec": {
+            "kind": "parallel_bulk_requests",
+            "concurrency": 2,
+            "batch_size": 16,
+            "requests": 2
+          },
+          "elapsed_ms": 143115,
+          "successful_items": 32,
+          "expected_items": 32,
+          "items_per_second": 0.224,
+          "resources": {
+            "peak_codex_rss_mib": 1141.1,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 24,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 78035.5,
+          "request_p95_ms": 143113,
+          "queue_ms_p50": 8646.0,
+          "queue_ms_p95": 18548,
+          "provider_ms_p50": 5954.5,
+          "provider_ms_p95": 8037,
+          "latency_ms_p50": 14879.0,
+          "latency_ms_p95": 25314,
+          "errors": {},
+          "configured_outstanding": 32,
+          "app_revisions": [
+            "cc0a5ebc023065df353c168b7256f76781793994469b2ef20f373699b927dd75"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "final-two-eight",
+      "complete": true,
+      "stages": [
+        {
+          "spec": {
+            "kind": "parallel_bulk_requests",
+            "concurrency": 2,
+            "batch_size": 8,
+            "requests": 2
+          },
+          "elapsed_ms": 14008,
+          "successful_items": 16,
+          "expected_items": 16,
+          "items_per_second": 1.142,
+          "resources": {
+            "peak_codex_rss_mib": 1146.5,
+            "peak_codex_processes": 8,
+            "peak_active": 8,
+            "peak_queued": 8,
+            "system_swap_start_mib": 0.0,
+            "system_swap_end_mib": 0.0
+          },
+          "request_p50_ms": 10674.0,
+          "request_p95_ms": 13984,
+          "queue_ms_p50": 2743.0,
+          "queue_ms_p95": 7347,
+          "provider_ms_p50": 5784.5,
+          "provider_ms_p95": 7336,
+          "latency_ms_p50": 8797.5,
+          "latency_ms_p95": 13954,
+          "errors": {},
+          "configured_outstanding": 16,
+          "app_revisions": [
+            "5fb72bee1563b18f93b747eaabeb43fc07dea246697dd1259c03b4c4b4190069"
+          ]
+        }
+      ]
+    }
+  ],
+  "limitations": [
+    "Exploratory fixed-input runs, cache and provider variance; not account quota discovery.",
+    "Initial 16-request TCP admission failure was fixed and retested.",
+    "First two simultaneous 16-image batches had six unclassified provider failures; later classification change does not prove their cause."
+  ]
+}
