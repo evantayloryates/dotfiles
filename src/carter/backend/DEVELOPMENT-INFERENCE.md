@@ -145,3 +145,35 @@ Railway or production app release. Exact final PR CI recorded below after checks
 Final app head5dca70b7e562a056fd74c16672bc7738e2ac0e30 is pushed to draft PR53.
 Exact-head CI46790996521 passed Pics and required; unrelated/shared/iOS jobs
 skipped. Both repositories are published; app PR remains unmerged.
+
+## Object localization experiment
+
+Taylor authorized subscription-only object/coordinate experiments on development.
+Existing dev session had expired, so renewed it with the same app revision
+5fb72bee…; no generic host/runtime code or production contract changed.
+27 native codex_sub image calls returned200 and strict detection JSON. Sol/low
+matched-case median5.15s; Sol/high7.49s; Astra/low5.54s. Simple deterministic
+shape/logo reference overlap averaged0.990, not general-photo accuracy. Eight
+absent-target checks abstained. Crop refinement improved a tiny circle0.907→0.993
+and small text0.755→0.900; an already-good cap board slightly worsened. Explicit
+part semantics resolved a cap/tassel annotation ambiguity. One natural photo
+only; no calibrated confidence, complete recall, segmentation or production claim.
+
+App-owned prompt/parser/crop geometry helpers, fixture generator, experiment rig,
+docs and sanitized metrics are in yates.live draft PR53, headbb48790. Private
+images/raw answers/offline report are retained at
+/Users/taylor/src/github/yates.live-carter-v0/.run/carter-localization/report.html.
+Reusable instructions: apps/pics/carter/development/LOCALIZATION.md. Pics29 and
+existing provider13 local checks pass. Report/real-photo overlays rendered and
+visually inspected; source originals retain hashes. Exact-head CI recorded next.
+
+Post-run development PID41534, local port61369, active/queued0, same app revision;
+no native image inference process remains. Production serving/current bundle
+and A25101/C26867 unchanged, native Plex630/run1 and caffeinate618/run1 unchanged.
+No credentials exported, API keys used, external detector or adult media opened.
+Temporary headless report-browser profile removed; no user browser touched.
+Requested expiring development API remains running. No production merge/deploy.
+
+Object experiment exact headbb4879039416a56f463f8ecf0c0ce9c343d92af8 passed
+required CI46807701670 (Pics29, selected Taylor job; shared/iOS skipped).
+Draft PR53 remains open/unmerged; private report retained; no pending work.
