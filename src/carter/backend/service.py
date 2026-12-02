@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 import uuid
+from urllib.parse import urlsplit
 
 from manager import Manager,atomic
 from development import Development
@@ -108,16 +109,27 @@ class Service:
                 db.execute("UPDATE release SET retire_at=? WHERE app=? AND environment='dev'",(time.time(),app))
                 db.execute("UPDATE lease SET expires=? WHERE app=? AND environment='dev'",(time.time(),app))
             self.manager.tick();return {'stopped':True}
-        demand(set(message)=={'action','app','manifest','files','ttl_seconds'},'dev_fields')
+        demand(set(message) in ({'action','app','manifest','files','ttl_seconds'},{'action','app','manifest','files','ttl_seconds','runtime_context'}),'dev_fields')
         manifest=validate(message['manifest']);demand(manifest['app']==app,'app_mismatch')
         demand(type(message['ttl_seconds']) is int and 1<=message['ttl_seconds']<=7200,'dev_expiry')
         files={name:base64.b64decode(value,validate=True) for name,value in message['files'].items()}
-        demand(set(files)=={'responses.py'} and all(len(raw)<=65536 for raw in files.values()),'dev_files')
+        demand(set(files)==set(manifest['files']) and all(len(raw)<=65536 for raw in files.values()),'dev_files')
+        context=message.get('runtime_context')
+        if context is not None:
+            demand(manifest['schema']==2 and type(context) is dict and set(context)=={'origin','access_token'},'dev_context')
+            origin=urlsplit(context.get('origin',''))
+            demand(origin.scheme=='https' and re.fullmatch(r'[a-z0-9][a-z0-9.-]*\.ts\.net',origin.hostname or '') and
+                   origin.username is None and origin.password is None and not origin.path and not origin.query and not origin.fragment and
+                   isinstance(context.get('access_token'),str) and re.fullmatch(r'[A-Za-z0-9_-]{43}',context['access_token']),'dev_context')
+            demand(origin.port is None or 1<=origin.port<=65535,'dev_context')
+        if manifest['schema']==2:
+            return self.manager.deploy(manifest,files,'dev',time.time_ns(),'dev',time.time()+message['ttl_seconds'],runtime_context=context)
         # Each app has one mutable dev session. Edits replace only its module,
         # never production artifacts, data paths, worker config or credentials.
         existing=self.manager.status(app,'dev')
         if existing['current']:
             row=next(r for r in self.manager.rows(app,'dev') if r['bundle']==existing['current'])
+            demand(json.loads(row['manifest'])['schema']==1,'dev_protocol_change_requires_stop')
             source=self.root/'dev'/row['bundle']/'responses.py'
             compile(files['responses.py'],str(source),'exec')
             atomic(source,files['responses.py'])
@@ -148,7 +160,7 @@ def run(config):
             self.connection.settimeout(30)
             try:
                 demand(peer_uid(self.connection)==os.getuid(),'peer_denied')
-                raw=self.rfile.readline(100001);demand(raw.endswith(b'\n') and len(raw)<=100000,'admin_size')
+                raw=self.rfile.readline(750001);demand(raw.endswith(b'\n') and len(raw)<=750000,'admin_size')
                 result={'ok':True,'result':service.admin(read_json(raw))}
             except Exception as error:result={'ok':False,'error':str(error) if isinstance(error,Denied) else type(error).__name__}
             self.wfile.write(encode(result)+b'\n')

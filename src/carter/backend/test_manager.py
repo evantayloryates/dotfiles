@@ -190,4 +190,71 @@ class Lifecycle(unittest.TestCase):
         with self.assertRaises(Denied):self.lease(a['bundle'])
 
 
+
+class TicketLifecycle(unittest.TestCase):
+    setUp=Lifecycle.setUp
+    tearDown=Lifecycle.tearDown
+    deploy=Lifecycle.deploy
+    lease=Lifecycle.lease
+    def test_development_edit_drains_jobs_without_changing_prod_or_context(self):
+        import base64
+        from service import Service
+        from unittest.mock import patch
+        prod=self.deploy()
+        service=Service({'root':str(self.root),'namespace':self.m.namespace,'principals':[]});service.manager=self.m
+        definition=dict(manifest('0.3.0'),schema=2,protocol=2,stub_only=False,capability='job-ticket-v1')
+        script=b'''import threading
+_jobs=[]
+def configure(context):
+    assert context['development']['origin']=='https://fixture.tail.ts.net:10550'
+def active_jobs():return list(_jobs)
+def respond(r):
+    _jobs.append(r['job_id'])
+    timer=threading.Timer(1.5,lambda:_jobs.remove(r['job_id']));timer.daemon=True;timer.start()
+    return {'accepted':True,'job_id':r['job_id']}
+'''
+        context={'origin':'https://fixture.tail.ts.net:10550','access_token':'x'*43}
+        message={'action':'dev-sync','app':'pics','manifest':definition,'files':{'responses.py':base64.b64encode(script).decode()},'ttl_seconds':10,'runtime_context':context}
+        with patch('service.time.time',side_effect=lambda:self.now[0]):
+            dev=service.admin(message)
+            again=service.admin(message);self.assertEqual(dev['pid'],again['pid'])
+            lease=self.m.lease('dev','pics','dev',dev['bundle'],'work',5)['lease']
+            body={'operation':'dispatch','request_id':'safe','job_id':str(uuid.uuid4()),'ticket':'x'*43}
+            self.m.transform('dev',lease,body,scope=('pics','dev'))
+            with self.assertRaises(Denied):service.admin(dict(message,runtime_context=dict(context,access_token='y'*43)))
+            edited=dict(message,files={'responses.py':base64.b64encode(script+b'\n# edit\n').decode()})
+            latest=service.admin(edited);self.assertNotEqual(latest['bundle'],dev['bundle'])
+            self.now[0]+=11;self.m.tick()
+            self.assertTrue(next(r for r in self.m.status('pics','dev')['releases'] if r['bundle']==dev['bundle'])['ready'])
+            with self.assertRaises(Denied):self.m.renew('dev',lease,('pics','dev'),120)
+            time.sleep(1.6);self.m.tick()
+            self.assertFalse(any(r['ready'] for r in self.m.status('pics','dev')['releases']))
+        self.assertEqual(self.m.health(next(r for r in self.m.rows() if r['bundle']==prod['bundle']))['pid'],prod['pid'])
+    def test_ticket_ack_tracks_background_jobs_and_adopts_both_protocols(self):
+        a=self.deploy()
+        definition=dict(manifest('0.3.0',patch_overlap_seconds=0),schema=2,protocol=2,stub_only=False,
+                        capability='job-ticket-v1',files=['responses.py','image_bridge.swift'])
+        script=b'''import threading
+_jobs=[]
+def configure(context):
+    assert context['app']=='pics'
+def active_jobs():return list(_jobs)
+def respond(r):
+    _jobs.append(r['job_id'])
+    timer=threading.Timer(1.5,lambda:_jobs.remove(r['job_id']));timer.daemon=True;timer.start()
+    return {'accepted':True,'job_id':r['job_id']}
+'''
+        b=self.m.deploy(definition,{'responses.py':script,'image_bridge.swift':b'// synthetic fixture'},'b'*40,2)
+        lease=self.lease(b['bundle'])
+        body={'operation':'dispatch','request_id':uuid.uuid4().hex,'job_id':str(uuid.uuid4()),'ticket':'x'*43}
+        result=self.m.transform('test-consumer',lease,body,scope=('pics','prod'))
+        self.assertFalse(result['stub']);self.assertTrue(result['accepted'])
+        self.assertGreater(self.m.health(next(r for r in self.m.rows() if r['bundle']==b['bundle']))['inflight'],0)
+        with self.assertRaises(Denied):self.m.transform('another-principal',lease,body,scope=('pics','prod'))
+        with self.assertRaises(Denied):self.m.transform('test-consumer',lease,dict(body,ticket='bad'),scope=('pics','prod'))
+        replacement=Manager(self.root,self.m.namespace,clock=lambda:self.now[0]);replacement.restore()
+        self.assertEqual(replacement.status('pics','prod')['current'],b['bundle'])
+        self.assertEqual(replacement.health(next(r for r in self.m.rows() if r['bundle']==a['bundle']))['pid'],a['pid'])
+        self.assertEqual(replacement.health(next(r for r in self.m.rows() if r['bundle']==b['bundle']))['pid'],b['pid'])
+
 if __name__=='__main__':unittest.main(verbosity=2)

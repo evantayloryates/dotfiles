@@ -33,14 +33,20 @@ def version(value):
 
 
 def validate(raw):
-    demand(type(raw) is dict and set(raw) == {'schema','app','version','protocol','runtime','stub_only','files','rollout'}, 'manifest_fields')
-    demand(type(raw['schema']) is int and raw['schema'] == 1 and
-           type(raw['protocol']) is int and raw['protocol'] == 1, 'unsupported_protocol')
+    base={'schema','app','version','protocol','runtime','stub_only','files','rollout'}
+    demand(type(raw) is dict and type(raw.get('schema')) is int and raw['schema'] in (1,2),'manifest_fields')
+    demand(set(raw)==base | ({'capability'} if raw['schema']==2 else set()),'manifest_fields')
+    demand(type(raw['protocol']) is int and raw['protocol']==raw['schema'],'unsupported_protocol')
     demand(isinstance(raw['app'],str) and APP.fullmatch(raw['app']), 'invalid_app')
     version(raw['version'])
-    # This first runtime deliberately has no arbitrary entrypoint/build hook,
-    # upload, filesystem mount, command, native module or real image capability.
-    demand(raw['runtime']=='python3.9' and raw['stub_only'] is True and raw['files']==['responses.py'], 'unsupported_capability')
+    demand(raw['runtime']=='python3.9','unsupported_capability')
+    if raw['schema']==1:
+        demand(raw['stub_only'] is True and raw['files']==['responses.py'],'unsupported_capability')
+    else:
+        demand(raw['stub_only'] is False and raw['capability']=='job-ticket-v1','unsupported_capability')
+        demand(type(raw['files']) is list and 1<=len(raw['files'])<=8 and raw['files'][0]=='responses.py' and
+               len(set(raw['files']))==len(raw['files']) and all(type(n) is str and
+               re.fullmatch(r'[a-z][a-z0-9_]{0,40}\.(py|swift)',n) for n in raw['files']),'file_inventory')
     policy = dict(DEFAULT)
     demand(type(raw['rollout']) is dict and not set(raw['rollout'])-set(policy), 'rollout_fields')
     policy.update(raw['rollout'])
@@ -59,6 +65,7 @@ def identity(manifest, files):
     manifest=validate(manifest)
     demand(set(files)==set(manifest['files']) and all(isinstance(v,bytes) and len(v)<=65536 for v in files.values()), 'file_inventory')
     closure={key:manifest[key] for key in ('app','version','protocol','runtime','stub_only')}
+    if manifest['schema']==2:closure.update(schema=2,capability=manifest['capability'])
     closure['files']={name:digest(data) for name,data in files.items()}
     return digest(encode(closure))
 

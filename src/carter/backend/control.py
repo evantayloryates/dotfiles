@@ -42,14 +42,20 @@ def call(message):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--request-stdin',action='store_true')
+    parser.add_argument('--control-stdin',action='store_true')
     parser.add_argument('command',nargs='?',choices=('status','poll','dev','dev-call','dev-stop','install','dev-api','dev-api-status','dev-api-stop','infer'))
     parser.add_argument('--app',default='pics');parser.add_argument('--source',type=Path)
     parser.add_argument('--request-file',type=Path);parser.add_argument('--infer-stdin',action='store_true');
+    parser.add_argument('--context-file',type=Path)
     parser.add_argument('--watch',action='store_true');parser.add_argument('--ttl',type=int,default=7200)
     args=parser.parse_args()
+    if args.control_stdin:
+        raw=sys.stdin.buffer.readline(750001)
+        if len(raw)>750000:raise RuntimeError('oversized_request')
+        print(json.dumps(call(json.loads(raw))));return
     if args.request_stdin:
-        raw=sys.stdin.buffer.readline(100001)
-        if len(raw)>100000:raise RuntimeError('oversized_request')
+        raw=sys.stdin.buffer.readline(750001)
+        if len(raw)>750000:raise RuntimeError('oversized_request')
         print(json.dumps(local(json.loads(raw))));return
     if args.command=='infer':
         if args.request_file:raw=args.request_file.read_bytes()
@@ -88,13 +94,18 @@ def main():
         try:
             while True:
                 manifest=(args.source/('manifest.json' if args.command=='dev-api' else 'release.json')).read_bytes()
-                definition=json.loads(manifest);names=definition['files'] if args.command=='dev-api' else ['responses.py']
-                if any(not isinstance(n,str) or Path(n).name!=n or not n.endswith('.py') for n in names):raise RuntimeError('invalid source file')
+                definition=json.loads(manifest);names=definition['files']
+                if any(not isinstance(n,str) or Path(n).name!=n or not n.endswith(('.py','.swift') if args.command=='dev' else '.py') for n in names):raise RuntimeError('invalid source file')
                 files={n:(args.source/n).read_bytes() for n in names}
-                stamp=hashlib.sha256(manifest+b''.join(files[n] for n in sorted(files))).hexdigest()
+                context=None
+                if args.context_file:
+                    if args.command!='dev' or definition.get('schema')!=2:raise RuntimeError('context requires ticket development')
+                    if args.context_file.stat().st_mode & 0o077:raise RuntimeError('context file must be private')
+                    context=json.loads(args.context_file.read_text())
+                stamp=hashlib.sha256(json.dumps(context,sort_keys=True).encode()+manifest+b''.join(files[n] for n in sorted(files))).hexdigest()
                 if stamp!=prior:
                     result=call({'action':'dev-api-sync' if args.command=='dev-api' else 'dev-sync','app':args.app,'manifest':definition,
-                         'files':{n:base64.b64encode(v).decode() for n,v in files.items()},'ttl_seconds':args.ttl})
+                         'files':{n:base64.b64encode(v).decode() for n,v in files.items()},'ttl_seconds':args.ttl,**({'runtime_context':context} if context is not None else {})})
                     print(json.dumps(result),flush=True);prior=stamp
                     if not result['ok'] and not args.watch:raise SystemExit(1)
                 if not args.watch:return

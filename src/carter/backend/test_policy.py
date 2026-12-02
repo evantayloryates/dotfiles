@@ -52,4 +52,14 @@ class ReleasePolicy(unittest.TestCase):
             with self.subTest(raw=raw),self.assertRaises(Denied):validate(raw)
 
 
+
+class TicketPolicy(unittest.TestCase):
+    def test_explicit_ticket_capability_hashes_every_declared_file(self):
+        m=dict(manifest('0.3.0'),schema=2,protocol=2,stub_only=False,capability='job-ticket-v1',files=['responses.py','image_bridge.swift'])
+        files={'responses.py':b'def respond(r): return {}','image_bridge.swift':b'// synthetic'}
+        validate(m)
+        self.assertNotEqual(identity(m,files),identity(m,dict(files,**{'image_bridge.swift':b'// changed'})))
+        for bad in [dict(m,files=['responses.py','../image.swift']),dict(m,capability='arbitrary-exec'),dict(m,files=['responses.py','x.sh']),dict(m,protocol=1),dict(m,stub_only=True)]:
+            with self.subTest(bad=bad),self.assertRaises(Denied):validate(bad)
+
 if __name__=='__main__':unittest.main(verbosity=2)

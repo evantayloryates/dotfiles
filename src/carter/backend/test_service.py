@@ -43,6 +43,17 @@ class Boundaries(unittest.TestCase):
     def test_untrusted_admin_command_denied(self):
         for message in ({'action':'exec','command':'sh'},{'action':'deploy','app':'pics'}):
             with self.assertRaises(Denied):self.s.admin(message)
+    def test_ticket_dev_context_rejects_external_origins_or_legacy_schema(self):
+        definition=dict(manifest('0.3.0'),schema=2,protocol=2,stub_only=False,capability='job-ticket-v1')
+        body={'action':'dev-sync','app':'pics','manifest':definition,'files':{'responses.py':base64.b64encode(b'pass').decode()},'ttl_seconds':100}
+        for origin in ('http://local.tail.ts.net','https://example.com','https://local.tail.ts.net/path','https://user@local.tail.ts.net','https://local.tail.ts.net?x=1'):
+            with self.subTest(origin=origin),self.assertRaises(Denied):
+                self.s.admin(dict(body,runtime_context={'origin':origin,'access_token':'a'*43}))
+        self.s.manager=Mock()
+        context={'origin':'https://local.tail.ts.net:10550','access_token':'a'*43}
+        self.s.admin(dict(body,runtime_context=context))
+        self.assertEqual(self.s.manager.deploy.call_args.kwargs['runtime_context'],context)
+        with self.assertRaises(Denied):self.s.admin(dict(body,manifest=manifest(),runtime_context=context))
 
 
 class SourceClosure(unittest.TestCase):

@@ -81,6 +81,15 @@ retained; code/data deletion is a separate explicit policy.
 
 ## Evidence and limits
 
+The local schema2 `job-ticket-v1` candidate adds bounded background-job admission,
+hashed flat Python/Swift inventory and immutable development reload/drain. It is
+not installed or enabled by this documentation. Schema1 remains the live contract.
+For schema2 dev, `--context-file /absolute/private.json` accepts only
+`{"origin":"https://<private-host>.ts.net:<port>","access_token":"<dev-token>"}`
+from a0600 file. The token goes over SSH/stdin to a private per-bundle snapshot,
+never status/argv. Development callbacks use that fixed origin; production app
+source fixes its own control-plane destination. It is not a generic URL/command API.
+
 [Active checkpoint](WORK.md) records live revisions and remaining steps.
 `handoff-test-evidence.json` records 9 policy, 11 source/auth and 16 real launchd
 checks on Carter. `dev-watch-evidence.json` records actual SSH watch/hot reload

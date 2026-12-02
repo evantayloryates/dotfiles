@@ -150,3 +150,25 @@ source edits are planned unless that live test reveals an edge.
   code sandbox, real-image resource policy, migration or durable queue is claimed.
   App source/declaration are merged in yates.live; generic host runtime and this
   evidence are published through dotfiles' serialized publisher.
+
+## 2026-12-02 experimental processing capability preparation
+
+Local source now supports explicitly declared schema2/job-ticket-v1 bundles,
+hashing every flat Python/Swift file while keeping schema1 fingerprints intact.
+Only a small opaque job ticket is acknowledged; active background job IDs/counts
+participate in health/drain. No generic build hooks, app DB secrets or photo bytes
+were added to Carter ingress. Application processing remains owned by yates.live.
+
+Schema2 development edits prepare a separate immutable dev version and let active
+work drain. Schema1 same-process hot reload remains supported. Private development
+context is passed from a0600 JSON file over the existing same-user admin socket;
+only HTTPS tailnet origins and a bounded dev token are accepted. Context never
+appears in status; changing it on a running identical bundle requires dev-stop.
+Renewal cannot extend development admission beyond its TTL. Local synthetic suite
+passes40 policy/auth/real-launchd checks, including both-protocol adoption, active
+job drain, context-change denial and production-process preservation.
+
+This is LOCAL preparation, not installed Carter capability or live photo processing.
+The native Plex setup, existing production app workers and collector are untouched.
+PE implementation review and app integration remain before activation. Do not infer
+the new job ledger/native helper/UploadThing probes are an end-to-end beta release.

@@ -81,18 +81,23 @@ class Manager:
             demand(response.status==200 and len(body)<=8192,'worker_unready');value=json.loads(body)
         finally:connection.close()
         demand(all(value.get(key)==row[key] for key in ('app','environment','bundle','version','instance')) and
-               value.get('pid')==ready['pid'] and value.get('protocol')==1,'worker_identity')
+               value.get('pid')==ready['pid'] and value.get('protocol')==json.loads(row['manifest'])['protocol'],'worker_identity')
         return dict(value,port=ready['port'])
     def start(self,row):
         directory=self.directory(row);directory.mkdir(mode=0o700,exist_ok=True)
         manifest=json.loads(row['manifest'])
         source=self.root/('dev' if row['environment']=='dev' else 'artifacts')/row['bundle']
-        if row['environment']=='prod':
+        if row['environment']=='prod' or manifest['schema']==2:
             files={name:(source/name).read_bytes() for name in manifest['files']}
             demand(identity(manifest,files)==row['bundle'],'artifact_corrupt')
         config={key:row[key] for key in ('app','environment','bundle','version','instance')}
         config.update(source=str(source),port=0,ready=str(directory/'ready.json'),
-                      expected_revision=digest((source/'responses.py').read_bytes()))
+                      expected_revision=digest((source/'responses.py').read_bytes()),
+                      protocol=manifest['protocol'],stub_only=manifest['stub_only'],
+                      expected_files={name:digest((source/name).read_bytes()) for name in manifest['files']})
+        if row['environment']=='dev' and manifest['schema']==2:
+            context=source/'runtime-context.json'
+            if context.exists():config['development']=json.loads(context.read_text())
         atomic(directory/'config.json',encode(config))
         label=self.label(row)
         definition={'Label':label,'ProgramArguments':[sys.executable,'-B',str(Path(__file__).with_name('worker.py')),
@@ -103,17 +108,24 @@ class Manager:
         atomic(directory/'worker.plist',plistlib.dumps(definition))
         if self.job(row,'print').returncode:
             demand(self.job(row,'bootstrap').returncode==0,'worker_bootstrap')
-        until=time.monotonic()+15
+        until=time.monotonic()+(45 if manifest['schema']==2 else 15)
         while time.monotonic()<until:
             try:return self.health(row)
             except (OSError,ValueError,KeyError,Denied,http.client.HTTPException):time.sleep(.1)
         raise Denied('worker_readiness_timeout')
-    def deploy(self,manifest,files,source_sha,generation,environment='prod',expires=None,approve=None):
+    def deploy(self,manifest,files,source_sha,generation,environment='prod',expires=None,approve=None,runtime_context=None):
         manifest=validate(manifest);bundle=identity(manifest,files);app=manifest['app']
         demand(self.namespace!='com.taylor.carter-backend' or environment=='dev' or callable(approve),'approval_required')
         demand(environment in ('prod','dev') and type(generation) is int and generation>0,'deployment_identity')
         with self.lock:
             rows=self.rows(app,environment)
+            if runtime_context is not None:
+                demand(environment=='dev' and manifest['schema']==2,'dev_context_scope')
+                context_path=self.root/'dev'/bundle/'runtime-context.json'
+                if not context_path.exists() or json.loads(context_path.read_text())!=runtime_context:
+                    matching=next((r for r in rows if r['bundle']==bundle),None)
+                    demand(not matching or self.job(matching,'print').returncode!=0,'dev_context_requires_stop')
+                elif context_path.exists():runtime_context=None
             with self.db() as db:
                 current=db.execute('SELECT * FROM current WHERE app=? AND environment=?',(app,environment)).fetchone()
             demand(not current or generation>=current['generation'],'stale_generation')
@@ -122,11 +134,13 @@ class Manager:
             for retained in manifest['rollout']['retain_versions']:
                 demand(retained==manifest['version'] or any(r['version']==retained and r['state']!='failed' for r in rows),'retained_version_unavailable')
             # Syntax validation cannot execute imports or app code.
-            for name,raw in files.items():compile(raw,name,'exec')
+            for name,raw in files.items():
+                if name.endswith('.py'):compile(raw,name,'exec')
             old=next((r for r in rows if r['bundle']==bundle),None)
-            if current and current['bundle']==bundle and old and json.loads(old['manifest'])==manifest:
+            if current and current['bundle']==bundle and old and json.loads(old['manifest'])==manifest and runtime_context is None:
                 with self.db() as db:
                     db.execute('UPDATE current SET generation=? WHERE app=? AND environment=?',(generation,app,environment))
+                    if environment=='dev':db.execute('UPDATE release SET retire_at=? WHERE app=? AND environment=? AND bundle=?',(expires,app,environment,bundle))
                 return self.health(old)
             running=[r for r in self.rows() if self.job(r,'print').returncode==0]
             demand(old and self.job(old,'print').returncode==0 or
@@ -134,9 +148,10 @@ class Manager:
                     len(running)<8),'capacity_busy')
             source=self.root/('dev' if environment=='dev' else 'artifacts')/bundle
             source.mkdir(mode=0o700,exist_ok=True)
+            if runtime_context is not None:atomic(source/'runtime-context.json',encode(runtime_context))
             for name,raw in files.items():
                 path=source/name
-                if environment=='prod' and path.exists():demand(path.read_bytes()==raw,'artifact_corrupt')
+                if (environment=='prod' or manifest['schema']==2) and path.exists():demand(path.read_bytes()==raw,'artifact_corrupt')
                 else:atomic(path,raw)
             row=dict(app=app,environment=environment,bundle=bundle,version=manifest['version'],source_sha=source_sha,
                      generation=generation,manifest=encode(manifest).decode(),state=old['state'] if old and old['state'] in ('active','draining') else 'prepared',retire_at=old['retire_at'] if old else None,
@@ -220,12 +235,14 @@ class Manager:
             lease=db.execute('SELECT * FROM lease WHERE id=?',(lease_id,)).fetchone()
             demand(lease and lease['principal']==principal and lease['expires']>now and
                    (lease['app'],lease['environment'])==scope,'lease_denied')
-            row=db.execute('SELECT state FROM release WHERE app=? AND environment=? AND bundle=?',
+            row=db.execute('SELECT state,retire_at FROM release WHERE app=? AND environment=? AND bundle=?',
                            (*scope,lease['bundle'])).fetchone()
             demand(row and row['state'] in ('active','draining'),'bundle_unavailable')
             # Only a live, previously admitted consumer may continue past the
             # new-admission cutoff. A stopped/expired lease cannot resurrect it.
             expiry=now+seconds
+            if scope[1]=='dev' and row['retire_at'] is not None:expiry=min(expiry,row['retire_at'])
+            demand(expiry>now,'bundle_unavailable')
             db.execute('UPDATE lease SET expires=? WHERE id=?',(expiry,lease_id))
             return {'lease':lease_id,'bundle':lease['bundle'],'expires':expiry}
     def mark_serving(self,principal,lease_id,scope):
@@ -266,8 +283,8 @@ class Manager:
             connection.request('POST','/v1/transform',raw,{'Content-Type':'application/json'})
             response=connection.getresponse();data=response.read(8193)
             demand(len(data)<=8192,'response_too_large');value=json.loads(data)
-            demand(response.status==200 and value.get('stub') is True and
-                   value.get('backend',{}).get('bundle')==row['bundle'],'stub_unavailable')
+            demand(response.status==200 and value.get('backend',{}).get('bundle')==row['bundle'] and
+                   value.get('stub') is json.loads(row['manifest'])['stub_only'],'stub_unavailable')
             return value
         finally:
             connection.close()
