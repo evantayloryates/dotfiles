@@ -21,8 +21,8 @@ def run(config_path):
     from manager import atomic
     from policy import encode
     from service import read_json
-    lock=threading.RLock();busy=threading.Lock();stop=threading.Event()
-    state={'module':None,'revision':None,'reload_error':False,'cfg':None,'active':False}
+    lock=threading.RLock();stop=threading.Event()
+    state={'module':None,'revision':None,'reload_error':False,'cfg':None,'active':0}
     def reload():
         cfg=read_json(config_path.read_bytes());state['cfg']=cfg
         if state['revision']==cfg['revision']:return
@@ -35,7 +35,8 @@ def run(config_path):
             spec=importlib.util.spec_from_file_location(name+'.api',str(source/'api.py'))
             module=importlib.util.module_from_spec(spec);sys.modules[spec.name]=module;spec.loader.exec_module(module)
             if not callable(getattr(module,'handle',None)):raise ValueError('handler missing')
-            previous=state['revision'];state.update(module=module,revision=cfg['revision'],reload_error=False)
+            previous=state['revision'];old=state['module'];state.update(module=module,revision=cfg['revision'],reload_error=False)
+            if old and callable(getattr(old,'close',None)):old.close()
             if previous:
                 for key in list(sys.modules):
                     if key.startswith('carter_development_'+previous):del sys.modules[key]
@@ -45,11 +46,11 @@ def run(config_path):
     with lock:reload()
     class Handler(http.server.BaseHTTPRequestHandler):
         def log_message(self,*_):pass
-        def setup(self):super().setup();self.connection.settimeout(200)
+        def setup(self):super().setup();self.connection.settimeout(235)
         def reply(self,status,value):
             raw=encode(value);self.send_response(status);self.send_header('Content-Type','application/json')
             self.send_header('Content-Length',str(len(raw)));self.send_header('Cache-Control','no-store')
-            if status==429 and value.get('error')=='inference_busy':self.send_header('Retry-After','1')
+            if status==429 and value.get('error') in ('inference_busy','inference_queue_full'):self.send_header('Retry-After','1')
             self.end_headers()
             try:self.wfile.write(raw)
             except (BrokenPipeError,ConnectionResetError):pass
@@ -60,9 +61,22 @@ def run(config_path):
                 if not hmac.compare_digest(self.headers.get('Authorization',''),'Bearer '+cfg['token']):return self.reply(401,{'error':'unauthorized'})
                 if cfg['expires']<=time.time():return self.reply(410,{'error':'development_expired'})
                 if self.path!='/v1/infer':return self.reply(404,{'error':'not_found'})
-            if not busy.acquire(False):return self.reply(429,{'error':'inference_busy'})
+                rejected=state['active']>=cfg.get('http_concurrency',1)
+                if not rejected:state['active']+=1;module=state['module'];revision=state['revision']
+            if rejected:
+                # Drain a bounded valid body so bulk clients can receive the 429
+                # instead of failing mid-write when the peer closes early.
+                try:
+                    length=int(self.headers.get('Content-Length','0'))
+                    if not self.headers.get('Transfer-Encoding') and 0<length<=MAX_BODY:
+                        self.connection.settimeout(5)
+                        while length:
+                            chunk=self.rfile.read(min(65536,length))
+                            if not chunk:break
+                            length-=len(chunk)
+                except (ValueError,OSError):pass
+                return self.reply(429,{'error':'inference_busy'})
             try:
-                with lock:state['active']=True;module=state['module'];revision=state['revision']
                 if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type')!='application/json':return self.reply(400,{'error':'json_required'})
                 try:size=int(self.headers.get('Content-Length','0'))
                 except ValueError:return self.reply(400,{'error':'body_size'})
@@ -77,18 +91,24 @@ def run(config_path):
                 self.reply(status,result)
             except Exception:self.reply(503,{'error':'inference_unavailable'})
             finally:
-                with lock:state['active']=False
-                busy.release()
-    server=http.server.ThreadingHTTPServer(('127.0.0.1',0),Handler);server.daemon_threads=False
+                with lock:state['active']-=1
+    class Server(http.server.ThreadingHTTPServer):
+        # Python 3.9 defaults to five queued TCP handshakes, below our admitted
+        # HTTP concurrency. Absorb synchronized bursts before application limits.
+        request_queue_size=32
+    server=Server(('127.0.0.1',0),Handler);server.daemon_threads=False
     def ready():
         cfg=state['cfg'];atomic(cfg['ready'],encode({'pid':os.getpid(),'port':server.server_port,'session':cfg['session'],
-            'revision':state['revision'],'reload_error':state['reload_error']}))
+            'revision':state['revision'],'reload_error':state['reload_error'],'active_http':state['active'],
+            'app_metrics':state['module'].metrics() if callable(getattr(state['module'],'metrics',None)) else None}))
     ready();thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
     for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:stop.set())
     try:
         while not stop.wait(.4):
             with lock:reload();ready()
-    finally:server.shutdown();server.server_close()
+    finally:
+        server.shutdown();server.server_close()
+        if callable(getattr(state['module'],'close',None)):state['module'].close()
 
 
 if __name__=='__main__':

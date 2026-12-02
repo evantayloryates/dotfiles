@@ -60,13 +60,13 @@ def main():
             sys.path.insert(0,str(Path(__file__).resolve().parents[1]));import carter,shlex
             config=carter.host_config();carter.guard(config)
             command=shlex.join(['/usr/bin/python3','-B',str(BASE/'source/control.py'),'infer','--app',args.app,'--infer-stdin'])
-            result=subprocess.run(carter.ssh_args(config)+[command],input=raw,capture_output=True,timeout=210)
+            result=subprocess.run(carter.ssh_args(config)+[command],input=raw,capture_output=True,timeout=245)
             sys.stdout.buffer.write(result.stdout);raise SystemExit(result.returncode)
         status=local({'action':'dev-api-status','app':args.app})
         if not status['ok'] or not status['result']['running']:raise RuntimeError('development_unavailable')
         appdir=BASE/'development'/args.app
         cfg=json.loads((appdir/'config.json').read_text());ready=json.loads((appdir/'ready.json').read_text())
-        channel=http.client.HTTPConnection('127.0.0.1',ready['port'],timeout=195)
+        channel=http.client.HTTPConnection('127.0.0.1',ready['port'],timeout=230)
         try:
             channel.request('POST','/v1/infer',raw,{'Content-Type':'application/json','Authorization':'Bearer '+cfg['token']})
             reply=channel.getresponse();body=reply.read(2*1024*1024+1)

@@ -40,12 +40,15 @@ class Development:
             ready=json.loads((p/'ready.json').read_text())
             if ready['pid']==pid and ready['session']==cfg['session']:
                 value.update(running=cfg['expires']>time.time(),url='http://127.0.0.1:%d/v1/infer'%ready['port'],
-                             revision=ready['revision'],reload_error=ready['reload_error'])
+                             revision=ready['revision'],reload_error=ready['reload_error'],http_concurrency=cfg.get('http_concurrency',1),
+                             active_http=ready.get('active_http',0),app_metrics=ready.get('app_metrics'))
         except (OSError,ValueError,KeyError):pass
         return value
     def sync(self,app,manifest,encoded,ttl):
-        demand(type(manifest) is dict and set(manifest)=={'schema','app','entrypoint','files'} and
+        demand(type(manifest) is dict and set(manifest) in ({'schema','app','entrypoint','files'},{'schema','app','entrypoint','files','http_concurrency'}) and
                manifest['schema']==1 and manifest['app']==app and manifest['entrypoint']=='api.py','development_manifest')
+        http_concurrency=manifest.get('http_concurrency',1)
+        demand(type(http_concurrency) is int and 1<=http_concurrency<=16,'development_concurrency')
         names=manifest['files'];demand(type(names) is list and 1<=len(names)<=8 and len(names)==len(set(names)) and
               'api.py' in names and all(isinstance(n,str) and re.fullmatch(r'[a-z][a-z0-9_]*\.py',n) for n in names),'development_files')
         demand(type(encoded) is dict and set(encoded)==set(names) and type(ttl) is int and 1<=ttl<=7200,'development_request')
@@ -61,7 +64,7 @@ class Development:
         reuse=old if old and old['expires']>time.time() else None
         cfg={'app':app,'environment':'dev','source':str(source),'revision':revision,'files':names,
              'expires':time.time()+ttl,'session':reuse['session'] if reuse else uuid.uuid4().hex,
-             'token':reuse['token'] if reuse else secrets.token_urlsafe(32),'ready':str(p/'ready.json')}
+             'http_concurrency':http_concurrency,'token':reuse['token'] if reuse else secrets.token_urlsafe(32),'ready':str(p/'ready.json')}
         atomic(p/'config.json',encode(cfg))
         definition={'Label':self.label(app),'ProgramArguments':[sys.executable,'-B',str(Path(__file__).with_name('development_worker.py')),'--config',str(p/'config.json')],
             'RunAtLoad':True,'KeepAlive':True,'ThrottleInterval':3,'Umask':63,'WorkingDirectory':str(p),

@@ -59,6 +59,24 @@ class DevelopmentLifecycle(unittest.TestCase):
         limited=self.request({'rate':True});self.assertEqual(limited[0],429);self.assertNotIn('Retry-After',limited[2])
         with self.assertRaises(Denied):self.dev.sync('pics',dict(self.manifest,entrypoint='../other.py'),{},10)
         with self.assertRaises(Denied):self.dev.sync('pics',self.manifest,{'api.py':'eA=='},7201)
+    def test_parallel_http_and_reload_wait_for_every_request(self):
+        self.manifest['http_concurrency']=3;first=self.sync();answers=[]
+        threads=[threading.Thread(target=lambda:answers.append(self.request({'delay':1.2}))) for _ in range(3)]
+        for t in threads:t.start()
+        end=time.monotonic()+4
+        while time.monotonic()<end:
+            if self.dev.status('pics').get('active_http')==3:break
+            time.sleep(.02)
+        self.assertEqual(self.dev.status('pics')['active_http'],3)
+        # Even a body larger than a socket buffer must receive a structured 429.
+        self.assertEqual(self.request({'extra':'x'*130000})[0],429)
+        second=self.sync('B')
+        for t in threads:t.join(3)
+        self.assertEqual([a[1]['message'] for a in answers],['A']*3)
+        self.assertTrue(all(a[1]['backend']['revision']==first['revision'] for a in answers))
+        self.assertEqual(first['pid'],second['pid']);self.assertEqual(self.request({})[1]['message'],'B')
+        with self.assertRaises(Denied):self.dev.sync('pics',dict(self.manifest,http_concurrency=17),{},120)
+
     def test_explicit_stop_rotates_session_credential_on_restart(self):
         self.sync();path=self.dev.directory('pics')/'config.json';old=json.loads(path.read_text())
         self.dev.stop('pics');end=time.monotonic()+10
@@ -66,6 +84,18 @@ class DevelopmentLifecycle(unittest.TestCase):
         self.sync();new=json.loads(path.read_text())
         self.assertNotEqual(old['session'],new['session']);self.assertNotEqual(old['token'],new['token'])
         self.assertEqual(self.request({},token=old['token'])[0],401)
+
+    def test_synchronized_sixteen_connection_burst(self):
+        self.manifest['http_concurrency']=16;self.sync();barrier=threading.Barrier(16);answers=[];errors=[]
+        def one():
+            try:
+                barrier.wait(timeout=5);answers.append(self.request({'delay':.2})[0])
+            except Exception as error:errors.append(type(error).__name__)
+        threads=[threading.Thread(target=one) for _ in range(16)]
+        for thread in threads:thread.start()
+        for thread in threads:thread.join(8)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(errors,[]);self.assertEqual(sorted(answers),[200]*16)
 
     def test_controller_adopts_worker_and_cached_restart(self):
         first=self.sync();other=Development(self.root,self.dev.namespace);other.restore()

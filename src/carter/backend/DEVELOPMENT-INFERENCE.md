@@ -79,3 +79,28 @@ paths into master and accidentally trigger shared Railway production rollout.
   API stays up with bounded expiry. Private scratch/report retained for Taylor.
   Codex authentication remains native; no tokens, passwords, images or prompts
   are checked in. Provider/session retention settings are not redefined by this rig.
+
+## Batch/concurrency follow-up — active
+
+Taylor selected GPT-6.2-Sol as the default (low reasoning retained), requested an
+array of corresponding image/prompt inputs, and authorized parallel/bulk timing
+experiments on development. Production remains excluded.
+
+New contract: `{provider:codex_sub, items:[{id?,image:{media_type,base64},prompt}],
+model?,reasoning_effort?}`. Ordered item results carry IDs/indexes/statuses/text;
+whole-batch validation occurs before subscription work. Limits:16 items,8MiB
+aggregate decoded images,12MiB wire,8000 output characters/item. Shared app pool
+initially8 active native execs,32 outstanding jobs,30s queue deadline. Generic
+runner supports a declared1–16 HTTP requests and defers reload until every active
+request finishes. Independent provider limits are reported separately.
+
+Carter has8GiB RAM/8 CPUs. The bounded load generator sends fixed inputs over one
+SSH session and measures Carter-local HTTP (not repeated SSH handshakes), queue,
+provider time, native process RSS and system swap. Planned ramp1/2/4/8/16 requests,
+then4/8/16-image batches; stops increasing load on failure, provider rate limit or
+1.5GiB measured native-exec memory budget. No blind quota retries.
+
+Local app tests12, host development lifecycle6 and source/auth11 pass; latter two
+also passed on Carter. Live three-item/different-prompt smoke returned ordered
+Twitch/Brain/Discard in3464ms, default Sol/low. Development PID32017. Actual
+throughput measurements and final chosen controls are pending.

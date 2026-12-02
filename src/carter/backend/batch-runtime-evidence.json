@@ -1,0 +1,25 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "suite": "test_service.py",
+      "passed": true,
+      "summary": "es) ... ok\ntest_exact_blob_and_revision_are_required (__main__.SourceClosure) ... ok\ntest_provider_blob_corruption_rejected (__main__.SourceClosure) ... ok\ntest_symlink_rejected_before_read (__main__.SourceClosure) ... ok\ntest_wrong_file_identity_and_oversize_rejected (__main__.SourceClosure) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.040s\n\nOK\n"
+    },
+    {
+      "suite": "test_development.py",
+      "passed": true,
+      "summary": "elopmentLifecycle) ... ok\ntest_controller_adopts_worker_and_cached_restart (__main__.DevelopmentLifecycle) ... ok\ntest_explicit_stop_rotates_session_credential_on_restart (__main__.DevelopmentLifecycle) ... ok\ntest_parallel_http_and_reload_wait_for_every_request (__main__.DevelopmentLifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 6 tests in 9.522s\n\nOK\n"
+    }
+  ],
+  "install": {
+    "installed": true,
+    "changed": true,
+    "label": "com.taylor.carter-backend",
+    "listen": [
+      "127.0.0.1",
+      "100.86.45.87"
+    ],
+    "port": 8443
+  }
+}
