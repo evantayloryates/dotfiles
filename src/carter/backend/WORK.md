@@ -188,3 +188,11 @@ remains schema1. Real photo processing is still isolated development work. The
 Python buffered-stdin shutdown regression and exited-runner orphan were fixed
 in app-owned source;9 local fault cases pass with explicit exit-code assertions.
 No Plex setting or private media was changed.
+
+App-owned follow-on at yates.live development`060bc46` now has real synthetic
+private HTTPS/job-ticket/UploadThing/Carter/final-gallery/search evidence,
+55 local tests/9 disposable-schema DB cases and a physical Debug launch pass.
+The app's `docs/experimental-processing-v1.md` owns details and next steps.
+Actual native original transfer awaits Taylor's dev-storage budget/isolation choice.
+No production processing declaration/feature, database migration or Plex setting
+was changed. Current/serving remains`daf75184…`; task schema2 dev is stopped.
