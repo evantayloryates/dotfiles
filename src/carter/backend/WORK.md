@@ -196,3 +196,25 @@ The app's `docs/experimental-processing-v1.md` owns details and next steps.
 Actual native original transfer awaits Taylor's dev-storage budget/isolation choice.
 No production processing declaration/feature, database migration or Plex setting
 was changed. Current/serving remains`daf75184…`; task schema2 dev is stopped.
+
+### 2026-12-02 09:11 ET — requested clean pause
+
+Taylor explicitly paused before release. App-owned candidate8de8b61/PR60 is open
+with no auto-merge; final integrated PE review approved, exact-head CI46899460686
+already queued/running. Physical real-Clerk iPhone synthetic encrypted upload,
+app restart recovery, Carter OCR/visual analysis, optimized gallery/search and
+fixture deletion passed; no Photos assets read. Dedicated free yates.live-dev
+UploadThing app/credential is provisioned; production stays private. App checkpoint
+`apps/pics/docs/experimental-processing-v1.md` in yates.live-carter-v0 owns detail.
+
+Only additive production migration008 was applied/read back (photo count unchanged).
+Production admission remains off, gatewayf50d184 and Carter schema1daf75184… remain
+serving; no beta12 upload, merge, new production worker or Plex mutation. Temporary
+schema2 dev worker,10551, contexts and phone schemas removed; normal10550/Debug
+preserved, phone Home, XCTest keepaliveOFF for pause. Four synthetic dev objects
+observed absent; repeat own reservations after writer deadlines on resume.
+
+No polling, automatic deployment or resumption armed. Resume only on Taylor's cue:
+FIRST enable/verify iPhone keepalive, then read PR60 exact CI/trunk drift and follow
+app's staged reader/admission rollout, live tests and TestFlight12 delivery. Retain
+new reader after any per-photo-key writes. No runtime source changed in dotfiles.
