@@ -24,11 +24,14 @@ checkout/worktree rather than treating a stale feature branch as current policy.
 - For first setup, prove that an approved app declaration boots its first worker
   without an existing app-specific job. For changes, inspect current/serving
   versions and leases; preserve immutable production code and isolated hot reload.
-- The production release path remains trusted-stub v0. The opted-in, expiring
-  `dev-api` runner supports real app-owned inference; see
-  `backend/DEVELOPMENT-INFERENCE.md`. Do not treat development proof as a
-  production capability. Extend production contracts/tests before promoting
-  real processing, arbitrary executable artifacts or new state behavior.
+- Production supports trusted schema1 stubs and declared schema2 `job-ticket-v1`
+  bundles with hashed flat Python/Swift files. The ingress accepts only bounded
+  opaque tickets; app-owned code controls the fixed processing/callback contract.
+  Read the owning app's current declaration and release evidence. Do not add
+  arbitrary build hooks, commands, media mounts or database credentials. The
+  separate expiring `dev-api` experiments are not production proof; see
+  `backend/DEVELOPMENT-INFERENCE.md`. New capabilities still require contracts,
+  tests, exact CI and scoped live verification before activation.
 
 ## Favor convenient small-app iteration
 

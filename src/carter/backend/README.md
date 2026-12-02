@@ -1,9 +1,10 @@
 # Versioned Carter backends
 
 Dotfiles owns the machine service. App source and declarations belong beside the
-app in yates.live; the first working slice is `apps/pics/carter/`. The production bundle path
-still returns stubs. The opted-in development HTTP module runner now
-supports real app-owned inference; see [development inference](DEVELOPMENT-INFERENCE.md).
+app in yates.live; the first working slice is `apps/pics/carter/`. The installed runtime supports schema1 stubs and schema2 `job-ticket-v1` bundles.
+InFrame0.3.0 selects the latter for its experimental opt-in photo jobs; its app-owned
+processing docs/checkpoint define behavior and live evidence. Separate expiring
+HTTP inference experiments are described in [development inference](DEVELOPMENT-INFERENCE.md).
 Native Plex, its media paths and its supervisor are separate.
 
 Agent requests follow [Carter's operating instructions](../AGENTS.md) and the
@@ -29,7 +30,7 @@ The deployed Carter additionally binds its exact tailnet IP at TCP8443. It
 exposes no public/LAN port and has no network deployment command.
 
 For another app, add `apps/<app>/carter/release.json` and `responses.py` in
-yates.live, following Pics' strict v0 schema. The machine creates that app's
+yates.live, following the owning app's supported schema1 or schema2 declaration. The machine creates that app's
 first production job after exact master CI passes; no placeholder process or
 manual app-specific launchd job is necessary. A new app's consumer still needs
 one explicit machine-credential provisioning step and its app-owned client.
@@ -52,7 +53,9 @@ carter backend poll --app pics
 Development runs explicitly, expires within two hours, uses a separate mutable
 module directory and lease/job namespace, and hot reloads in the same process.
 Invalid source preserves the last good module. Production artifacts are immutable.
-No user photos, media mounts or app database credentials are exposed to the stub.
+The generic ingress receives no photo bytes, media mounts or app database
+credentials. A schema2 app worker may fetch its own encrypted input using a scoped
+job capability; that application behavior is not a general host-side file service.
 This is same-user separation for trusted code, not an operating-system sandbox.
 
 The collector polls master every30 seconds with Carter's installed nonexportable
@@ -81,11 +84,12 @@ retained; code/data deletion is a separate explicit policy.
 
 ## Evidence and limits
 
-The local schema2 `job-ticket-v1` candidate adds bounded background-job admission,
+Schema2 `job-ticket-v1` adds bounded background-job admission,
 hashed flat Python/Swift inventory and immutable development reload/drain. It is
-installed on Carter after40 native policy/auth/lifecycle tests; schema1 remains
-the production app contract. Schema2 processing is development-only until the
-app-owned integration/release gates pass.
+installed on Carter after40 native policy/auth/lifecycle tests. InFrame's
+source-owned0.3.0 production declaration passed exact master CI and prepared its
+schema2 worker automatically. App-owned processing and release evidence remain
+in yates.live; a generic worker ready signal alone is not a completed photo job.
 For schema2 dev, `--context-file /absolute/private.json` accepts only
 `{"origin":"https://<private-host>.ts.net:<port>","access_token":"<dev-token>"}`
 from a0600 file. The token goes over SSH/stdin to a private per-bundle snapshot,
@@ -98,9 +102,9 @@ checks on Carter. `dev-watch-evidence.json` records actual SSH watch/hot reload
 alongside production. `controller-recovery-evidence.json` records live controller
 SIGKILL recovery with unchanged application, Plex and caffeinate workers.
 
-The production bundle path does not claim real image processing, hostile-code
-isolation, shared writable migrations,
-queue durability, cross-machine disaster recovery or new cold-boot test is
-claimed. The prior signed/mTLS fixtures remain experiments; this v0 production
+The host does not claim hostile-code isolation, cross-machine disaster recovery
+or a new cold-boot test. Image processing, durable app queues, writable schema
+compatibility and account/consent rules are implemented and verified by each
+owning app, not inferred from the generic lifecycle tests. The prior signed/mTLS fixtures remain experiments; this v0 production
 path trusts exact approved master source over app-scoped authenticated Tailscale.
 Expanding executable capabilities needs its own contract and tests.

@@ -218,3 +218,36 @@ No polling, automatic deployment or resumption armed. Resume only on Taylor's cu
 FIRST enable/verify iPhone keepalive, then read PR60 exact CI/trunk drift and follow
 app's staged reader/admission rollout, live tests and TestFlight12 delivery. Retain
 new reader after any per-photo-key writes. No runtime source changed in dotfiles.
+
+### 2026-12-02 — InFrame0.3.0 production capability delivered
+
+Taylor resumed. App PR60 merged exact9e98a9f; required trunk46912498834 passed.
+The unattended collector automatically started schema2/job-ticket-v1 bundle
+15478fff29135ac656cdd800950508c71a2ff1abe6200a2f28954c1b74d380c8, version0.3.0,
+PID77292, while the previous serving worker remained protected. Public app bundle,
+resolved readiness and Carter serving pointer agreed before admission activation.
+After compatible-reader cutover and old-reader retirement, Railway47164ee0 enabled
+opt-in processing. A generated real production job completed in16,756ms; gateway
+claim/plan/commit200, optimized integrity/OCR search, invalid capability, actual
+synthetic grant revocation and visual withdrawal passed. This was server-seeded
+synthetic intake, not a real Clerk phone upload. App ledger owns full detail.
+
+Production fixture rows/final objects removed; three staging objects observed
+absent after writer deadlines, anonymous independent cleanup remains deliberately
+unsettled. Exact Carter fixture temporary directory/process receipts absent.
+Previous0.1.0/0.2.0/0.2.1 workers retired automatically after their leases/grace;
+0.3.0 remains active, Plex834 unchanged. No native Plex settings/media touched.
+
+TestFlight0.1.0(12) is processed, assigned only to existing Internal(1), installed
+and inventoried on Taylor's phone. Signed-in gallery, submitted empty search and
+three enabled/off Settings controls verified; preferences unchanged. Keepalive
+READY and left enabled, phone left in InFrame Settings. No new test runner/dev
+service/context/10551 remains. Normal10550 and Debug app preserved.
+
+A final disposable-DB backlog test exposed old absence rechecks starving fresh
+cleanup; app follow-up42b7c58/PR61 corrects only queue selection. PE approved,
+focused59/DB10 pass; exact CI/delivery being finished by the owning app. Carter
+bundle/source/PID stay unchanged for this gateway-only correction. Final app
+checkpoint will record the follow-up deployment. Rollback always retains the
+new reader and keys, disabling only admission. Personal PostHog query evidence
+remains limited by the required ZDR route, not bypassed through another account.
