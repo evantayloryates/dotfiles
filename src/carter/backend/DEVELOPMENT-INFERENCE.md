@@ -177,3 +177,35 @@ Requested expiring development API remains running. No production merge/deploy.
 Object experiment exact headbb4879039416a56f463f8ecf0c0ce9c343d92af8 passed
 required CI46807701670 (Pics29, selected Taylor job; shared/iOS skipped).
 Draft PR53 remains open/unmerged; private report retained; no pending work.
+
+## Main-body boundary correction
+
+Taylor confirmed the main cap body is the correct label extent. My earlier
+explanation of the broad cap/tassel proposal was too generous; it is incorrect
+for that contract. Preserve historical raw results, but use the accepted policy.
+
+App-only helper update adds per-target definitions and a fresh visual verifier
+with untrusted proposal overlay, accept/revise/abstain and consistent parsing.
+Twelve native subscription calls on development:11 photo calls plus blank-image
+control. Same label, explicit main-body/exclusions first pass0.950/0.964 overlap
+versus original0.529. Reviewer corrected oversized/undersized proposals; initially
+also revised a good one. Changed-condition two-normalized-unit tolerance then
+preserved the good proposal exactly and still corrected bad ones. Blank proposal
+control returned no object/abstain. Defined crop passes mapped back0.955/0.957.
+No green/reference coordinates were supplied to inference. This is one-photo
+regression evidence, not a correctness guarantee or calibrated acceptance score.
+No automatic server verification orchestration or segmentation was implemented.
+
+Draft PR53 app head23e5b17 includes helpers/tests/docs and sanitized evidence;
+Pics30/provider13 pass locally. Private inspected report:
+/Users/taylor/src/github/yates.live-carter-v0/.run/carter-boundary-review/report.html.
+Earlier report's cap interpretation corrected; original numeric data retained.
+Exact-head CI recorded below when done. No generic host or production code change.
+
+Post-run dev PID41534 is idle at unchanged app revision5fb72bee…; production
+A25101/C26867, Plex630/run1 and caffeinate618/run1 verified unchanged. Temporary
+headless browser removed; private reports retained. Production/Plex untouched.
+
+Boundary follow-up exact app head23e5b179d81e23f6d37a47f6941f5c13e32f7335
+passed required CI46809150034 (Pics30 and selected Taylor job; shared/iOS skipped).
+Draft PR53 stays unmerged. Reports/source published; no pending experiments.
