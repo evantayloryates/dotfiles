@@ -251,3 +251,12 @@ bundle/source/PID stay unchanged for this gateway-only correction. Final app
 checkpoint will record the follow-up deployment. Rollback always retains the
 new reader and keys, disabling only admission. Personal PostHog query evidence
 remains limited by the required ZDR route, not bypassed through another account.
+
+Final app follow-up PR61 merged50caeb4, exact trunk46917139652 passed; active Railway
+3b034d7f-7de6-4d4c-9946-21d729958162 SUCCESS and prior runtime REMOVED. Actual deployed
+sweeper rechecked all three own expired receipts, absence verified and settlement
+still honestly pending. All nine human hosts200; Carter bundle/PID77292 unchanged,
+Plex834 unchanged. Installed TestFlight12 submitted a non-content empty-result
+search, library refreshed, Settings restored. Three consent controls remain enabled
+and OFF; keepalive READY/on. No future work/resumption scheduled. App-owned release
+ledger records the separately unverified personal PostHog query/persistence path.
