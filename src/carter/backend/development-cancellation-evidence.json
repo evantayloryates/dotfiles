@@ -1,0 +1,6 @@
+{
+  "real_native_inference_started": true,
+  "cancel_http": 499,
+  "cancel_error": "provider_cancelled",
+  "inference_children_remaining": false
+}

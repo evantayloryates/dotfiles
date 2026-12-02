@@ -26,7 +26,7 @@ def install():
     BASE.mkdir(mode=0o700,parents=True,exist_ok=True);BASE.chmod(0o700)
     dest=BASE/'source';dest.mkdir(mode=0o700,exist_ok=True)
     changed=False
-    for name in ('policy.py','manager.py','worker.py','source.py','service.py','control.py','install.py'):
+    for name in ('policy.py','manager.py','worker.py','source.py','service.py','control.py','install.py','development.py','development_worker.py'):
         changed=write(dest/name,(SOURCE/name).read_bytes()) or changed
     config=BASE/'config.json'
     if not config.exists():

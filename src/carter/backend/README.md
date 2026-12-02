@@ -1,8 +1,10 @@
-# Versioned Carter backends — trusted stub runtime v0
+# Versioned Carter backends
 
 Dotfiles owns the machine service. App source and declarations belong beside the
 app in yates.live; the first working slice is `apps/pics/carter/`. All image
-responses are stubs. Native Plex, its media paths and its supervisor are separate.
+production responses are stubs. The opted-in development HTTP module runner now
+supports real app-owned inference; see [development inference](DEVELOPMENT-INFERENCE.md).
+Native Plex, its media paths and its supervisor are separate.
 
 Agent requests follow [Carter's operating instructions](../AGENTS.md) and the
 [yates.live service workflow](https://github.com/evantayloryates/yates.live/blob/master/docs/carter-services.md).
@@ -85,7 +87,8 @@ checks on Carter. `dev-watch-evidence.json` records actual SSH watch/hot reload
 alongside production. `controller-recovery-evidence.json` records live controller
 SIGKILL recovery with unchanged application, Plex and caffeinate workers.
 
-No real image processing, hostile-code isolation, shared writable migrations,
+The production bundle path does not claim real image processing, hostile-code
+isolation, shared writable migrations,
 queue durability, cross-machine disaster recovery or new cold-boot test is
 claimed. The prior signed/mTLS fixtures remain experiments; this v0 production
 path trusts exact approved master source over app-scoped authenticated Tailscale.

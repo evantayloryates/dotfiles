@@ -1,0 +1,18 @@
+{
+  "unauthenticated": 401,
+  "wrong_provider": 400,
+  "malformed": 400,
+  "unknown_route": 404,
+  "status": {
+    "app": "pics",
+    "desired_revision": "12d3fb16cc77012bdfef69167a44b865404b12c837b62a5bb22476588654927c",
+    "environment": "dev",
+    "expires": 1796181916.5227158,
+    "pid": 31419,
+    "reload_error": false,
+    "revision": "12d3fb16cc77012bdfef69167a44b865404b12c837b62a5bb22476588654927c",
+    "running": true,
+    "url": "http://127.0.0.1:58837/v1/infer"
+  },
+  "validation_recheck_needed": false
+}

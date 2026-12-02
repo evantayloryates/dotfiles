@@ -1,0 +1,29 @@
+{
+  "production_worker_pids": {
+    "0.1.0": 25101,
+    "0.2.1": 26867
+  },
+  "native_jobs": {
+    "com.taylor.carter-plex": {
+      "pid": 630,
+      "runs": 1
+    },
+    "com.taylor.caffeinate": {
+      "pid": 618,
+      "runs": 1
+    }
+  },
+  "dev": {
+    "app": "pics",
+    "desired_revision": "12d3fb16cc77012bdfef69167a44b865404b12c837b62a5bb22476588654927c",
+    "environment": "dev",
+    "expires": 1796181916.5227158,
+    "pid": 31419,
+    "reload_error": false,
+    "revision": "12d3fb16cc77012bdfef69167a44b865404b12c837b62a5bb22476588654927c",
+    "running": true,
+    "url": "http://127.0.0.1:58837/v1/infer"
+  },
+  "task_stage_removed": true,
+  "test_jobs_remaining": false
+}

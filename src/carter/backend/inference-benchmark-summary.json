@@ -1,0 +1,89 @@
+{
+  "requests": 36,
+  "images": 3,
+  "repeats": 2,
+  "configurations": [
+    {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "low",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 5509.0,
+      "median_provider_ms": 4912.5,
+      "min_wall_ms": 3747,
+      "max_wall_ms": 6761,
+      "median_output_tokens": 122.0,
+      "median_cached_input_tokens": 0.0
+    },
+    {
+      "model": "gpt-6-luna",
+      "reasoning_effort": "high",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 6131.5,
+      "median_provider_ms": 5516.0,
+      "min_wall_ms": 3847,
+      "max_wall_ms": 10011,
+      "median_output_tokens": 102.5,
+      "median_cached_input_tokens": 0.0
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "low",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 6421.5,
+      "median_provider_ms": 5826.0,
+      "min_wall_ms": 6016,
+      "max_wall_ms": 8004,
+      "median_output_tokens": 132.5,
+      "median_cached_input_tokens": 0.0
+    },
+    {
+      "model": "gpt-6.2-sol",
+      "reasoning_effort": "high",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 6760.5,
+      "median_provider_ms": 6098.0,
+      "min_wall_ms": 5151,
+      "max_wall_ms": 9423,
+      "median_output_tokens": 143.0,
+      "median_cached_input_tokens": 5312.0
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "low",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 7185.5,
+      "median_provider_ms": 6537.5,
+      "min_wall_ms": 6284,
+      "max_wall_ms": 8547,
+      "median_output_tokens": 146.0,
+      "median_cached_input_tokens": 0.0
+    },
+    {
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high",
+      "samples": 6,
+      "successful": 6,
+      "structured_json": 6,
+      "median_wall_ms": 8225.0,
+      "median_provider_ms": 7668.0,
+      "min_wall_ms": 6732,
+      "max_wall_ms": 8867,
+      "median_output_tokens": 164.0,
+      "median_cached_input_tokens": 0.0
+    }
+  ],
+  "originals_unchanged": true,
+  "latency_scope": "serial SSH + Carter HTTP + fresh native Codex exec; transcode measured separately",
+  "benchmark_revision": "f566c94bb8adc6b8994b351dde6a632d922046a95e4d56a0c556299c6f1adf24",
+  "all_same_revision": true
+}

@@ -24,8 +24,11 @@ checkout/worktree rather than treating a stale feature branch as current policy.
 - For first setup, prove that an approved app declaration boots its first worker
   without an existing app-specific job. For changes, inspect current/serving
   versions and leases; preserve immutable production code and isolated hot reload.
-- The installed runtime is a trusted-stub v0. Extend its contract and tests before
-  claiming real processing, arbitrary executable artifacts or new state behavior.
+- The production release path remains trusted-stub v0. The opted-in, expiring
+  `dev-api` runner supports real app-owned inference; see
+  `backend/DEVELOPMENT-INFERENCE.md`. Do not treat development proof as a
+  production capability. Extend production contracts/tests before promoting
+  real processing, arbitrary executable artifacts or new state behavior.
 
 ## Favor convenient small-app iteration
 

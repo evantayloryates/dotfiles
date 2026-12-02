@@ -24,6 +24,7 @@ import time
 import uuid
 
 from manager import Manager,atomic
+from development import Development
 from policy import Denied,APP,DIGEST,demand,encode,identity,validate
 
 
@@ -41,6 +42,7 @@ class Service:
     def __init__(self,config,source=None):
         self.config=config;self.root=Path(config['root']);self.manager=Manager(self.root,config['namespace'])
         self.stop=threading.Event();self.last_error=None;self.observed=None;self.source=source
+        self.development=Development(self.root,config['namespace'])
         self.poll_lock=threading.Lock()
     def poll(self):
         if not self.poll_lock.acquire(blocking=False):return
@@ -87,8 +89,13 @@ class Service:
             return self.manager.transform(principal['id'],match.group(1),body,scope=(app,environment))
         raise Denied('route_not_allowed')
     def admin(self,message):
-        demand(type(message) is dict and message.get('action') in ('status','dev-sync','dev-stop','dev-call','poll'),'admin_action')
+        demand(type(message) is dict and message.get('action') in ('status','dev-sync','dev-stop','dev-call','poll','dev-api-sync','dev-api-status','dev-api-stop'),'admin_action')
         app=message.get('app','pics');demand(APP.fullmatch(app),'app')
+        if message['action']=='dev-api-status':return self.development.status(app)
+        if message['action']=='dev-api-stop':return self.development.stop(app)
+        if message['action']=='dev-api-sync':
+            demand(set(message)=={'action','app','manifest','files','ttl_seconds'},'dev_fields')
+            return self.development.sync(app,message['manifest'],message['files'],message['ttl_seconds'])
         if message['action']=='status':return {'prod':self.manager.status(app,'prod'),'dev':self.manager.status(app,'dev'),'source_error':self.last_error}
         if message['action']=='dev-call':
             status=self.manager.status(app,'dev');demand(status['current'],'dev_unavailable')
@@ -135,7 +142,7 @@ def run(config):
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:raise SystemExit(78)
     service=Service(config)
-    service.manager.restore()
+    service.manager.restore();service.development.restore()
     class Admin(socketserver.StreamRequestHandler):
         def handle(self):
             self.connection.settimeout(30)
@@ -185,7 +192,7 @@ def run(config):
     threading.Thread(target=poll,daemon=True).start()
     try:
         while not service.stop.wait(1):
-            service.manager.tick()
+            service.manager.tick();service.development.tick()
             atomic(root/'status.json',encode({'pid':os.getpid(),'observed_source':service.observed,'source_error':service.last_error}))
     finally:
         for server in servers:server.shutdown();server.server_close()

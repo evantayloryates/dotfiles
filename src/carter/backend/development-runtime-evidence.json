@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "tests": [
+    {
+      "suite": "test_service.py",
+      "passed": true,
+      "summary": "ed (__main__.SourceClosure) ... ok\ntest_provider_blob_corruption_rejected (__main__.SourceClosure) ... ok\ntest_symlink_rejected_before_read (__main__.SourceClosure) ... ok\ntest_wrong_file_identity_and_oversize_rejected (__main__.SourceClosure) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.037s\n\nOK\n"
+    },
+    {
+      "suite": "test_development.py",
+      "passed": true,
+      "summary": "e) ... ok\ntest_bad_edit_last_good_and_expiry (__main__.DevelopmentLifecycle) ... ok\ntest_capacity_and_declared_source_bounds (__main__.DevelopmentLifecycle) ... ok\ntest_controller_adopts_worker_and_cached_restart (__main__.DevelopmentLifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 4 tests in 5.734s\n\nOK\n"
+    },
+    {
+      "suite": "test_manager.py",
+      "passed": true,
+      "summary": "rter_overlap_denies_new_consumers_but_live_gateway_can_renew (__main__.Lifecycle) ... ok\ntest_unchanged_component_advances_generation_without_restarting (__main__.Lifecycle) ... ok\ntest_worker_SIGKILL_restores_exact_bundle (__main__.Lifecycle) ... ok\n\n----------------------------------------------------------------------\nRan 16 tests in 9.130s\n\nOK\n"
+    }
+  ],
+  "install": {
+    "installed": true,
+    "changed": true,
+    "label": "com.taylor.carter-backend",
+    "listen": [
+      "127.0.0.1",
+      "100.86.45.87"
+    ],
+    "port": 8443
+  }
+}
