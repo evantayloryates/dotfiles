@@ -281,3 +281,46 @@ Owned report-browser profile removed; requested dev API/private artifacts retain
 Head schema2 exact app head625cd6466f5f1055c69976698e490c28989dc00e passed
 required CI46812018957 (Pics33, selected Taylor job; shared/iOS skipped).
 Draft PR53 stays open/unmerged; source and reports saved, no pending experiments.
+
+## Photo catalog first release and next experimental phase (2026-12-02)
+
+App source PR53 is merged as17ed3e4a9251c3140dbc9a011057899480f78065; exact
+required CI46826562793 passed. Railway5fc24727-bdba-4d34-a6af-6bfea36b843f
+reports SUCCESS on that SHA. This release adds opt-in native iPhone OCR, typed
+metadata/provenance, private lexical search and coarse diagnostics. It does not
+activate Carter production inference or temporary original staging. New tables
+from additive migration007 and search indexes were independently read back;
+photo count unchanged. Build11 uploaded, processed and assigned only to the
+existing internal TestFlight group. Paired inventory confirms live.yates.pics
+build11 installed; its final UI smoke is still under investigation, not passed.
+
+Physical Debug evidence:12 metadata/cloud-ID string round trips, eight EXIF
+orientations, one real full-size native OCR→optimized-copy preparation, and
+authenticated synthetic upload/restart/outbox/search/delete/consent restoration.
+Seven local DB tests include withdrawal/re-opt-in epochs, ownership, deletion
+tombstones and immutable acquisition context after rescans. PE plan/diff approved.
+The personal PostHog project529521 is now yates.live; source package stamps
+app_id/environment across PodSauce web/API/worker and isolated Pics diagnostics.
+A persisted synthetic pics/dev event was verified; production event readback pending.
+
+Carter dev module now uses fixed image-only catalog.py; no caller prompt. Source
+36f1cd61e2aaf4462f1f0cb576b2eb9fbf8af8321758defef47380d3c1efd411
+hot-reloaded successfully in PID41534. Production current/serving remains
+daf7518445c0941a0ee5d1edeb685b8ebd4cacc03ad0214b7e49626b263068d6
+(version0.2.1). Native Plex and original media were not modified.
+
+Taylor authorized experimental personal/family Codex processing after the first
+slice, with separate per-user consent and no paid API substitution. Next design:
+apps/pics/docs/experimental-processing-v1.md in worktree yates.live-carter-v0,
+branch ety/inframe-experimental-processing. It requires real schema2 ticket/worker
+admission rather than mislabeling processing as a stub, direct encrypted private
+UploadThing staging, attempt-scoped reservations/fences/cleanup and bounded
+recognition. PE review is active; no generic host or production capability change
+yet. User-facing release copy must omit backend implementation details; developer
+docs retain them and privacy/consent retains truthful data-use facts.
+
+Cleanup: private device reports and synthetic fixture receipts remain ignored
+under .run/catalog-device and .run/catalog-release. No original Photos asset was
+removed. The requested expiring Carter dev API and isolated laptop dev API remain
+running; no raw credential was persisted in source. An interrupted UI-test attempt
+was stopped before retrying after Taylor unlocked the phone.
