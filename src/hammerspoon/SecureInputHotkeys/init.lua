@@ -10,7 +10,9 @@
 -- path, so they gain no latency; the fallback costs about 60 ms.
 local M={}
 
-local KARABINER_CLI='/Library/Application Support/org.pqrs/Karabiner-Elements/bin/karabiner_cli'
+-- Karabiner 15+ ships its CLI in the app bundle. The former /Library path no
+-- longer exists, which silently broke the Secure Input fallback.
+local KARABINER_CLI='/Applications/Karabiner-Elements.app/Contents/Helpers/karabiner_cli'
 local VARIABLE='secure_input_fallback'
 local POLL_SECONDS=0.2
 
