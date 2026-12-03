@@ -213,6 +213,11 @@ its quick terminal.
 Command–Shift–4 copies a selection, or a window if you press Space before
 choosing the window. Add Control to either shortcut to save a file instead.
 Setup changes only these four screenshot entries and the Spotlight search entry.
+If the saved shortcuts look correct but a key press does nothing, run
+`python3 -B /Users/taylor/dotfiles/src/python/macos_symbolic_shortcuts.py --repair`
+to reload them into macOS. This also verifies the saved values afterward.
+Command–Shift–4 deliberately copies to the clipboard; Control–Command–Shift–4
+saves to the screenshot location configured in macOS.
 
 **Finder** — `AppleShowAllFiles` on, so dotfiles and other hidden entries are
 visible. Gated exactly like the Dock: `killall Finder` closes every open Finder

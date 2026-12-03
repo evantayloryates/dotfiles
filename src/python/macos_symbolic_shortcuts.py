@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Set Spotlight and screenshot shortcuts for the current macOS user."""
 
+import argparse
 import plistlib
 import subprocess
 
@@ -29,6 +30,12 @@ def current_shortcuts():
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--repair", action="store_true",
+        help="reload macOS shortcuts even when the saved values already match",
+    )
+    args = parser.parse_args()
     current = current_shortcuts()
     wanted = {}
     updates = []
@@ -44,6 +51,12 @@ def main():
             xml = plistlib.dumps(entry).decode()
             updates.extend((shortcut_id, xml[xml.index("<dict>"):xml.rindex("</dict>") + len("</dict>")]))
     if not updates:
+        if args.repair:
+            subprocess.run([ACTIVATE_SETTINGS, "-u"], check=True)
+            if any(current_shortcuts().get(shortcut_id) != entry for shortcut_id, entry in wanted.items()):
+                raise SystemExit("Shortcuts changed while reloading; run setup again")
+            print("Spotlight and screenshot shortcuts reloaded from verified preferences")
+            return
         print("Spotlight and screenshot shortcuts already configured")
         return
     subprocess.run([DEFAULTS, "write", DOMAIN, KEY, "-dict-add", *updates], check=True)
