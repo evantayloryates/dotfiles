@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-12-09.001
+
+- `zdr_ask` no longer fails with "did not respond to POST /session within 60s"
+  when the harness is slow to wake. Starting a question (connection check, new
+  session, sending the question) now shares a 4-minute window instead of 60
+  seconds per request.
+- A session the harness creates after its request timed out is found and used,
+  not left behind empty. If the question still cannot be sent, that empty
+  session is removed and the error says nothing ran and it is safe to ask again.
+- `zdr_read` on an empty session says it never received a question, instead of
+  calling it "not a de-identified zdr session".
+
 ## 2026-11-12.001
 
 - Guide: how to get label counts over client texts. The harness now has

@@ -14,6 +14,10 @@ Asking
   question must not be sent again: call `zdr_read` with `wait_seconds` to
   collect the answer. A follow-up on a busy session is refused for the same
   reason.
+- After an idle stretch the harness can take a few minutes just to start a
+  question while it pages back into memory; `zdr_ask` waits up to 4 minutes for
+  that. If it still says "too slow to start the question", nothing ran: ask
+  once more a minute later, and do not retry in a loop.
 - Follow up in the same conversation with the `session_id` from the answer.
   Sessions started in the ZDR Harness app cannot be continued or read here.
 - `format: "json"` returns `{answer, figures, filters, withheld}`.
