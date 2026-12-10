@@ -120,8 +120,12 @@ key) and `ZDR_HARNESS_PASSWORD` (web UI / API Basic auth, username `opencode`).
   it, returning a pointer to the app instead on a mismatch.
 - **The `zdr` answer rule.** The reply lands somewhere with neither zero data
   retention nor a BAA, so the agent prompt holds it to HIPAA Safe Harbor (45 CFR 164.514(b)(2)): none of the 18
-  identifier types, nothing that singles out one person, and no grouping under
-  11 people (CMS's cell-size policy). Within that line it is deliberately
+  identifier types, nothing that singles out one client, and no grouping under
+  11 clients (CMS's cell-size policy). Only clients are protected (2026-12-10):
+  coach and staff identity and work (ids, names, per-coach rows) go out in
+  full, and bare Kickoff database keys for clients (client, user, call, room
+  ids) go out with operational facts, never with health, insurance or free-text
+  content or in a list selected by a health value. Within that line it is deliberately
   generous: aggregates, catalogue and schema names, object IDs and console
   links (a BugSnag error ID names a record, not a person), device *model* names,
   verbatim exception messages with identifiers placeholdered, and stack frames

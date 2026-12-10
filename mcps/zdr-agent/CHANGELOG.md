@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10.001
+
+- Only clients are protected now. Answers can carry coach ids, names and
+  per-coach rows in full, with no 11-floor for coaches.
+- Answers can carry bare client, user, call and room ids with operational facts
+  (status, versions, errors, event times). Ids never come back next to health,
+  insurance or free-text content, or as a list chosen by a health value.
+
 ## 2026-12-09.001
 
 - `zdr_ask` no longer fails with "did not respond to POST /session within 60s"

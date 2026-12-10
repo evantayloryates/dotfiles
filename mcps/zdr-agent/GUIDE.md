@@ -20,6 +20,11 @@ Asking
   once more a minute later, and do not retry in a loop.
 - Follow up in the same conversation with the `session_id` from the answer.
   Sessions started in the ZDR Harness app cannot be continued or read here.
+- Answers can carry coach ids, names and per-coach rows, and bare client,
+  user, call and room ids with operational facts (status, versions, errors,
+  event times). Ask for them by name when you need them. Ids never come back
+  next to health or insurance content, or as a list chosen by a health value:
+  that comes back as a count.
 - `format: "json"` returns `{answer, figures, filters, withheld}`.
 - When an answer says a field was withheld, `zdr_open` shows the full session
   on Taylor's screen. Never try to get withheld data another way.
