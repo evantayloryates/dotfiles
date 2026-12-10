@@ -46,6 +46,10 @@ final class MainController: NSObject, NSWindowDelegate, WKNavigationDelegate, WK
     private var pollTimer: Timer?
     private var lastCheck = Date.distantPast
     private var webViewShown = false
+    // Failed checks in a row. A loaded page is kept until this reaches
+    // downAfter, so one slow answer no longer unloads what Taylor is reading.
+    private var failStreak = 0
+    private let downAfter = 3
     private var mainFrameStatus: Int?
     private var restarting = false
     private var alertedServers = Set<String>()
@@ -165,11 +169,18 @@ final class MainController: NSObject, NSWindowDelegate, WKNavigationDelegate, WK
             return
         }
         if snapshot.reachable && snapshot.healthy {
+            failStreak = 0
             if !webViewShown { showWebView() }
             restarting = false
             alertBrokenServers(snapshot)
         } else if !restarting {
-            showPlaceholder()
+            failStreak += 1
+            if webViewShown && failStreak < downAfter {
+                AppLog.write("health check failed (\(failStreak)/\(downAfter)); keeping the page")
+                statusText.stringValue = "Slow to respond · checking again"
+            } else {
+                showPlaceholder()
+            }
         }
         schedulePoll(interval: snapshot.allGood ? 30 : 5)
     }

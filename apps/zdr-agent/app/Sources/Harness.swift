@@ -252,7 +252,9 @@ final class HealthClient: NSObject, URLSessionTaskDelegate {
     private let credential: URLCredential
     private lazy var session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 5
+        // Under memory pressure the harness can take well over 5 s to answer
+        // while it pages back in; a short timeout read that as "down".
+        config.timeoutIntervalForRequest = 20
         config.urlCache = nil
         config.httpCookieStorage = nil
         config.connectionProxyDictionary = [:]

@@ -12,6 +12,17 @@ const WORK_DIR = process.env.ZDR_HARNESS_WORK_DIR || `${process.env.HOME}/.zdr-h
 // limit, so the caller gets "still running" rather than a dead tool call.
 const ASK_TIMEOUT_MS = Number(process.env.ZDR_ASK_TIMEOUT_MS || 9 * 60 * 1000)
 const REQUEST_TIMEOUT_MS = Number(process.env.ZDR_REQUEST_TIMEOUT_MS || 60 * 1000)
+// Starting a run (connection check, new session, sending the question) shares
+// this window. After an idle stretch on a Mac under memory pressure, macOS has
+// compressed or swapped most of the harness out, and its first requests can
+// each take a minute or more while it pages back in (2026-12-09: 34 s for
+// GET /mcp, then POST /session past 60 s; the session was created anyway and
+// left behind empty). The harness is slow then, not down, so these requests
+// wait as long as the window allows instead of failing at REQUEST_TIMEOUT_MS.
+const SETUP_TIMEOUT_MS = Number(process.env.ZDR_SETUP_TIMEOUT_MS || 4 * 60 * 1000)
+// How long to look for a session the harness created after its request timed out.
+const ADOPT_MS = Number(process.env.ZDR_ADOPT_MS || 20 * 1000)
+const ADOPT_POLL_MS = Math.min(1000, Math.max(ADOPT_MS / 5, 10))
 const POLL_MS = Number(process.env.ZDR_POLL_MS || 2000)
 // A run can read as idle just before its messages land, or just after a step.
 const SETTLE_MS = Number(process.env.ZDR_SETTLE_MS || 30 * 1000)
@@ -34,11 +45,15 @@ export class HarnessError extends Error {
   expected = true
 }
 
+export class HarnessTimeout extends HarnessError {}
+
 // Every request is short. Never hold one open for a whole run: fetch gives up
-// on response headers after 300 s, whatever signal it was handed.
-export async function harness(method, path, { body, signal } = {}) {
+// on response headers after 300 s, whatever signal it was handed, so no
+// timeoutMs may exceed that.
+export async function harness(method, path, { body, signal, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
   let res
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  const limitMs = Math.max(1, Math.min(timeoutMs, 290 * 1000))
+  const timeout = AbortSignal.timeout(limitMs)
   try {
     res = await fetch(`${BASE_URL}${path}`, {
       method,
@@ -52,7 +67,7 @@ export async function harness(method, path, { body, signal } = {}) {
     })
   } catch (err) {
     if (signal?.aborted) throw err
-    if (timeout.aborted) throw new HarnessError(`ZDR harness did not respond to ${method} ${path} within ${Math.round(REQUEST_TIMEOUT_MS / 1000)}s.`)
+    if (timeout.aborted) throw new HarnessTimeout(`ZDR harness did not respond to ${method} ${path} within ${Math.round(limitMs / 1000)}s.`)
     throw new HarnessError(
       `ZDR harness is not reachable at ${BASE_URL} (${err.cause?.code || err.message}). ` +
         'Check it with: zdr-harness status'
@@ -68,8 +83,8 @@ export async function harness(method, path, { body, signal } = {}) {
 // A single broken server does not block the question: an Amplitude answer
 // should not fail because CloudWatch is down. Only a harness with nothing
 // connected is a hard failure.
-async function ensureMcpConnected(signal) {
-  let status = await harness('GET', '/mcp', { signal })
+async function ensureMcpConnected(signal, remaining = () => REQUEST_TIMEOUT_MS) {
+  let status = await harness('GET', '/mcp', { signal, timeoutMs: remaining() })
   const names = Object.keys(status || {})
   if (!names.length) throw new HarnessError('ZDR harness reports no MCP servers at all.')
 
@@ -105,15 +120,95 @@ export function scrub(text) {
     .replace(/(?<![\w.])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\w.])/g, '[redacted-phone]')
 }
 
+// Time left in the setup window, never under one normal request.
+const setupClock = () => {
+  const deadline = Date.now() + SETUP_TIMEOUT_MS
+  return () => Math.max(deadline - Date.now(), REQUEST_TIMEOUT_MS)
+}
+
+const setupFailed = (err) =>
+  new HarnessError(
+    `${err.message} The harness was too slow to start the question within ${Math.round(SETUP_TIMEOUT_MS / 1000)}s ` +
+      '(usually the Mac is short of memory and the harness is paging back in after being idle). ' +
+      'Nothing ran, so it is safe to ask again in a minute. Check it with: zdr-harness status'
+  )
+
+// POST /session is not idempotent and the harness keeps working after a timed-
+// out request, so a slow create can still land a session. Find it by its
+// unique title and use it rather than leave it behind empty.
+async function adoptCreated(title, since, signal) {
+  const deadline = Date.now() + ADOPT_MS
+  while (Date.now() < deadline) {
+    const sessions = await harness('GET', '/session?limit=20', { signal }).catch(() => [])
+    const mine = sessions?.find?.((s) => s.title === title && (s.time?.created ?? 0) >= since - 5000)
+    if (mine) return mine
+    await sleep(ADOPT_POLL_MS, signal)
+  }
+  return null
+}
+
+async function createSession(question, signal, remaining) {
+  // The tag keeps two identical questions asked at once from adopting each other's session.
+  const tag = Math.random().toString(36).slice(2, 8)
+  const title = `zdr-agent: ${question.slice(0, 60)} [${tag}]`
+  const since = Date.now()
+  try {
+    return (await harness('POST', '/session', { body: { title }, signal, timeoutMs: remaining() })).id
+  } catch (err) {
+    if (!(err instanceof HarnessTimeout)) throw err
+    const adopted = await adoptCreated(title, since, signal)
+    if (adopted) {
+      log(`adopted ${adopted.id} after POST /session timed out`)
+      return adopted.id
+    }
+    throw setupFailed(err)
+  }
+}
+
+// Same for prompt_async: after a timeout, the question may have landed anyway.
+async function sendQuestion(sessionId, body, before, signal, remaining) {
+  try {
+    await harness('POST', `/session/${encodeURIComponent(sessionId)}/prompt_async`, { body, signal, timeoutMs: remaining() })
+  } catch (err) {
+    if (!(err instanceof HarnessTimeout)) throw err
+    const deadline = Date.now() + ADOPT_MS
+    while (Date.now() < deadline) {
+      const messages = await listMessages(sessionId, signal).catch(() => [])
+      if (messages.some((m) => m.info?.role === 'user' && !before.has(m.info?.id))) return
+      await sleep(ADOPT_POLL_MS, signal)
+    }
+    throw setupFailed(err)
+  }
+}
+
+// A session this call created that never got its question holds nothing:
+// remove it so it does not sit in the list as an unreadable, empty session.
+async function discardEmpty(sessionId) {
+  try {
+    const messages = await listMessages(sessionId)
+    if (messages.length) return
+    await harness('DELETE', `/session/${encodeURIComponent(sessionId)}`)
+    log(`removed empty session ${sessionId} after a failed start`)
+  } catch (err) {
+    log(`could not remove empty session ${sessionId}:`, err.message)
+  }
+}
+
 export async function ask({ question, session_id, format }, signal) {
-  const degraded = await ensureMcpConnected(signal)
+  const remaining = setupClock()
+  let degraded
+  try {
+    degraded = await ensureMcpConnected(signal, remaining)
+  } catch (err) {
+    throw err instanceof HarnessTimeout ? setupFailed(err) : err
+  }
   let sessionId = session_id
 
   // A session started in the app answers without de-identification. Refuse to
   // continue one here rather than relay its reply.
   if (sessionId) {
     if (!SESSION_ID.test(sessionId)) throw new HarnessError(`"${sessionId}" is not a session id`)
-    const existing = await harness('GET', `/session/${encodeURIComponent(sessionId)}`, { signal })
+    const existing = await harness('GET', `/session/${encodeURIComponent(sessionId)}`, { signal, timeoutMs: remaining() })
     if (existing?.agent && existing.agent !== ZDR_AGENT) {
       throw new HarnessError(
         `Session ${sessionId} belongs to the "${existing.agent}" agent, which answers in full detail for the ` +
@@ -122,20 +217,15 @@ export async function ask({ question, session_id, format }, signal) {
           '\nAsk a fresh question instead and a new de-identified session will be created.'
       )
     }
-    if (await isBusy(sessionId, signal)) {
+    if (await isBusy(sessionId, signal, remaining())) {
       throw new HarnessError(
         `Session ${sessionId} is still working on the last question. Collect that answer first with zdr_read and wait_seconds.`
       )
     }
   }
 
-  if (!sessionId) {
-    const session = await harness('POST', '/session', {
-      body: { title: `zdr-agent: ${question.slice(0, 60)}` },
-      signal,
-    })
-    sessionId = session.id
-  }
+  const created = !sessionId
+  if (created) sessionId = await createSession(question, signal, remaining)
 
   const text =
     format === 'json'
@@ -143,11 +233,14 @@ export async function ask({ question, session_id, format }, signal) {
         '"answer" (string), "figures" (object of named numbers), "filters" (object: project, date range, ' +
         'any filters applied), "withheld" (array of field names you could not include under the answer rule).'
       : question
-  const before = new Set((session_id ? await listMessages(sessionId, signal) : []).map((m) => m.info?.id))
-  await harness('POST', `/session/${encodeURIComponent(sessionId)}/prompt_async`, {
-    body: { agent: ZDR_AGENT, parts: [{ type: 'text', text }] },
-    signal,
-  })
+  let before
+  try {
+    before = new Set((created ? [] : await listMessages(sessionId, signal, remaining())).map((m) => m.info?.id))
+    await sendQuestion(sessionId, { agent: ZDR_AGENT, parts: [{ type: 'text', text }] }, before, signal, remaining)
+  } catch (err) {
+    if (created && !signal?.aborted) await discardEmpty(sessionId)
+    throw err instanceof HarnessTimeout ? setupFailed(err) : err
+  }
 
   const reply = await waitForRun(sessionId, ASK_TIMEOUT_MS, signal, (messages) => {
     const asked = messages.find((m) => m.info?.role === 'user' && !before.has(m.info?.id))
@@ -174,11 +267,11 @@ export async function ask({ question, session_id, format }, signal) {
   )
 }
 
-const listMessages = async (sessionId, signal) =>
-  (await harness('GET', `/session/${encodeURIComponent(sessionId)}/message`, { signal })) || []
+const listMessages = async (sessionId, signal, timeoutMs) =>
+  (await harness('GET', `/session/${encodeURIComponent(sessionId)}/message`, { signal, timeoutMs })) || []
 
-async function isBusy(sessionId, signal) {
-  const status = await harness('GET', '/session/status', { signal })
+async function isBusy(sessionId, signal, timeoutMs) {
+  const status = await harness('GET', '/session/status', { signal, timeoutMs })
   const type = status?.[sessionId]?.type
   return Boolean(type && type !== 'idle')
 }
@@ -271,6 +364,14 @@ export async function readSession(sessionId, signal, { waitSeconds = 0 } = {}) {
   checkId(sessionId)
   const session = await harness('GET', `/session/${encodeURIComponent(sessionId)}`, { signal })
   let messages = await listMessages(sessionId, signal)
+  // An empty session never got its question (a start that timed out before the
+  // 2026-12-09 fix left these behind). Nothing ran in it, so there is nothing
+  // to protect and nothing to read.
+  if (!messages.length && !session?.agent) {
+    throw new HarnessError(
+      `Session ${sessionId} never received a question: its start timed out and nothing ran in it. Ask again with zdr_ask.`
+    )
+  }
   // Fail closed: the session must be positively owned by the zdr agent, and
   // every reply in it must be the zdr agent's. A missing field refuses.
   const refuseUnlessZdr = () => {

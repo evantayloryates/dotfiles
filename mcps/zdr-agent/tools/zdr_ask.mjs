@@ -8,7 +8,7 @@ export default {
     'PostHog product data, production Lambda logs in CloudWatch, the live production database and call transcripts, ' +
     'or Slack (including #rd-bugs-and-feature-requests, which is read only through this tool, never the Slack connector). ' +
     'The harness runs the tool calls on a ZDR OpenAI key and returns only a de-identified answer ' +
-    '(counts, rates, error classes, object IDs, links; never user identifiers or raw payloads). ' +
+    '(counts, rates, error classes, object IDs, links, coach details, and bare client, call and room ids with operational facts; never names or contact details for clients, health content next to an id, or raw payloads). ' +
     'Pass session_id from a previous answer to ask a follow-up in the same conversation. ' +
     'Answers can take many minutes. If it says "Still running", do not ask again: collect the answer with zdr_read and wait_seconds.',
   inputSchema: {
