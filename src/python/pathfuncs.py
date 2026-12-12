@@ -42,6 +42,7 @@ KICKOFF_CONTAINER = 'code --folder-uri vscode-remote://ssh-remote+kickoff.devpod
 
 CONFIG = [
   p('app',         '/Applications',                     'open'), # TODO: link all app dirs /Applications, /System/Applications, /System/Applications/Utilities, /System/Library/CoreServices/Applications/
+  p('beach-maze',  '~/Documents/beach-maze',            'cd', aliases=['beach', 'maze', 'bm', 'beachmaze', 'bmaze']),
   p('carter',      '$DOTFILES_DIR/src/carter',           'cd',
     commands={'help': '"$DOTFILES_DIR/bin/carter" --help', '--help': '"$DOTFILES_DIR/bin/carter" --help',
               **{name: '"$DOTFILES_DIR/bin/carter" ' + name + ' <args>'
