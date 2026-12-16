@@ -1,0 +1,106 @@
+#!/bin/bash
+# credential_process for the AWS profile `kickoff-prod` (Kickoff account
+# 414993717154, IAM user `taylor`).
+#
+# The long-term access key and the MFA seed live only in 1Password
+# ("AWS: Kickoff", Kickoff vault, personal account). This helper trades them
+# for a 12-hour MFA session (sts get-session-token) and caches that session,
+# so the 1Password broker is asked about twice a day rather than on every
+# `aws` call. MFA matters: session credentials without it cannot call IAM,
+# which scoped-role.sh needs.
+#
+# Output: the credential_process JSON (Version 1) on stdout. Errors go to
+# stderr and never include a secret. Never run this under `bash -x`.
+#
+# Cache: ~/Library/Caches/aws-kickoff-prod/ (0700). It holds only the
+# short-lived session, never the long-term key. Delete it to force a refresh.
+#
+# The op calls run one at a time on purpose: the broker serves one request at
+# a time, and two op calls in one pipeline can deadlock it.
+set +x
+set -u
+umask 077
+
+OP=/Users/taylor/dotfiles/bin/op
+AWS=/opt/homebrew/bin/aws
+JQ=/opt/homebrew/bin/jq
+[ -x "$AWS" ] || AWS=/usr/local/bin/aws
+[ -x "$JQ" ] || JQ=/usr/bin/jq
+
+OP_ACCOUNT=7VFHSPIKIVERNPF7AU5VCUIJII
+OP_VAULT=Kickoff
+OP_ITEM=ahch2ixzbbtsxuow7fuo4ne6ay
+MFA_SERIAL=arn:aws:iam::414993717154:mfa/taylor-1password
+DURATION=43200      # 12 hours
+REFRESH_MARGIN=900  # refresh when less than 15 minutes remain
+
+CACHE_DIR="$HOME/Library/Caches/aws-kickoff-prod"
+CACHE_JSON="$CACHE_DIR/session.json"
+CACHE_EXP="$CACHE_DIR/session.expires-epoch"
+LOCK_DIR="$CACHE_DIR/refresh.lock"
+
+export OP_BROKER_CALLER="${OP_BROKER_CALLER:-aws-kickoff-prod-creds}"
+
+die() { printf 'aws-kickoff-prod-creds: %s\n' "$*" >&2; exit 1; }
+
+cache_valid() {
+  [ -s "$CACHE_JSON" ] && [ -s "$CACHE_EXP" ] || return 1
+  local exp now
+  exp=$(cat "$CACHE_EXP" 2>/dev/null) || return 1
+  case "$exp" in ''|*[!0-9]*) return 1 ;; esac
+  now=$(date +%s)
+  [ $((exp - now)) -gt "$REFRESH_MARGIN" ]
+}
+
+if cache_valid; then cat "$CACHE_JSON"; exit 0; fi
+
+mkdir -p "$CACHE_DIR" && chmod 700 "$CACHE_DIR" || die "cannot create $CACHE_DIR"
+
+# One refresher at a time. Others wait for its result; a lock older than
+# 2 minutes is left over from a killed run and is cleared.
+waited=0
+until mkdir "$LOCK_DIR" 2>/dev/null; do
+  if cache_valid; then cat "$CACHE_JSON"; exit 0; fi
+  lock_age=$(( $(date +%s) - $(stat -f %m "$LOCK_DIR" 2>/dev/null || date +%s) ))
+  if [ "$lock_age" -gt 120 ]; then rmdir "$LOCK_DIR" 2>/dev/null; continue; fi
+  [ "$waited" -ge 90 ] && die "timed out waiting for another refresh"
+  sleep 1; waited=$((waited + 1))
+done
+trap 'rmdir "$LOCK_DIR" 2>/dev/null' EXIT
+if cache_valid; then cat "$CACHE_JSON"; exit 0; fi
+
+ref() { printf 'op://%s/%s/CLI access key/%s' "$OP_VAULT" "$OP_ITEM" "$1"; }
+AK=$("$OP" read "$(ref aws_access_key_id)" --account "$OP_ACCOUNT" 2>/dev/null) || die "1Password read failed (access key id); is 1Password unlocked? Run: op-audit status"
+SK=$("$OP" read "$(ref aws_secret_access_key)" --account "$OP_ACCOUNT" 2>/dev/null) || die "1Password read failed (secret); is 1Password unlocked? Run: op-audit status"
+
+get_session() {
+  local code
+  code=$("$OP" item get "$OP_ITEM" --account "$OP_ACCOUNT" --vault "$OP_VAULT" --otp 2>/dev/null) || return 2
+  case "$code" in [0-9][0-9][0-9][0-9][0-9][0-9]) ;; *) return 2 ;; esac
+  env -i HOME="$HOME" PATH=/usr/bin:/bin \
+    AWS_ACCESS_KEY_ID="$AK" AWS_SECRET_ACCESS_KEY="$SK" AWS_REGION=us-west-1 \
+    AWS_CONFIG_FILE=/dev/null AWS_SHARED_CREDENTIALS_FILE=/dev/null \
+    "$AWS" sts get-session-token --serial-number "$MFA_SERIAL" --token-code "$code" \
+      --duration-seconds "$DURATION" --output json 2>/dev/null
+}
+
+OUT=$(get_session)
+if [ -z "$OUT" ]; then
+  # A code is accepted once; if this window's code was just used (a console
+  # sign-in, another machine), wait for the next 30-second window.
+  sleep $(( 31 - $(date +%s) % 30 ))
+  OUT=$(get_session)
+fi
+AK=; SK=
+[ -n "$OUT" ] || die "sts get-session-token failed (MFA code or key rejected)"
+
+RESULT=$(printf '%s' "$OUT" | "$JQ" -c '.Credentials | {Version: 1, AccessKeyId, SecretAccessKey, SessionToken, Expiration}') || die "unexpected STS response"
+OUT=
+EXP_ISO=$(printf '%s' "$RESULT" | "$JQ" -r .Expiration)
+EXP_BASE=${EXP_ISO%%+*}; EXP_BASE=${EXP_BASE%Z}; EXP_BASE=${EXP_BASE%%.*}
+EXP_EPOCH=$(TZ=UTC date -j -f '%Y-%m-%dT%H:%M:%S' "$EXP_BASE" +%s 2>/dev/null) || die "cannot parse expiration"
+
+tmp=$(mktemp "$CACHE_DIR/.session.XXXXXX") || die "mktemp failed"
+printf '%s' "$RESULT" > "$tmp" && mv -f "$tmp" "$CACHE_JSON"
+printf '%s' "$EXP_EPOCH" > "$CACHE_EXP"
+printf '%s' "$RESULT"
