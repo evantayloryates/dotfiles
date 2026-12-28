@@ -48,3 +48,17 @@ samples, check login and an approved no-op end-to-end worker probe, and
 repeat after each fix. Never use an unverified SSH host key as a recovery
 shortcut. Tests of the observer itself run with
 `python3 -B ~/dotfiles/src/piper/test_recovery.py`.
+
+### Screen Sharing and sleep on Piper
+
+During provisioning, run `sh src/piper/screen-sharing.sh` on Piper from an
+admin account. Like Carter, Piper advertises Standard only. Piper also sets
+`RestoreMachineState=false` to avoid relocking on disconnect. This can leave
+the physical desktop unlocked in the office. A deliberate lock can still
+require credentials. Verify by closing the viewer and running `piper vnc`
+again from Penelope. Confirm the same desktop appears without any clicks.
+
+Taylor's two KeepAlive and RunAtLoad launch agents are com.kickoff.piper.awake
+(`caffeinate -is`) and com.kickoff.piper.display (`caffeinate -dm`). Together
+they cover Carter's `-dims`. Check `pmset -g assertions` on AC power for all
+four assertions. These prevent idle sleep independently of session locking.

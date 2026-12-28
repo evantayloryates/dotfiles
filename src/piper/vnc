@@ -41,6 +41,8 @@ end tell
 APPLESCRIPT
   then exit 0; fi
 fi
+# Piper offers Standard only. A generic type dialog has no host identity,
+# so leave it alone if another connection is in progress.
 open "vnc://$account@$host"
 # Only handle the specific Piper chooser. Never press the default button
 # (which can ask to view another user's session), or touch a password.
@@ -53,8 +55,9 @@ on run argv
       if exists process "Screen Sharing" then
         tell process "Screen Sharing"
           repeat with w in windows
-            if name of w is "piper" or name of w starts with "piper – " then return "opened: piper"
+            -- A transient connection window may disappear during enumeration.
             try
+              if name of w is "piper" or name of w starts with "piper – " then return "opened: piper"
               if exists (static text of w whose value contains endpoint) then
                 repeat with groupRef in radio groups of w
                   repeat with opt in radio buttons of groupRef
@@ -63,10 +66,6 @@ on run argv
                       click opt
                       if value of opt is 1 then click button "Connect" of w
                       return "Connecting to Piper as " & loginName
-                    end if
-                    if labelText is "Standard" then
-                      click opt
-                      if value of opt is 1 then click button "Continue" of w
                     end if
                   end repeat
                 end repeat
