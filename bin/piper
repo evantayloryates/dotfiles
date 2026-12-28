@@ -1,0 +1,48 @@
+#!/bin/zsh
+set -eu
+root=${0:A:h:h}
+host=100.83.162.46
+user=taylor
+key=$HOME/.ssh/piper
+cmd=${1:-help}
+(( $# == 0 )) || shift
+case $cmd in
+  help|-h|--help) echo "usage: piper vnc [--check] | ssh [command ...] | check | public-key"; exit ;;
+  public-key) cat "$key.pub"; exit ;;
+  vnc|ssh|check) ;;
+  *) echo "unknown piper command: $cmd" >&2; exit 2 ;;
+esac
+# Never send a saved login to a reused IP on another tailnet.
+python3 - "$host" <<'PYTHON' || exit 1
+import json, subprocess, sys
+try:
+    state = json.loads(subprocess.check_output(["tailscale","status","--json"],stderr=subprocess.DEVNULL))
+except (OSError, ValueError, subprocess.CalledProcessError):
+    sys.exit("piper: cannot read Tailscale status. Check the Tailscale CLI.")
+if state.get("BackendState") != "Running" or (state.get("CurrentTailnet") or {}).get("Name") != "trainwithkickoff.com":
+    sys.exit("piper: switch to trainwithkickoff.com in Tailscale first.")
+if not any(sys.argv[1] in peer.get("TailscaleIPs",[]) and "tag:piper" in (peer.get("Tags") or [])
+           for peer in (state.get("Peer") or {}).values()):
+    sys.exit("piper: tagged device missing at expected address. Check Tailscale access.")
+PYTHON
+if [[ $cmd == vnc && $# == 0 ]]; then
+  exec "$root/src/piper/vnc" "$host" "$user"
+fi
+if [[ $cmd == vnc && $* != --check ]]; then echo 'usage: piper vnc [--check]' >&2; exit 2; fi
+if [[ $cmd == ssh ]]; then
+  exec ssh -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o HostKeyAlgorithms=ssh-ed25519 -o ForwardAgent=no -o ConnectTimeout=6 -i "$key" "$user@$host" "$@"
+fi
+python3 - "$cmd" "$host" <<'PY'
+import socket, sys
+failed = False
+for port, prefix in [(5900,b'RFB '), (22,b'SSH-')][:1 if sys.argv[1]=='vnc' else 2]:
+    try:
+        with socket.create_connection((sys.argv[2], port), timeout=3) as sock:
+            if not sock.makefile('rb').read(4) == prefix:
+                raise ValueError('unexpected protocol')
+        print(f'{port}: listening')
+    except (OSError, ValueError) as error:
+        print(f'{port}: {error}',file=sys.stderr)
+        failed = True
+sys.exit(failed)
+PY

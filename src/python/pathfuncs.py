@@ -74,6 +74,9 @@ CONFIG = [
   p('movies',      '~/Movies',                          'cd', aliases=['mov', 'Movies']),
   p('music',       '~/Music',                           'cd', aliases=['Music']),
   p('notes',       '~/Desktop/notes'),
+  p('piper',       '$DOTFILES_DIR/src/piper', 'cd',
+    commands={name: '"$DOTFILES_DIR/bin/piper" ' + name + ' <args>'
+              for name in ('ssh', 'vnc', 'check', 'public-key', 'help', '--help')}),
   p('pathfuncs',   '$DOTFILES_DIR/src/python/pathfuncs.py','code', commands={'code': 'code <path>'}, aliases=['pathfunc', 'pathfns', 'pathfn', 'pathfuns', 'pathfun', 'pthfuncs', 'pthfunc', 'pthfns', 'pthfn', 'pthfuns', 'pthfun', 'pfuncs', 'pfunc', 'pfns', 'pfn', 'pfuns', 'pfun' ]),
   p('pictures',    '~/Pictures',                        'cd', aliases=['pics', 'pic', 'photo', 'photos', 'Pictures']),
   p('plans',       '~/src/docs/plans',                  'open', aliases=['pln', 'plan']),

@@ -1,0 +1,83 @@
+#!/bin/zsh
+# Match Theo's warm launch, scaling, and Ghostty behavior. Never ask for
+# control of the physical display. Screen Sharing handles Keychain itself.
+set -eu
+host=$1
+account=$2
+for pref in shouldScaleScreen DontQuitWhenLastWindowCloses; do
+  [[ "$(defaults read com.apple.ScreenSharing "$pref" 2>/dev/null)" == 1 ]] ||
+    defaults write com.apple.ScreenSharing "$pref" -bool true
+done
+if [[ ${PIPER_BACKGROUND:-0} == 1 ]]; then
+  # No activation, stacking changes or keyboard events for agent checks.
+  if swift -e 'import CoreGraphics
+let windows = CGWindowListCopyWindowInfo(.optionAll,0) as! [[String:Any]]
+exit(windows.contains { $0["kCGWindowOwnerName"] as? String == "Screen Sharing" && $0["kCGWindowName"] as? String == "piper" } ? 0 : 1)' ; then
+    echo 'piper: existing Screen Sharing window left in background'
+    exit 0
+  fi
+  echo 'piper: no existing desktop. Run piper vnc interactively to connect.' >&2
+  exit 1
+fi
+if pgrep -qx Ghostty; then
+  osascript >/dev/null 2>&1 <<'APPLESCRIPT' || true
+tell application "System Events" to tell process "Ghostty"
+  if (count (windows whose subrole is "AXFloatingWindow")) = 0 then return
+end tell
+tell application "Ghostty" to perform action "toggle_quick_terminal" on first terminal
+APPLESCRIPT
+fi
+# When Piper is on another Space, activate Screen Sharing before looking
+# for its AX window. Never reuse a window belonging to a different Mac.
+if pgrep -qx 'Screen Sharing'; then
+  if osascript 2>/dev/null <<'APPLESCRIPT'
+tell application "Screen Sharing" to activate
+tell application "System Events" to tell process "Screen Sharing"
+  set w to first window whose name is "piper" or name starts with "piper – "
+  set value of attribute "AXMinimized" of w to false
+  perform action "AXRaise" of w
+  return "focused: piper"
+end tell
+APPLESCRIPT
+  then exit 0; fi
+fi
+open "vnc://$account@$host"
+# Only handle the specific Piper chooser. Never press the default button
+# (which can ask to view another user's session), or touch a password.
+osascript - "$host" "$account" <<'APPLESCRIPT'
+on run argv
+  set endpoint to item 1 of argv
+  set loginName to item 2 of argv
+  tell application "System Events"
+    repeat 100 times
+      if exists process "Screen Sharing" then
+        tell process "Screen Sharing"
+          repeat with w in windows
+            if name of w is "piper" or name of w starts with "piper – " then return "opened: piper"
+            try
+              if exists (static text of w whose value contains endpoint) then
+                repeat with groupRef in radio groups of w
+                  repeat with opt in radio buttons of groupRef
+                    set labelText to name of opt as text
+                    if labelText starts with "Log in as yourself" and labelText ends with ("“" & loginName & "”") then
+                      click opt
+                      if value of opt is 1 then click button "Connect" of w
+                      return "Connecting to Piper as " & loginName
+                    end if
+                    if labelText is "Standard" then
+                      click opt
+                      if value of opt is 1 then click button "Continue" of w
+                    end if
+                  end repeat
+                end repeat
+              end if
+            end try
+          end repeat
+        end tell
+      end if
+      delay 0.1
+    end repeat
+  end tell
+  return "Check Screen Sharing. Choose Standard and Log in as yourself (taylor)."
+end run
+APPLESCRIPT
