@@ -22,3 +22,29 @@ The CLI and interactive zsh path function use the same executable. Bare
 
 The standalone Tailscale app requires a local login after restart. The
 tailnet policy does not filter the office LAN. Keep host filtering enabled.
+
+### Proving recovery
+
+`piper recovery` runs one read-only observation. For a supervised drill run
+`piper recovery --samples 60 --interval 10` on Penelope. Each JSON line contains
+a UTC timestamp. The exit status describes only the final sample. A normal
+sample requires the expected account and hostname over a **fresh** SSH
+connection, with no prompts, ControlMaster reuse, or acceptance of new host
+keys. A failed network check stops the sample before connecting. A ready RFB
+banner is not an authenticated desktop. This command neither runs in the
+background permanently nor sends alerts. Never infer worker health from it.
+
+After verifying the SSH host fingerprint independently and pinning the key,
+run `piper ssh sh -s < ~/dotfiles/src/piper/baseline.sh` for a read-only
+Mac inventory. Run as the worker owner locally as well if it is a different
+user. Review the names of relevant jobs, then inspect their ownership,
+restart conditions, dependencies and app-specific health without dumping
+environment variables or job payloads.
+
+Before disruptive tests, confirm local rescue coverage, preserve active work,
+and record known-good configuration, power state and network identity. Run
+one fault at a time. Observe loss independently, require three clean command
+samples, check login and an approved no-op end-to-end worker probe, and
+repeat after each fix. Never use an unverified SSH host key as a recovery
+shortcut. Tests of the observer itself run with
+`python3 -B ~/dotfiles/src/piper/test_recovery.py`.

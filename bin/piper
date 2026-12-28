@@ -7,7 +7,8 @@ key=$HOME/.ssh/piper
 cmd=${1:-help}
 (( $# == 0 )) || shift
 case $cmd in
-  help|-h|--help) echo "usage: piper vnc [--check] | ssh [command ...] | check | public-key"; exit ;;
+  help|-h|--help) echo "usage: piper vnc [--check] | ssh [command ...] | check | recovery [--samples N --interval S] | public-key"; exit ;;
+  recovery) exec python3 "$root/src/piper/recovery.py" "$host" "$@" ;;
   public-key) cat "$key.pub"; exit ;;
   vnc|ssh|check) ;;
   *) echo "unknown piper command: $cmd" >&2; exit 2 ;;
