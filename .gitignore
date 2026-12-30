@@ -56,3 +56,6 @@ __pycache__/
 
 # MCP fleet: sealed per-version releases
 /mcps/*/dist/
+
+# kb native CoreBrightness helper
+src/kb/.build/
