@@ -4,7 +4,7 @@ db() {
     local dir="${DOTFILES_DIR:-$HOME/dotfiles}/src/db"
     local helper="$dir/.build/brightness" state="$HOME/.local/state/db"
     local DEFAULT_ON_LVL=75 saved action=help value= rc=0 result before level
-    local white= bold= green= red= reset= label=Off color
+    local white= bold= green= red= reset= color
     if [[ -r $state/default ]] && IFS= read -r saved < "$state/default" &&
         [[ $saved =~ ^([1-9][0-9]?|100)$ ]]; then
         DEFAULT_ON_LVL=$saved
@@ -56,8 +56,8 @@ db() {
         white=$'\033[37m' bold=$'\033[1m' green=$'\033[1;32m' red=$'\033[1;31m' reset=$'\033[0m'
     fi
     color=$red
-    if (( level > 0 )); then label=On; color=$green; fi
-    printf '%sStatus:%s %s%s %s%%%s\n' "$white" "$reset" "$color" "$label" "$level" "$reset"
+    if (( level > 0 )); then color=$green; fi
+    printf '%sStatus:%s %s%s%%%s\n' "$white" "$reset" "$color" "$level" "$reset"
     if [[ $action == help ]]; then
         printf '\n%sUsage%s\n' "$white" "$reset"
         local row='  %s%-18s%s  %s\n'
