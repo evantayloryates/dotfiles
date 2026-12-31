@@ -1,0 +1,63 @@
+{
+  "description": "Taylor agent auth: 1Password sign-in, vault guidance and broker health. Never submit secrets.",
+  "version": "2026-12-30.001",
+  "sensitive": true,
+  "keywords": [
+    "login",
+    "authentication",
+    "passwords",
+    "browser",
+    "1password",
+    "OTP",
+    "TOTP",
+    "autofill",
+    "cards",
+    "identity",
+    "passkeys",
+    "API",
+    "keys",
+    "token",
+    "rotation",
+    "secure",
+    "documents",
+    "Taylor",
+    "Kate",
+    "Kickoff"
+  ],
+  "operations": {
+    "read": {
+      "description": "Read current agent authentication guidance. No credentials.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "start",
+              "browser",
+              "broker",
+              "vault",
+              "passkeys",
+              "rotation",
+              "secure-handoff",
+              "temporary-files"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "class": "read",
+      "idempotency": "natural"
+    },
+    "check": {
+      "description": "Check local skill installation and broker availability without unlocking any vault.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "class": "read",
+      "idempotency": "natural"
+    }
+  }
+}

@@ -46,8 +46,9 @@ source/deployed hashes, metadata status, small diagrams or reproduction fixtures
 Never store secrets, raw logs, environment dumps, full vault/account responses,
 or sensitive source material. The committed reports are sanitized evidence.
 
-Update README.md and agent-contract.md when behavior or agent guidance changed;
-run sync-agent-guidance.py after changing the shared contract. Record what was
+Update README.md and the relevant taylor-agent-auth topic when behavior
+or agent guidance changes. Only change agent-contract.md for routing
+changes, then run sync-agent-guidance.py. Record what was
 reviewed/changed. A settled incident has one of these outcomes:
 
 - `no_change`: a verified conclusion establishes no code change is warranted.

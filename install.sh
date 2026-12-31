@@ -103,6 +103,8 @@ grep -qF "$ZSHENV_LINE" "$ZSHENV" || printf '\n# Load exported dotfiles env (.en
 if [[ "$(uname)" == "Darwin" ]]; then
   # Shell-independent op wrapper and its user LaunchAgents.
   bash "$DOTFILES_DIR/install_op_agent.sh" || exit 1
+  /usr/bin/python3 -B "$DOTFILES_DIR/src/agent-auth/install.py" || exit 1
+  /usr/bin/python3 -B "$DOTFILES_DIR/src/onepassword/sync-agent-guidance.py" || exit 1
   # Idempotent Tailscale install/enrollment, after the shared credential broker.
   # First macOS Network Extension/VPN consent remains a human onboarding step.
   bash "$DOTFILES_DIR/install_tailscale.sh" || exit 1

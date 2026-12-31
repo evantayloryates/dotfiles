@@ -75,13 +75,13 @@ sandbox. No Homebrew binary or symlink is modified.
 
 ## Process and data handling
 
-Claude and Codex share the same broker, not separate MCP credential connectors.
-Their user-level instructions use the contract in [agent-contract.md](agent-contract.md).
-After changing that contract, run `python3 src/onepassword/sync-agent-guidance.py`
-from the dotfiles checkout. It updates only the marked 1Password section in
-`~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md`, preserving the other instructions.
-The updater is idempotent and refuses ambiguous section markers. Existing chats
-may retain old instructions; use a fresh chat to verify a changed contract.
+Use [taylor-agent-auth](../agent-auth/skills/taylor-agent-auth/SKILL.md)
+for authentication and private information. Claude, Codex and Cursor
+share the [routing directive](agent-contract.md). Keep procedure changes
+in the relevant skill topic. After changing the directive, run
+`python3 src/onepassword/sync-agent-guidance.py` from the dotfiles
+checkout. See [installation and checks](auth-routing.md) for how this
+affects local guides, Cursor and existing sessions.
 
 The Kickoff Cloudinary launcher resolves its verified restricted credential pair
 with short captured broker calls before starting the server. The cloud name alone

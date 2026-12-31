@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/python3 -IB /Users/taylor/dotfiles/src/agent-auth/credential.py "$@"
