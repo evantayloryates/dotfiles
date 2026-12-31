@@ -328,6 +328,38 @@ It reads local episode files, groups uninterrupted rotations, coalesces phases,
 and queues only new onset, diagnostic-status, recovery or health-failure events.
 Idle/absent targets invoke no Node transport and no model. An exclusive lock
 prevents overlapping relays. State lives in private `btle/event-relay.json`.
+
+Delivery is bounded, because a missing daemon socket is a normal condition:
+
+- **Stop early.** A missing or dangling socket is detected without starting Node.
+  Any other transport failure (connection, timeout, sender crash) ends the pass
+  after that one attempt and leaves the remaining entries untouched.
+- **Back off.** `transport` in the state records failures and `next_attempt_at`:
+  10 minutes, doubling to a 4 hour cap, reset by any successful contact. During
+  backoff each run still records new incidents and health, but attempts nothing.
+  To retry at once after restoring the socket, wait for `next_attempt_at` or
+  remove that field while no relay is running.
+- **One summary.** More than 3 never-sent incidents, or more than 60 never-sent
+  events, fold into a single `summary:*` pending entry with counts, time range,
+  peak CPU, worst incidents and archive paths. A later backlog joins it while it
+  is still unsent. Health alerts and any message that may have been sent never
+  fold. A pass sends at most 3 new messages.
+- **Archive first.** Before folding, the full state is written to
+  `btle/event-relay.archive-<UTC stamp>.json`, read back and compared. Only then
+  does the live state shrink. Nothing prunes these archives; do not delete them.
+- **Acknowledge late.** Folded events count as acknowledged only once the summary
+  is verified in the queue or chat. Until then they are known, so not re-raised.
+  `acknowledged` keeps the last 1000 IDs plus any that evidence on disk could
+  still raise. `bundle_owners` ties each retained bundle to its incident, so
+  pruning during an outage cannot rename one incident into many.
+- **Uncertain messages** (`submitting` or `accepted`) are never resent. At most 3
+  per pass are looked up by exact client ID, after new messages, each with its own
+  1 to 24 hour backoff, so a stuck one blocks nobody.
+
+The state is written once per pass, plus once before each attempt (the client ID
+must be on disk first) and once after folding. In `delivery_health`, `pending`
+counts entries and `summarized_incidents` the incidents inside unsent summaries.
+
 Run `python3 src/agent-resource-monitor/btle_events.py` for the real entrypoint.
 Both LaunchAgent trigger paths are symlinks to canonical dotfiles plists.
 
@@ -340,6 +372,7 @@ blindly retries a mutation. Queue acceptance does not prove chat execution.
 Hourly dedicated evaluation replaces five-minute model polling and audits both
 capture and delivery health. If the app/daemon is unavailable, pending evidence
 remains local for hourly review; the adapter does not start it automatically.
+The relay tests use a temporary root and a fake sender, and never reach Codex.
 The initial transport experiment started a previously stopped managed daemon;
 no existing daemon or active agent was restarted. Its experimental queue API
 is locally qualified, not established by the public App Server docs. Requalify
