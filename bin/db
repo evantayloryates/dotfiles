@@ -1,0 +1,73 @@
+#!/bin/bash
+# Display brightness, the sibling of kb. Like kb, build the native helper only on first use or after source changes.
+db() {
+    local dir="${DOTFILES_DIR:-$HOME/dotfiles}/src/db"
+    local helper="$dir/.build/brightness" state="$HOME/.local/state/db"
+    local DEFAULT_ON_LVL=75 saved action=help value= rc=0 result before level
+    local white= bold= green= red= reset= label=Off color
+    if [[ -r $state/default ]] && IFS= read -r saved < "$state/default" &&
+        [[ $saved =~ ^([1-9][0-9]?|100)$ ]]; then
+        DEFAULT_ON_LVL=$saved
+    fi
+
+    if (( $# == 0 )); then
+        action=toggle
+    elif (( $# == 1 )); then
+        case $1 in
+            on) action=$DEFAULT_ON_LVL ;;
+            off) action=0 ;;
+            up|down) action=$1 ;;
+            -h|--help) ;;
+            *)
+                if [[ $1 =~ ^0*([0-9]{1,2}|100)$ ]]; then
+                    action=$((10#${BASH_REMATCH[1]}))
+                else
+                    rc=2
+                fi ;;
+        esac
+    elif (( $# == 2 )) && [[ $1 == default && $2 =~ ^0*([1-9][0-9]?|100)$ ]]; then
+        action=default
+        value=${BASH_REMATCH[1]}
+    else
+        rc=2
+    fi
+
+    if [[ ! -x $helper || $dir/brightness.m -nt $helper ]]; then
+        mkdir -p "$dir/.build" &&
+            /usr/bin/clang -O2 -fobjc-arc -framework Foundation -framework CoreGraphics "$dir/brightness.m" -o "$helper.$$" &&
+            mv -f "$helper.$$" "$helper" || return 1
+    fi
+    result=$("$helper" "$action" "$DEFAULT_ON_LVL") || return 1
+    before=${result% *}
+    level=${result#* }
+    if [[ $action == default ]]; then
+        if mkdir -p "$state" && printf '%s\n' "$value" > "$state/default.$$" &&
+            mv -f "$state/default.$$" "$state/default"; then
+            printf 'Default: %s%%\n' "$value"
+        else
+            rc=1
+        fi
+    elif [[ $action == up ]] && (( level - before != 15 )) ||
+         [[ $action == down ]] && (( before - level != 15 )); then
+        printf '%s -> %s\n' "$before" "$level"
+    fi
+
+    if [[ -t 1 && -z ${NO_COLOR:-} ]]; then
+        white=$'\033[37m' bold=$'\033[1m' green=$'\033[1;32m' red=$'\033[1;31m' reset=$'\033[0m'
+    fi
+    color=$red
+    if (( level > 0 )); then label=On; color=$green; fi
+    printf '%sStatus:%s %s%s %s%%%s\n' "$white" "$reset" "$color" "$label" "$level" "$reset"
+    if [[ $action == help ]]; then
+        printf '\n%sUsage%s\n' "$white" "$reset"
+        local row='  %s%-18s%s  %s\n'
+        printf "$row" "$bold" 'db' "$reset" "Toggle (default: $DEFAULT_ON_LVL%)"
+        printf "$row" "$bold" 'db on | off' "$reset" 'Use default or go black'
+        printf "$row" "$bold" 'db <0-100>' "$reset" 'Set brightness'
+        printf "$row" "$bold" 'db up | down' "$reset" 'Step 15 points (down stops at 1%)'
+        printf "$row" "$bold" 'db default <1-100>' "$reset" 'Save on level'
+        printf "$row" "$bold" 'db -h, --help' "$reset" 'Show this guide'
+    fi
+    return "$rc"
+}
+db "$@"
