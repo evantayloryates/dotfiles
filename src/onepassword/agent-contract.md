@@ -3,16 +3,19 @@
 Both harnesses use `/Users/taylor/dotfiles/bin/op`, backed by the same
 per-user 1Password CLI Broker. Read
 `/Users/taylor/dotfiles/src/onepassword/README.md` for mechanisms and repair.
-Claude's desktop 1Password connector is a separate integration. For credential
-work in either coding harness, use this wrapper even if another connector is
-advertised.
 
-- Use the absolute wrapper path for credential work. Do not call the Homebrew
+- If the task requires browser login, verify the site and account, then
+  reuse the session or sign in with 1Password autofill without asking again.
+  Unless Taylor or the task specifies otherwise, look for an unlocked
+  extension in Chrome (primary profile), the integrated browser, then Ardia.
+  Check each usual profile before switching, especially in Ardia. Briefly
+  try other suitable browsers, then use the broker where supported. Ask
+  only for a step that requires Taylor. Keep secrets out of chat and logs.
+- For CLI or programmatic credential access use the absolute wrapper path,
+  even if another connector is advertised. Do not call the Homebrew
   binary directly, create another terminal/tmux authorization session, change
   PATH to bypass the wrapper, or substitute a service account, SDK, native
   credential-request connector or cached token when the broker refuses.
-  Browser autofill is a separate route only when Taylor explicitly requests it;
-  it is never an implicit fallback for a failed broker lookup.
 - Establish account and vault before item access. Pass `--account` explicitly
   as a user id or email, never a server URL: `my.1password.com` now matches
   more than one account and `op` rejects it. Taylor's personal account is
@@ -38,8 +41,8 @@ advertised.
   calls, then launch the server outside the broker; do not persist plaintext.
 - Exit 125 means broker unavailable and must fail closed. Report the repair
   hint and repair the shared broker only within authorized scope. Never fall
-  back to the direct CLI. Authentication/Touch ID/macOS approval belongs to
-  Taylor; do not approve those prompts for him or weaken permissions.
+  back to the direct CLI. 1Password unlock, Touch ID and macOS approval
+  belong to Taylor; do not approve those prompts for him or weaken permissions.
   `op whoami` alone is not proof of failure before an account is authorized.
 - For smoke tests, use `--version`, sanitized broker status, scoped metadata
   calls, or the existing synthetic test suite. Verify the actual wrapper and
