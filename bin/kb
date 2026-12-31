@@ -37,7 +37,11 @@ kb() {
             /usr/bin/clang -O2 -fobjc-arc -framework Foundation "$dir/brightness.m" -o "$helper.$$" &&
             mv -f "$helper.$$" "$helper" || return 1
     fi
-    result=$("$helper" "$action" "$DEFAULT_ON_LVL") || return 1
+    if ! result=$("$helper" "$action" "$DEFAULT_ON_LVL"); then
+        # Only this cause gets its own message; the helper reports any other itself.
+        [[ $result =~ ^saturated$ ]] && printf 'Too bright here: macOS is keeping the light off\n' >&2
+        return 1
+    fi
     before=${result% *}
     level=${result#* }
     if [[ $action == default ]]; then

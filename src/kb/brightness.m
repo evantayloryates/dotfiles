@@ -7,10 +7,14 @@
 - (NSArray<NSNumber *> *)copyKeyboardBacklightIDs;
 - (BOOL)isKeyboardBuiltIn:(uint64_t)key;
 - (BOOL)isBacklightDimmedOnKeyboard:(uint64_t)key;
+- (BOOL)isBacklightSaturatedOnKeyboard:(uint64_t)key;
 - (BOOL)suspendIdleDimming:(BOOL)suspend forKeyboard:(uint64_t)key;
 - (float)brightnessForKeyboard:(uint64_t)key;
 - (BOOL)setBrightness:(float)brightness forKeyboard:(uint64_t)key;
 @end
+
+// In bright surroundings macOS accepts a new level but keeps the light off.
+static BOOL saturated = NO;
 
 static int percent(float brightness) {
     if (!(brightness >= 0 && brightness <= 1)) return -1;
@@ -44,7 +48,10 @@ static BOOL run(id<KeyboardBrightness> client, uint64_t key, NSString *action, i
         if (target >= 0) {
             if (![client setBrightness:target / 100.0f forKeyboard:key]) return NO;
             after = percent([client brightnessForKeyboard:key]);
-            if (after != target) return NO;
+            if (after != target) {
+                saturated = after == 0 && [client isBacklightSaturatedOnKeyboard:key];
+                return NO;
+            }
         }
     } @finally {
         if (dimmed) restored = [client suspendIdleDimming:NO forKeyboard:key];
@@ -65,6 +72,10 @@ int main(int argc, char **argv) {
                 uint64_t key = number.unsignedLongLongValue;
                 if ([client isKeyboardBuiltIn:key]) {
                     if (run(client, key, @(argv[1]), atoi(argv[2]))) return 0;
+                    if (saturated) {
+                        puts("saturated");
+                        return 1;
+                    }
                     break;
                 }
             }
