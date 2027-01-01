@@ -13,3 +13,7 @@
 {"need": "Compare the staging table for tickets with what the Notion board says.", "services": ["db-kickoff-stage", "notion-kickoff"], "source": "release"}
 {"need": "Send an email to Sam.", "services": [], "source": "release"}
 {"need": "What's the weather tomorrow?", "services": [], "source": "release"}
+{"need": "Rent an RTX 4090 machine for an hour.", "services": ["runpod"], "source": "release"}
+{"need": "Are any GPU pods still running, and what do they cost per hour?", "services": ["runpod"], "source": "release"}
+{"need": "How much Runpod credit is left?", "services": ["runpod"], "source": "release"}
+{"need": "Deploy this model as a serverless endpoint.", "services": ["runpod"], "source": "release"}

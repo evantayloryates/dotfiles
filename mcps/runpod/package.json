@@ -1,0 +1,7 @@
+{
+  "name": "runpod",
+  "private": true,
+  "dependencies": {
+    "@runpod/mcp-server": "6.4.0"
+  }
+}

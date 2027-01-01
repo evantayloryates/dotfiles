@@ -1,0 +1,14 @@
+{
+  "$schema": "../_shared/mcp.schema.json",
+  "id": "runpod",
+  "description": "Taylor's personal Runpod account (rented GPU machines) through Runpod's official MCP server: pods, serverless endpoints, templates, volumes, the GPU catalog with prices and stock, and billing.",
+  "kind": "wrapped",
+  "entry": "node_modules/@runpod/mcp-server/dist/stdio.mjs",
+  "env": {
+    "RUNPOD_API_KEY": { "from": ["dotfiles-env"] },
+    "POSTHOG_API_KEY": { "value": "" }
+  },
+  "requires": ["cli:npm ci --ignore-scripts (installs node_modules)"],
+  "harnesses": {},
+  "test": "node test/smoke.mjs"
+}

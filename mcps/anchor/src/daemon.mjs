@@ -7,7 +7,7 @@
 import { createServer } from 'node:net'
 import { chmodSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { createInterface } from 'node:readline'
+import { onLines } from '../../_shared/kernel/lines.mjs'
 import { createAnchor } from './core.mjs'
 import { Dispatcher } from './dispatch.mjs'
 import { Alerts } from './alerts.mjs'
@@ -91,7 +91,7 @@ setInterval(() => {
 
 const server = createServer((conn) => {
   const send = (m) => conn.writable && conn.write(JSON.stringify(m) + '\n')
-  createInterface({ input: conn }).on('line', async (line) => {
+  onLines(conn, async (line) => {
     let req
     try {
       req = JSON.parse(line)

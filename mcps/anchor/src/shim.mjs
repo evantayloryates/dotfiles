@@ -6,8 +6,8 @@ import { spawn } from 'node:child_process'
 import { appendFileSync, mkdirSync, openSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { join } from 'node:path'
-import { createInterface } from 'node:readline'
 import { randomBytes } from 'node:crypto'
+import { onLines } from '../../_shared/kernel/lines.mjs'
 import { serveMcp } from '../../_shared/kernel/mcp-stdio.mjs'
 import { paths } from './paths.mjs'
 import { buildId } from './build.mjs'
@@ -37,7 +37,7 @@ function connect() {
   return new Promise((resolve, reject) => {
     const c = createConnection(P.socket)
     c.once('connect', () => {
-      createInterface({ input: c }).on('line', (line) => {
+      onLines(c, (line) => {
         let m
         try {
           m = JSON.parse(line)

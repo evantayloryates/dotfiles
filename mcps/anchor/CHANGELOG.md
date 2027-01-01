@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-31.001
+
+- New service: runpod (124 operations, sensitive), a gateway to `mcps/runpod`.
+- Messages are split on newlines only. U+2028 and U+2029, which JSON allows
+  inside strings, used to cut a message in two and hang the call
+  (`_shared/kernel/lines.mjs`, also used by the kernel's own reader).
+- The release check reads reports larger than 64 KB, so a server with many
+  tools can be released.
+- Discovery reads the first sentence of each operation's description, so a
+  service with many documented tools no longer matches unrelated requests.
+
 ## 2026-10-19.002
 
 First release: anchor is in real use, registered in Claude Code and Codex

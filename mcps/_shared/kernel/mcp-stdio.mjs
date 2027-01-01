@@ -16,7 +16,7 @@
 // Tool handlers get ctx.client: the request's clientInfo (modern) or the
 // initialize request's (legacy), and ctx.era: 'modern' | 'legacy'.
 
-import { createInterface } from 'node:readline'
+import { onLines } from './lines.mjs'
 
 const LEGACY_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05']
 const MODERN_PROTOCOLS = ['2026-07-28']
@@ -147,8 +147,7 @@ export function serveMcp({ name, version, instructions, tools, resources = [], l
     }
   }
 
-  const rl = createInterface({ input: process.stdin })
-  rl.on('line', (line) => {
+  const onLine = (line) => {
     if (!line.trim()) return
     let message
     try {
@@ -162,9 +161,9 @@ export function serveMcp({ name, version, instructions, tools, resources = [], l
       log(err)
       if (message?.id !== undefined) fail(message.id, -32603, 'Internal error')
     }
-  })
+  }
   return new Promise((resolve) => {
-    rl.on('close', () => {
+    onLines(process.stdin, onLine, () => {
       for (const c of inflight.values()) c.abort()
       resolve()
     })

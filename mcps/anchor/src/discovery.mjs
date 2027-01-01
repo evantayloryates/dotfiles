@@ -13,6 +13,11 @@ export const stem = (w) => (w.length > 4 ? w.replace(/(ings|ing|ies|es|ed|s)$/, 
 export const tokens = (text) => (String(text || '').toLowerCase().match(/[a-z0-9]+/g) || []).filter((w) => w.length > 1 && !STOP.has(w)).map(stem)
 export const needHash = (need) => createHash('sha256').update(String(need)).digest('hex').slice(0, 16)
 
+// What an operation is for: the first sentence of its description. Later
+// sentences are usage detail ("send both fields", "the actor's email"), and a
+// server with a hundred documented tools would match almost any request on them.
+const purpose = (text) => String(text || '').split(/(?<=[.!?])\s|\n/, 1)[0]
+
 const FIELDS = { id: 3, ops: 2, keywords: 2, description: 1, opText: 1, guide: 0.5 }
 
 export function buildIndex(services) {
@@ -26,12 +31,12 @@ export function buildIndex(services) {
       ops: ops.flatMap(([n]) => tokens(n.replace(/_/g, ' '))),
       keywords: tokens((man.keywords || []).join(' ')),
       description: tokens(man.description),
-      opText: ops.flatMap(([, d]) => tokens(d?.description)),
+      opText: ops.flatMap(([, d]) => tokens(purpose(d?.description))),
       guide: tokens(guide),
     }
     const weight = new Map()
     for (const [k, list] of Object.entries(f)) for (const t of new Set(list)) weight.set(t, Math.max(weight.get(t) || 0, FIELDS[k]))
-    return { id, weight, ops: ops.map(([n, d]) => ({ name: n, toks: new Set([...tokens(n.replace(/_/g, ' ')), ...tokens(d?.description)]) })) }
+    return { id, weight, ops: ops.map(([n, d]) => ({ name: n, toks: new Set([...tokens(n.replace(/_/g, ' ')), ...tokens(purpose(d?.description))]) })) }
   })
   const df = new Map()
   for (const d of docs) for (const t of d.weight.keys()) df.set(t, (df.get(t) || 0) + 1)

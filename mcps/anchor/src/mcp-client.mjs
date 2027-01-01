@@ -3,7 +3,7 @@
 // the legacy handshake, which every fleet server answers.
 
 import { spawn } from 'node:child_process'
-import { createInterface } from 'node:readline'
+import { onLines } from '../../_shared/kernel/lines.mjs'
 
 export async function connectStdio(command, { env = process.env, cwd, startTimeoutMs = 30_000, onExit } = {}) {
   const [bin, ...args] = command
@@ -12,7 +12,7 @@ export async function connectStdio(command, { env = process.env, cwd, startTimeo
   const pending = new Map()
   let seq = 0
   let closed = false
-  createInterface({ input: child.stdout }).on('line', (line) => {
+  onLines(child.stdout, (line) => {
     let m
     try { m = JSON.parse(line) } catch { return }
     if (m.method === 'notifications/progress') return pending.get(m.params?.progressToken)?.onProgress?.(m.params)

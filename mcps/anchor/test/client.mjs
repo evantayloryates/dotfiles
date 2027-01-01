@@ -2,7 +2,7 @@
 // front end over stdio, performs the MCP handshake, and calls tools.
 
 import { spawn } from 'node:child_process'
-import { createInterface } from 'node:readline'
+import { onLines } from '../../_shared/kernel/lines.mjs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -16,7 +16,7 @@ export async function startHarness({ env = {}, name = 'coerced-harness' } = {}) 
   const pending = new Map()
   const progress = []
   let seq = 0
-  createInterface({ input: child.stdout }).on('line', (line) => {
+  onLines(child.stdout, (line) => {
     const m = JSON.parse(line)
     if (m.method === 'notifications/progress') return progress.push(m.params)
     const p = pending.get(m.id)

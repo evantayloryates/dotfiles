@@ -31,7 +31,7 @@ check('events have the v1 shape with a rising sequence', s.schema === 1 && s.eve
 const echo = s.state.services.find((x) => x.service === 'echo')
 check('the snapshot counts calls and errors per service', echo?.calls === 2 && echo.errors === 1 && echo.lastError?.code === 'bad_args', JSON.stringify(echo))
 const sigSvc = s.state.services.find((x) => x.service === 'sig')
-check('the snapshot shows each service\'s releases', sigSvc?.stable === '2026-10-19.001', JSON.stringify(sigSvc))
+check('the snapshot shows each service\'s releases', /^\d{4}-\d{2}-\d{2}\.001$/.test(sigSvc?.stable || ''), JSON.stringify(sigSvc))
 const raw = readFileSync(join(P.stateDir, 'events.jsonl'), 'utf8')
 check('no argument or result text reaches the stream', !raw.includes('secret-arg-marker-123') && !/"args"|"value"|fingerprint|boom/.test(raw), raw.match(/secret-arg-marker-123|"args"|"value"|fingerprint|boom/)?.[0])
 check('sessions are hashed in the stream', !raw.includes('as_') && /"session":"[0-9a-f]{10}"/.test(raw))

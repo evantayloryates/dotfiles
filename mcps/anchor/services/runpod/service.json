@@ -1,0 +1,4575 @@
+{
+  "description": "Taylor's personal Runpod account (rented GPU machines) through Runpod's official MCP server: pods, serverless endpoints, templates, volumes, the GPU catalog with prices and stock, and billing.",
+  "version": "2027-01-01.001",
+  "importedFrom": "mcps/runpod",
+  "sensitive": true,
+  "keywords": [
+    "runpod",
+    "gpu",
+    "gpus",
+    "cpu",
+    "pod",
+    "pods",
+    "rent",
+    "machine",
+    "machines",
+    "cloud",
+    "serverless",
+    "endpoint",
+    "endpoints",
+    "worker",
+    "workers",
+    "inference",
+    "training",
+    "volume",
+    "volumes",
+    "template",
+    "templates",
+    "rtx",
+    "4090",
+    "a100",
+    "h100",
+    "cuda",
+    "vram",
+    "balance",
+    "billing",
+    "price",
+    "stock"
+  ],
+  "operations": {
+    "list_endpoints": {
+      "tool": "list-endpoints",
+      "description": "List serverless endpoints owned by the account (trimmed: id, name, image, compute config, worker counts, scaling, data centers per endpoint — env vars and request URLs are omitted; use get-endpoint for the full object).",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        }
+      }
+    },
+    "list_templates": {
+      "tool": "list-templates",
+      "description": "List templates visible to the account. Returns id, name, image, and serverless flag per template; use get-template for full detail. To find a template by name, follow pagination.nextCursor until hasNextPage is false: a name missing from one page may be on a later one.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        }
+      }
+    },
+    "run_endpoint": {
+      "tool": "run-endpoint",
+      "description": "Submit an asynchronous job to a Serverless endpoint. Returns a job ID immediately — use get-job-status to poll for results (pass its `wait` to block through a cold start instead of tight-looping). Async results are available for 30 minutes after completion.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint to run"
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Input payload for the worker handler. The expected fields depend on the deployed model or worker."
+          },
+          "webhook": {
+            "type": "string",
+            "description": "Webhook URL to receive job completion notifications instead of polling"
+          },
+          "policy": {
+            "type": "object",
+            "description": "Execution policy options",
+            "properties": {
+              "executionTimeout": {
+                "type": "number",
+                "description": "Maximum execution time in milliseconds"
+              },
+              "lowPriority": {
+                "type": "boolean",
+                "description": "Submit as a low-priority job"
+              },
+              "ttl": {
+                "type": "number",
+                "description": "Time-to-live for the job result in milliseconds"
+              }
+            }
+          },
+          "s3Config": {
+            "type": "object",
+            "description": "S3-compatible storage config for large outputs",
+            "properties": {
+              "accessId": {
+                "type": "string",
+                "description": "S3 access key ID"
+              },
+              "accessSecret": {
+                "type": "string",
+                "description": "S3 secret access key"
+              },
+              "bucketName": {
+                "type": "string",
+                "description": "S3 bucket name"
+              },
+              "endpointUrl": {
+                "type": "string",
+                "description": "S3 endpoint URL"
+              }
+            },
+            "required": [
+              "accessId",
+              "accessSecret",
+              "bucketName",
+              "endpointUrl"
+            ]
+          }
+        },
+        "required": [
+          "endpointId",
+          "input"
+        ]
+      }
+    },
+    "runsync_endpoint": {
+      "tool": "runsync-endpoint",
+      "description": "Submit a synchronous job to a Serverless endpoint and wait for the result. Best for fast tasks: if the job outlives the wait, the response returns a job ID and a non-terminal status (IN_QUEUE or IN_PROGRESS) to poll with get-job-status. Max payload 20 MB; results expire after 1 minute. The wait parameter extends the server-side wait to up to 5 minutes (300000 ms); it defaults to 90000 (90 seconds).",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint to run synchronously"
+          },
+          "input": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Input payload for the worker handler. The expected fields depend on the deployed model or worker."
+          },
+          "wait": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 300000,
+            "description": "How long in milliseconds the server should wait for a result before returning a job ID to poll (1000–300000). Defaults to 90000 (90 seconds)."
+          },
+          "webhook": {
+            "type": "string",
+            "description": "Webhook URL to receive job completion notifications instead of polling"
+          },
+          "policy": {
+            "type": "object",
+            "description": "Execution policy options",
+            "properties": {
+              "executionTimeout": {
+                "type": "number",
+                "description": "Maximum execution time in milliseconds"
+              },
+              "lowPriority": {
+                "type": "boolean",
+                "description": "Submit as a low-priority job"
+              },
+              "ttl": {
+                "type": "number",
+                "description": "Time-to-live for the job result in milliseconds"
+              }
+            }
+          },
+          "s3Config": {
+            "type": "object",
+            "description": "S3-compatible storage config for large outputs",
+            "properties": {
+              "accessId": {
+                "type": "string",
+                "description": "S3 access key ID"
+              },
+              "accessSecret": {
+                "type": "string",
+                "description": "S3 secret access key"
+              },
+              "bucketName": {
+                "type": "string",
+                "description": "S3 bucket name"
+              },
+              "endpointUrl": {
+                "type": "string",
+                "description": "S3 endpoint URL"
+              }
+            },
+            "required": [
+              "accessId",
+              "accessSecret",
+              "bucketName",
+              "endpointUrl"
+            ]
+          }
+        },
+        "required": [
+          "endpointId",
+          "input"
+        ]
+      }
+    },
+    "get_job_status": {
+      "tool": "get-job-status",
+      "description": "Check the status of a Serverless job. Returns the current status and output when complete. Job statuses: IN_QUEUE, IN_PROGRESS, COMPLETED, FAILED, CANCELLED, TIMED_OUT. Pass `wait` (milliseconds, up to 300000) to BLOCK server-side, polling until the job reaches a terminal status or the budget expires — use it to ride out a cold start (a first job on a fresh worker pulls the image and loads the model, commonly 1–5+ minutes) in a single call instead of returning on the first IN_QUEUE and tight-looping the tool. Without `wait` it returns the current status immediately (a single check). If the budget expires before a terminal status, it returns the latest non-terminal status with pollingTimedOut:true — call again (with `wait`) to keep blocking. IMPORTANT: a job stuck IN_QUEUE does not necessarily mean a capacity shortage — a worker may have spun up and crash-looped. When the job is IN_QUEUE this tool attaches a workerHealth summary and a hint. To dig deeper call list-endpoint-workers, then read stream-worker-logs regardless of the status a worker reports: a container failing to start loops while its worker still shows RUNNING or THROTTLED and unhealthy stays 0, so UNHEALTHY is one symptom of a crash loop and not a test for it. The logs are the authority.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint the job belongs to"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the job to check"
+          },
+          "wait": {
+            "type": "number",
+            "minimum": 1000,
+            "maximum": 300000,
+            "description": "How long in milliseconds to block server-side, polling the job until it reaches a terminal status (1000–300000). Omit for a single immediate check. Use this to wait through a cold start rather than tight-looping the tool."
+          }
+        },
+        "required": [
+          "endpointId",
+          "jobId"
+        ]
+      }
+    },
+    "stream_job": {
+      "tool": "stream-job",
+      "description": "Retrieve streaming output from a Serverless job. The worker must support streaming output. Polls /stream/{jobId} and collects chunks until the status is COMPLETED, FAILED, CANCELLED, or TIMED_OUT, for up to 5 minutes. If the budget expires first, returns the chunks collected so far with pollingTimedOut: true — call stream-job again to resume where it left off, or get-job-status to check without streaming.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint the job belongs to"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the job to stream results from"
+          }
+        },
+        "required": [
+          "endpointId",
+          "jobId"
+        ]
+      }
+    },
+    "cancel_job": {
+      "tool": "cancel-job",
+      "description": "Cancel a Serverless job that is queued or in progress.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint the job belongs to"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the job to cancel"
+          }
+        },
+        "required": [
+          "endpointId",
+          "jobId"
+        ]
+      }
+    },
+    "retry_job": {
+      "tool": "retry-job",
+      "description": "Retry a failed or timed-out Serverless job. Only works for jobs with FAILED or TIMED_OUT status. The previous output is removed and the job is requeued.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint the job belongs to"
+          },
+          "jobId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the job to retry"
+          }
+        },
+        "required": [
+          "endpointId",
+          "jobId"
+        ]
+      }
+    },
+    "endpoint_health": {
+      "tool": "endpoint-health",
+      "description": "Get the endpoint-level health rollup for a Serverless endpoint: worker counts by state plus job queue statistics. This is the runtime plane's own /health view and it can lag or disagree with the per-worker truth — when a job is stuck IN_QUEUE, prefer list-endpoint-workers over this rollup for per-worker state — but treat neither as the authority on crash loops, because a container failing to start loops while its worker reports RUNNING or THROTTLED and unhealthy stays 0; stream-worker-logs is what settles it, and note that get-job-status already attaches that worker summary and a hint on every IN_QUEUE result. Zero workers here means the endpoint is waiting for GPU capacity.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint to check health for"
+          }
+        },
+        "required": [
+          "endpointId"
+        ]
+      }
+    },
+    "purge_endpoint_queue": {
+      "tool": "purge-endpoint-queue",
+      "description": "Remove all pending jobs from a Serverless endpoint queue. Only affects queued jobs — in-progress jobs continue running. Use this for error recovery or clearing outdated requests.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "description": "ID of the Serverless endpoint to purge the queue for"
+          }
+        },
+        "required": [
+          "endpointId"
+        ]
+      }
+    },
+    "stream_pod_logs": {
+      "tool": "stream-pod-logs",
+      "description": "Read a bounded snapshot of a Pod's logs (container and/or system source). Holds the live stream open for maxWaitMs and returns the parsed log lines; `truncated: true` means the size cap cut the output. For later container lines, call again with `since` set to the last container line's `ts`; `since` does not replay system lines, so for those request a smaller `tail`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "podId": {
+            "type": "string",
+            "description": "ID of the Pod to read logs from"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "container",
+              "system",
+              "both"
+            ],
+            "description": "Which log source to read (default: both)"
+          },
+          "tail": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "Historical lines to backfill before live output (API default 100, max 5000; 0 = live only). Ignored when `since` is set."
+          },
+          "since": {
+            "type": "string",
+            "description": "RFC3339 timestamp to resume after (exclusive). Replays container lines only; system lines stream live from the call. When set, `tail` is ignored."
+          },
+          "maxWaitMs": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 30000,
+            "description": "How long to read the stream once it opens, in ms (default 5000, max 30000)"
+          }
+        },
+        "required": [
+          "podId"
+        ]
+      }
+    },
+    "stream_worker_logs": {
+      "tool": "stream-worker-logs",
+      "description": "Read a bounded snapshot of a Serverless worker's logs (container and/or system source). Holds the live stream open for maxWaitMs and returns the parsed log lines; `truncated: true` means the size cap cut the output. For later container lines, call again with `since` set to the last container line's `ts`; `since` does not replay system lines, so for those request a smaller `tail`. Get worker IDs from list-endpoint-workers. Use this whenever a job stays IN_QUEUE while workers exist, whatever status they report — a crash-looping container often still shows RUNNING or THROTTLED with unhealthy 0, so these logs, not the worker status, are what identify a crash loop.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "description": "ID of the Serverless endpoint the worker belongs to"
+          },
+          "workerId": {
+            "type": "string",
+            "description": "ID of the worker to read logs from"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "container",
+              "system",
+              "both"
+            ],
+            "description": "Which log source to read (default: both)"
+          },
+          "tail": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 5000,
+            "description": "Historical lines to backfill before live output (API default 100, max 5000; 0 = live only). Ignored when `since` is set."
+          },
+          "since": {
+            "type": "string",
+            "description": "RFC3339 timestamp to resume after (exclusive). Replays container lines only; system lines stream live from the call. When set, `tail` is ignored."
+          },
+          "maxWaitMs": {
+            "type": "integer",
+            "minimum": 500,
+            "maximum": 30000,
+            "description": "How long to read the stream once it opens, in ms (default 5000, max 30000)"
+          }
+        },
+        "required": [
+          "endpointId",
+          "workerId"
+        ]
+      }
+    },
+    "get_capacity": {
+      "tool": "get-capacity",
+      "description": "GPU capacity across host CUDA versions, as a matrix. Use this to choose an endpoint's allowedCudaVersions/minCudaVersion (or diagnose/widen a capacity-starved one) and to distinguish capacity problems from compatibility problems. Default mode is one call returning, per GPU type, overall stock plus AVAILABLE/UNAVAILABLE per host-reported CUDA version. Pass cudaVersions to deep-probe instead: one stock lookup per listed version, returning graded stock (High/Medium/Low/Out) and the lowest on-demand price per version; a probe that fails transiently reports a per-version error instead of failing the call. Nothing is hidden by default — set includeUnavailable:false to drop GPUs with no stock on any listed version. pricePerHr is the cheapest across both clouds unless secureCloudOnly; quote securePricePerGpuHr or communityPricePerGpuHr (null if that cloud lacks the GPU) for the cloud you create in. Credential-free public catalog data. Stock is live, so page cursors can shift between calls.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "cudaVersions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d{1,2}\\.\\d{1,2}$"
+            },
+            "minItems": 1,
+            "maxItems": 12,
+            "description": "Deep-probe these host CUDA versions (e.g. [\"12.8\", \"13.0\"], max 12): one stock lookup per version returns graded stock and price. Omit for the single-call AVAILABLE/UNAVAILABLE matrix across all versions the fleet currently reports."
+          },
+          "includeUnavailable": {
+            "type": "boolean",
+            "description": "Out-of-stock GPUs are included by default (explicit \"Out\" cells / all-UNAVAILABLE rows, sorted last). Set false to hide GPUs with no stock on any listed version."
+          },
+          "gpuTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Filter to GPU types matching any of these ids or display names (case-insensitive substring, e.g. ['NVIDIA GeForce RTX 4090'] or ['4090', 'H200'])."
+          },
+          "gpuCount": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "description": "GPUs per worker/pod to check stock for (default 1)."
+          },
+          "secureCloudOnly": {
+            "type": "boolean",
+            "description": "Restrict the stock lookup to Secure Cloud hosts."
+          }
+        }
+      }
+    },
+    "list_hub_repos": {
+      "tool": "list-hub-repos",
+      "description": "List repos published to the Runpod Hub (prebuilt Serverless workers and Pod templates, e.g. vLLM, ComfyUI). Public catalog — no auth required. Each result includes the currently listed release with its hubReleaseId and prebuilt image name. Results are sorted by deploy count (most popular first). Set includeConfig:true to also return the release config (hardware requirements and environment-variable schema) — it is large, so prefer requesting it for a single repo via the repoOwner/searchTerm filters.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "searchTerm": {
+            "type": "string",
+            "description": "Case-insensitive search across title, description, repo name, owner, and tags (e.g. 'vllm', 'comfyui', 'fine-tuning')"
+          },
+          "category": {
+            "type": "string",
+            "description": "Filter by category (e.g. 'language', 'image', 'audio', 'video', 'embedding')"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "SERVERLESS",
+              "POD"
+            ],
+            "description": "Filter by listing type: SERVERLESS (endpoint workers) or POD (pod templates)"
+          },
+          "repoOwner": {
+            "type": "string",
+            "description": "Filter to listings from this GitHub owner/org (e.g. 'runpod-workers', 'axolotl-ai-cloud')"
+          },
+          "includeConfig": {
+            "type": "boolean",
+            "description": "Include the listed release config (hardware requirements + env-var input schema, parsed from .runpod/hub.json). Large — off by default."
+          }
+        }
+      }
+    },
+    "deploy_hub_repo": {
+      "tool": "deploy-hub-repo",
+      "description": "Deploy a Runpod Hub repo's listed release as a new Serverless endpoint (the same as clicking Deploy on the Hub). Identify the repo by `repo` (\"owner/name\" from list-hub-repos) or by `hubReleaseId`. The release supplies the prebuilt image, container disk, CUDA constraints, and env-var defaults; pass `env` to override or fill in values (required keys without a default must be provided — check list-hub-repos with includeConfig:true for the schema). GPU selection comes from the release config when it specifies one; otherwise pass gpuIds (GPU pool names, e.g. 'ADA_24' or 'ADA_80_PRO,AMPERE_80'). Uses the authenticated GraphQL API (no REST home for Hub deploys yet).",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "The Hub repo to deploy as \"owner/name\" (e.g. 'runpod-workers/worker-comfyui'). Deploys its currently listed release. Provide this or hubReleaseId."
+          },
+          "hubReleaseId": {
+            "type": "string",
+            "description": "The Hub release ID to deploy (from list-hub-repos listedRelease.hubReleaseId). Provide this or repo."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name for the new endpoint. Defaults to '<listing title> <release tag>'."
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Environment variable overrides, merged over the release config defaults. Keys not in the release schema are passed through as-is."
+          },
+          "gpuIds": {
+            "type": "string",
+            "description": "Comma-separated GPU pool names for workers (e.g. 'ADA_24' or 'ADA_80_PRO,AMPERE_80'). To pin specific GPU SKUs within a pool, append exclusions prefixed with '-' using GPU type ids from list-gpu-types. Defaults to the release config's gpuIds; required when the config does not specify one."
+          },
+          "gpuCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "GPUs per worker. Defaults to the release config (or 1)."
+          },
+          "containerDiskInGb": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Container disk size in GB. Defaults to the release config."
+          },
+          "workersMin": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Minimum workers (default 0 — scale to zero)."
+          },
+          "workersMax": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Maximum workers (default: account default)."
+          },
+          "idleTimeout": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Seconds a worker idles before scaling down (default 5)."
+          },
+          "scalerType": {
+            "type": "string",
+            "enum": [
+              "QUEUE_DELAY",
+              "REQUEST_COUNT"
+            ],
+            "description": "Autoscaler type (default QUEUE_DELAY)."
+          },
+          "scalerValue": {
+            "type": "number",
+            "description": "Autoscaler target value (default 4)."
+          },
+          "executionTimeoutMs": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Per-job execution timeout in ms (default 600000)."
+          },
+          "flashboot": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "FLASHBOOT",
+              "PRIORITY_FLASHBOOT"
+            ],
+            "description": "FlashBoot mode (default FLASHBOOT)."
+          }
+        }
+      }
+    },
+    "set_endpoint_gpus": {
+      "tool": "set-endpoint-gpus",
+      "description": "Set which GPUs a Serverless endpoint's workers run on — including pinning specific GPU SKUs. Provide either a raw gpuIds string, or pools plus optional excludeGpuTypeIds (GPU type ids from list-gpu-types) and the exclusion string is built for you: a pool allows every SKU in it, and excluding all but one SKU pins that SKU exactly. Updates only GPU settings through REST v2, preserving other endpoint settings. create-endpoint/update-endpoint also support gpu.excludedTypes.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "endpointId": {
+            "type": "string",
+            "description": "ID of the Serverless endpoint to update"
+          },
+          "gpuIds": {
+            "type": "string",
+            "description": "Raw gpuIds string, e.g. 'ADA_24' or 'AMPERE_16,-NVIDIA RTX A4500'. Takes precedence over pools/excludeGpuTypeIds."
+          },
+          "pools": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "GPU pool names workers may use (e.g. ['ADA_80_PRO','AMPERE_80']). The pool field from list-gpu-types."
+          },
+          "excludeGpuTypeIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "GPU type ids to exclude from the allowed pools (e.g. ['NVIDIA H100 NVL']). Use with pools to pin specific SKUs."
+          },
+          "gpuCount": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "GPUs per worker. Omit to keep the current value."
+          },
+          "minCudaVersion": {
+            "type": "string",
+            "description": "Minimum host CUDA version workers may run on (e.g. '12.4'). Omit to keep the current value; use an empty string to clear it."
+          },
+          "allowedCudaVersions": {
+            "type": "string",
+            "description": "Comma-separated allowed host CUDA versions (e.g. '12.8,12.7,12.6'). Omit to keep the current value; use an empty string to clear the list. CUDA compatibility is part of GPU selection — a narrow list can leave an endpoint unable to schedule workers."
+          }
+        },
+        "required": [
+          "endpointId"
+        ]
+      }
+    },
+    "list_public_endpoints": {
+      "tool": "list-public-endpoints",
+      "description": "List Runpod Public Endpoints — managed, pay-per-use model APIs (text, image, video, audio) that require no deployment. Public catalog, no auth required. Each result includes the endpointId to call with run-endpoint/runsync-endpoint (or via https://api.runpod.ai/v2/{endpointId}), the model name, modality, owner, and pricing. Only live endpoints are returned by default; set includeOffline:true to also list ones that are not currently live.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "searchTerm": {
+            "type": "string",
+            "description": "Case-insensitive search across display name, model name, endpoint id, description, owner, and tag (e.g. 'kimi', 'video', 'flux')"
+          },
+          "modality": {
+            "type": "string",
+            "description": "Filter by modality/category (the metadata source field, e.g. 'language', 'image', 'video', 'audio')"
+          },
+          "owner": {
+            "type": "string",
+            "description": "Filter by model owner (e.g. 'moonshot', 'minimax', 'google')"
+          },
+          "includeOffline": {
+            "type": "boolean",
+            "description": "Include endpoints that are not currently live (isLive:false). Default false — only live endpoints are listed."
+          }
+        }
+      }
+    },
+    "list_guides": {
+      "tool": "list-guides",
+      "description": "List the official Runpod guides: skills (how to work with each tool), reference docs (how Runpod works), and golden paths (live-verified end-to-end walkthroughs such as a dev pod, a Whisper endpoint or a fine-tune-to-serverless pipeline). Read one with read-guide. For a golden path, mcp says whether an agent with only these MCP tools can finish it: full (follow it with tool calls), partial (use it for the plan and facts; name the step the user must run in a terminal), none (reference only). Skills and reference docs have mcp null. concepts lists the concept ids it works with (see lookup-concept). Filter with kind, query or concept.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "skill",
+              "reference",
+              "golden-path"
+            ],
+            "description": "Only this kind of guide."
+          },
+          "query": {
+            "type": "string",
+            "description": "Words to match against the id, title and description."
+          },
+          "concept": {
+            "type": "string",
+            "description": "Only guides linked to this concept id, for example \"network-volume\"."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "read_guide": {
+      "tool": "read-guide",
+      "description": "Read one official Runpod guide in full, by the id list-guides returns (for example \"runpod-usage/storage\" or \"golden-path/06-dev-pod\").",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The guide id from list-guides."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "lookup_concept": {
+      "tool": "lookup-concept",
+      "description": "Look up one Runpod concept (pod, network volume, machine, worker, template, …) by id, name or alias; case, plurals and small typos are tolerated, and `matched_as` shows the key used when the match was not exact. Returns its summary, fields, states, relations and rules, each rule with the public source it comes from, the concepts that point at it, and the linked guides: examples (golden paths that use it, with their mcp level) and docs (skills and reference docs that explain it). Use it for exact facts, for example \"is a volume disk tied to one machine\" or \"what happens to a stopped pod's GPU\".",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "concept": {
+            "type": "string",
+            "description": "An id, name or alias, such as \"pod\", \"Network volume\" or \"volume disk\"."
+          }
+        },
+        "required": [
+          "concept"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "search_concepts": {
+      "tool": "search-concepts",
+      "description": "Search the rules of the Runpod concept graph by words, for example \"restart stopped pod no gpu\" or \"network volume data center\". Returns the best-matching rules with their concept and public evidence. Follow up with lookup-concept for the full concept.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "A few words describing the question."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 25,
+            "description": "Most rules to return. Default 8."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "search_docs": {
+      "tool": "search-docs",
+      "description": "Search Runpod documentation, curated support knowledge, the Runpod blog and runpod.io for passages that answer a question, for example \"how do I attach a network volume to a Serverless endpoint\". Returns ranked passages with their source URLs. Use it for how-to and product questions the other tools do not answer; account and resource state come from the list-/get- tools.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "The question, in natural language."
+          },
+          "namespaces": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "docs",
+                "knowledge",
+                "blog",
+                "site"
+              ]
+            },
+            "minItems": 1,
+            "description": "Sources to search: docs (docs.runpod.io), knowledge (curated support answers), blog, site (runpod.io pages). Default: docs, knowledge, blog."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "description": "Most passages to return. Default 8."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "describe_tool": {
+      "tool": "describe-tool",
+      "description": "Return one tool's full definition: its description, complete argument schema (every field, nested objects, constraints) and annotations. Required before the first use of a tool whose listing says its schema is on demand; harmless for any other tool.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A tool name exactly as this server's tool list spells it."
+          }
+        },
+        "required": [
+          "name"
+        ]
+      }
+    },
+    "attach_cost_center_resource": {
+      "tool": "attach-cost-center-resource",
+      "description": "Attribute a resource to a cost center. Attributes a resource to a cost center. Repeating the request is a no-op. A resource belongs to at most one cost center; one already attributed elsewhere is rejected with 409 rather than moved.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          },
+          "resourceType": {
+            "$ref": "#/$defs/ResourceType",
+            "description": "Kind of resource.",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Resource identifier."
+          }
+        },
+        "required": [
+          "id",
+          "resourceType",
+          "resourceId"
+        ],
+        "$defs": {
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          }
+        }
+      }
+    },
+    "attach_tag_resource": {
+      "tool": "attach-tag-resource",
+      "description": "Attach a tag to a resource. Attaches a tag to a resource. Repeating the request is a no-op. A resource can carry several tags. Returns 404 when the tag or the resource does not exist or is not the caller's; the detail names a missing resource as `{resourceType}/{resourceId}`.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          },
+          "resourceType": {
+            "$ref": "#/$defs/ResourceType",
+            "description": "Kind of resource.",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Resource identifier."
+          }
+        },
+        "required": [
+          "id",
+          "resourceType",
+          "resourceId"
+        ],
+        "$defs": {
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          }
+        }
+      }
+    },
+    "create_cluster": {
+      "tool": "create-cluster",
+      "description": "Create an instant cluster (multiple pods with high-speed interconnect). BILLABLE from creation for every pod in the cluster: it rents compute.podCount identical pods at once, each with compute.gpuCountPerPod GPUs of compute.gpuTypeId — state the hourly price for the total GPU count (podCount * gpuCountPerPod, priced from the catalog tools) and create only after the user's explicit go on that quoted shape and total hourly price. Verify GPU stock first via the catalog tools. The compute shape and type are fixed at creation; only the name can be changed later. The container configuration applies to every pod. For a private image, pass registry (a credential id from list-registries) or a templateId whose template has one; an explicit registry overrides the template's. Delete with delete-cluster when finished. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "create_cost_center": {
+      "tool": "create-cost-center",
+      "description": "Create a cost center. Creates a cost center — a named label that groups resource spend so it can be broken out in billing. Pass `resources` to attribute resources at creation time; attaching is all-or-nothing, and a resource that already belongs to another cost center is rejected rather than moved.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateCostCenterRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CostCenterResource": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "examples": [
+                  "p9k2m4n6q8"
+                ]
+              },
+              "type": {
+                "$ref": "#/$defs/ResourceType"
+              }
+            }
+          },
+          "CreateCostCenterRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50,
+                "pattern": "^\\s*\\S",
+                "description": "Leading and trailing whitespace is trimmed.",
+                "examples": [
+                  "team-ml"
+                ]
+              },
+              "resources": {
+                "type": "array",
+                "description": "Resources to attribute to the new cost center.",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/$defs/CostCenterResource"
+                }
+              }
+            }
+          },
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          }
+        }
+      }
+    },
+    "create_delegation": {
+      "tool": "create-delegation",
+      "description": "Register an ECR delegation",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateDelegationRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CreateDelegationRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "resource"
+            ],
+            "properties": {
+              "resource": {
+                "type": "string",
+                "description": "ECR resource ARN",
+                "examples": [
+                  "arn:aws:ecr:us-east-2:123456789012:repository/runpod/deployment"
+                ]
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Optional name for the delegation",
+                "examples": [
+                  "my-delegation"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "create_endpoint": {
+      "tool": "create-endpoint",
+      "description": "Create a serverless endpoint. BILLABLE: state the worker's hourly price (from the catalog tools) before creating. Worker hardware is one of two choices: the gpu object (gpu.pools takes serverless pool ids from the catalog, e.g. ADA_24, never display names; gpu.count sets GPUs per worker) or the cpu array of CPU flavor configurations for a CPU endpoint. type and scaling are required and fix the request-routing model. Workers cold-start on the first job: expect minutes, poll with get-job-status wait. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "Idempotency-Key": {
+            "type": "string",
+            "description": "Makes the create safe to retry after a lost response."
+          },
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "create_external_volume": {
+      "tool": "create-external-volume",
+      "description": "Register an external volume. Registers storage you own, such as an S3-compatible bucket, as an external volume that pods and serverless endpoints can mount. Runpod checks that the authentication can read the storage before anything is saved; rejected authentication or unreachable storage fails with `400`. Runpod never creates, empties or deletes the storage. Requires an organization account whose plan includes external volumes. Returns `201` with the registered volume, including its assigned `id`. The secret access key is never returned. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "create_global_volume": {
+      "tool": "create-global-volume",
+      "description": "Create a global volume. Provisions a new global volume — storage that mounts into workloads in any data center. Only a `name` is required; storage is provisioned for you. Accounts have a cap on how many global volumes they can hold; creating one past it fails with `400`. Returns `201` with the created global volume, including its assigned `id`.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateGlobalVolumeRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CreateGlobalVolumeRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "pattern": "[^\\t-\\r    -     　]",
+                "description": "Human-readable name, 1–191 characters with at least one non-whitespace character. Leading and trailing whitespace is trimmed.",
+                "examples": [
+                  "training-data"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "create_network_volume": {
+      "tool": "create-network-volume",
+      "description": "Create a network volume. Provisions a new network volume — persistent, network-attached storage that can be mounted into pods and serverless workers. Required inputs are `name`, `size` (in GB), and `dataCenter`; an optional `type` selects the storage tier and is immutable after creation. See `CreateNetworkVolumeRequest` for the size bounds and tier options. This creates a billable persistent resource that keeps incurring storage charges until it is deleted. Returns `201` with the created network volume, including its assigned `id`.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateNetworkVolumeRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CreateNetworkVolumeRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "size",
+              "dataCenter"
+            ],
+            "properties": {
+              "dataCenter": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Data center in which to create the volume",
+                "examples": [
+                  "EU-RO-1"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Human-readable name",
+                "examples": [
+                  "my-dataset"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 4096,
+                "description": "Storage to allocate in GB",
+                "examples": [
+                  50
+                ]
+              },
+              "type": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/VolumeType"
+                  }
+                ],
+                "description": "Storage tier for the volume. Optional. When omitted, the volume is provisioned using the requested data center's default (primary) storage tier."
+              }
+            }
+          },
+          "VolumeType": {
+            "type": "string",
+            "description": "Data center network volume storage type.",
+            "enum": [
+              "STANDARD",
+              "HIGH_PERFORMANCE"
+            ]
+          }
+        }
+      }
+    },
+    "create_pod": {
+      "tool": "create-pod",
+      "description": "Rent a GPU/CPU pod. BILLABLE from creation until stop/terminate: state the hourly price before creating. GPU selection is the gpu object: gpu.id takes a catalog GPU type id (e.g. \"NVIDIA GeForce RTX 4090\"), verified via list-gpu-types, and gpu.count sets the GPU count; cloud/data-center choice constrains stock. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "Idempotency-Key": {
+            "type": "string",
+            "description": "Makes the create safe to retry after a lost response."
+          },
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "create_registry": {
+      "tool": "create-registry",
+      "description": "Create a container registry credential. Stores credentials for a private container registry. Credentials are write-only.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateRegistryRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CreateRegistryRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name",
+              "username",
+              "password"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "examples": [
+                  "my-private-registry"
+                ]
+              },
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384,
+                "description": "Registry password (write-only, not returned in responses)"
+              },
+              "username": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "description": "Registry username (write-only, not returned in responses)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "create_secret": {
+      "tool": "create-secret",
+      "description": "Create a secret. Stores a new account-scoped encrypted string. `name` must be unique across the account's secrets and is immutable; `value` is write-only and can never be read back through the API. Use the secret from pods, serverless endpoints, and templates by setting an environment variable's value to `{{ RUNPOD_SECRET_<name> }}` — Runpod substitutes the stored value when the pod or worker boots. Returns `201` with the created secret's metadata, or `409` when the name is already taken. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "create_tag": {
+      "tool": "create-tag",
+      "description": "Create a tag. Creates a tag. Pass `resources` to attach it at creation time; the tag is created and attached in one step, so if any resource cannot be attached, no tag is created.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/CreateTagRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "CostCenterResource": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "type"
+            ],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "examples": [
+                  "p9k2m4n6q8"
+                ]
+              },
+              "type": {
+                "$ref": "#/$defs/ResourceType"
+              }
+            }
+          },
+          "CreateTagRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "value"
+            ],
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/TagKey"
+              },
+              "value": {
+                "$ref": "#/$defs/TagValue"
+              },
+              "resources": {
+                "type": "array",
+                "description": "Existing resources to attach the new tag to.",
+                "maxItems": 100,
+                "items": {
+                  "$ref": "#/$defs/CostCenterResource"
+                }
+              }
+            }
+          },
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          },
+          "TagKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 191,
+            "pattern": "[^\\t-\\r    -     　﻿]",
+            "not": {
+              "pattern": "^[\\t-\\r    -     　﻿]*[Rr][Uu][Nn][Pp][Oo][Dd]:"
+            },
+            "description": "Tag key, 1–191 characters as sent, with at least one that is not whitespace. Leading and trailing whitespace is ignored. Keys under the reserved `runpod:` prefix, in any letter case, are rejected.",
+            "examples": [
+              "env"
+            ]
+          },
+          "TagValue": {
+            "type": "string",
+            "maxLength": 191,
+            "description": "Tag value, at most 191 characters. May be empty. Stored exactly as sent, whitespace included.",
+            "examples": [
+              "dev"
+            ]
+          }
+        }
+      }
+    },
+    "create_template": {
+      "tool": "create-template",
+      "description": "Create a template. Creates a reusable container-configuration preset — image, disk, ports, env, registry, and mount settings — for pods and serverless endpoints. Pass its ID as `templateId` to `createPod` or `createEndpoint`, or spread its fields into the request body directly. Returns the created template. Call describe-tool for the full argument schema before the first use.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ]
+      }
+    },
+    "delete_cluster": {
+      "tool": "delete-cluster",
+      "description": "Delete a cluster permanently: it terminates every member pod. Verify the id with get-cluster, and list-cluster-pods for what the delete takes down, before deleting; delete only clusters your own tool calls created in this conversation, or the one the user asked you to delete by id — a name found by listing is not attribution.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Cluster identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_cost_center": {
+      "tool": "delete-cost-center",
+      "description": "Delete a cost center. Deletes a cost center. The delete fails with 409 while any resource is still attributed to the cost center; detach those resources first.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_endpoint": {
+      "tool": "delete-endpoint",
+      "description": "Delete a serverless endpoint permanently and immediately. Verify the id belongs to the intended endpoint (get-endpoint) before deleting; delete only endpoints your own tool calls created in this conversation, or the one the user asked you to delete by id — a name found by listing is not attribution.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_external_volume": {
+      "tool": "delete-external-volume",
+      "description": "Unregister an external volume. Unregisters an external volume. The storage and its data are left untouched. Fails with `409` while the volume is still mounted: terminate every pod that mounts it (stopped pods count) and detach it from every serverless endpoint first. Nothing is detached or terminated on your behalf.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "External volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_global_volume": {
+      "tool": "delete-global-volume",
+      "description": "Delete a global volume. Permanently deletes a global volume and its stored data. Fails with `409` while the volume is still mounted: terminate every pod that mounts it (stopped pods count) and detach it from every serverless endpoint first. It also fails with `409` while volumes forked from it exist; delete them first. Nothing is detached, terminated or deleted on your behalf.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Global volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_network_volume": {
+      "tool": "delete-network-volume",
+      "description": "Delete a network volume. Permanently deletes a network volume and releases its storage.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Network volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_pod": {
+      "tool": "delete-pod",
+      "description": "Terminate a pod permanently — its container disk is lost. Distinguish from stopping (pod-action stop) which releases the GPU but keeps volume data. Verify the id with get-pod first; terminate only pods your own tool calls created in this conversation, or the one the user asked you to terminate by id — a name found by listing is not attribution.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pod identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_queued_pod": {
+      "tool": "delete-queued-pod",
+      "description": "Cancel a queued pod. Cancels a queued pod: it leaves the queue and is never deployed. A pod it already created is untouched; terminate that with `DELETE /v2/pods/{id}`. Cancelling a queued pod that already deployed, failed or expired changes nothing and still answers `204`.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Queued pod identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_registry": {
+      "tool": "delete-registry",
+      "description": "Delete a container registry credential. Permanently deletes a container registry credential by ID. Rejected if any pod currently uses this credential to pull its image. Templates that reference it are not part of that check — they silently lose the reference (`registry` becomes null) instead of blocking the delete.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_secret": {
+      "tool": "delete-secret",
+      "description": "Delete a secret permanently. Environment variables referencing its name ({{ RUNPOD_SECRET_<name> }}) stop resolving at the next pod or worker boot; running instances keep the value they started with. Verify the id with get-secret first; delete only secrets your own tool calls created in this conversation, or the one the user asked you to delete by id — a name found by listing is not attribution.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Secret identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_tag": {
+      "tool": "delete-tag",
+      "description": "Delete a tag. Deletes a tag and removes it from every resource it is attached to. The resources themselves are unchanged, and nothing needs to be detached first. Returns 404 when the tag does not exist, is already deleted, is not the caller's, or is reserved: a cost center ID is a reserved tag, so delete it through `DELETE /v2/cost-centers/{id}`.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "delete_template": {
+      "tool": "delete-template",
+      "description": "Delete a template permanently. Verify with get-template first; a template referenced by a live endpoint should not be deleted.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "detach_cost_center_resource": {
+      "tool": "detach-cost-center-resource",
+      "description": "Remove a resource from a cost center. Removes a resource's attribution to a cost center. The resource itself is untouched. Returns 404 when the cost center does not exist or the resource is not attributed to it, so repeating a DELETE that succeeded returns 404.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          },
+          "resourceType": {
+            "$ref": "#/$defs/ResourceType",
+            "description": "Kind of resource.",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Resource identifier."
+          }
+        },
+        "required": [
+          "id",
+          "resourceType",
+          "resourceId"
+        ],
+        "$defs": {
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          }
+        }
+      }
+    },
+    "detach_tag_resource": {
+      "tool": "detach-tag-resource",
+      "description": "Remove a tag from a resource. Removes a tag from one resource. The tag, the resource and the tag's other attachments are untouched. Returns 404 when the tag does not exist, is not the caller's, or is reserved (a cost center); when the resource does not carry it, so repeating a DELETE that succeeded returns 404; or when the resource is not the caller's to change. The detail names that last resource as `{resourceType}/{resourceId}`.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          },
+          "resourceType": {
+            "$ref": "#/$defs/ResourceType",
+            "description": "Kind of resource.",
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Resource identifier."
+          }
+        },
+        "required": [
+          "id",
+          "resourceType",
+          "resourceId"
+        ],
+        "$defs": {
+          "ResourceType": {
+            "type": "string",
+            "description": "Kind of resource a cost center or tag can be attached to.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS_ENDPOINT",
+              "NETWORK_VOLUME"
+            ]
+          }
+        }
+      }
+    },
+    "exec_pod": {
+      "tool": "exec-pod",
+      "description": "Run one command inside a running Pod's container and get stdout, stderr and the exit code back. No SSH key, public IP or exposed port is needed. command is an argv array run without a shell: pass [\"sh\", \"-c\", \"...\"] for pipes, redirects, globs or &&. One call waits at most timeoutSeconds (1-25, default 20). A command still running then is stopped and the result says timedOut (processes it started can keep running, and on a Pod with a sandboxed runtime so does the command): never count on a command outliving its call. The stop can also fail, and timedOut does not say so: before repeating a command that is not safe to run twice, check that it is no longer running, e.g. with ps in a later call. For anything longer (model downloads, pip installs, builds), start it detached and log to a file, e.g. [\"sh\", \"-c\", \"nohup wget -c -O /workspace/m.safetensors URL > /tmp/dl.log 2>&1 &\"] or tmux new-session -d where the image has tmux, then check progress with later calls (ls -la, du -h, tail /tmp/dl.log). stdout and stderr are each capped at 1 MiB (truncated true). Right after a create, the Pod can answer 409 \"Pod container is starting\" while its container starts, even once get-pod says RUNNING: retry in about 10 seconds, a few times at most. A Pod that is not running answers 409 \"Pod is not running\". A host not yet updated for exec answers 503. Reaches only Pods owned by the API key's own account. Commands can change or delete data in the Pod: run write commands only for what the user asked.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pod identifier"
+          },
+          "body": {
+            "$ref": "#/$defs/PodExecRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "PodExecRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "command"
+            ],
+            "properties": {
+              "command": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 256,
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096,
+                    "pattern": "^[^\\x00]*[^\\t-\\r    -     　\\x00][^\\x00]*$"
+                  }
+                ],
+                "items": {
+                  "type": "string",
+                  "maxLength": 4096,
+                  "pattern": "^[^\\x00]*$"
+                },
+                "description": "Command to run, as an argv array of 1-256 arguments of at most 4096 characters each. It is run directly, never through a shell; for pipes, redirects or globbing pass `[\"sh\", \"-c\", \"...\"]`.",
+                "examples": [
+                  [
+                    "nvidia-smi",
+                    "--query-gpu=name,memory.used",
+                    "--format=csv"
+                  ]
+                ]
+              },
+              "timeoutSeconds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 25,
+                "default": 20,
+                "description": "How long the call waits for the command to finish, in seconds. A command still running at this point returns with `timedOut: true`.",
+                "examples": [
+                  10
+                ]
+              },
+              "cwd": {
+                "type": "string",
+                "pattern": "^/[^\\x00-\\x1f\\x7f]*$",
+                "maxLength": 1024,
+                "description": "Absolute working directory for the command, at most 1024 characters and without control characters. Defaults to the image's `WORKDIR`.",
+                "examples": [
+                  "/workspace"
+                ]
+              },
+              "env": {
+                "type": "object",
+                "maxProperties": 64,
+                "propertyNames": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 256,
+                  "pattern": "^[^=\\x00]+$"
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "maxLength": 16384,
+                  "pattern": "^[^\\x00]*$"
+                },
+                "description": "Up to 64 environment variables added to the container's environment for this command only. A name is 1-256 characters and must not contain `=` or a NUL character; a value is at most 16384 characters and must not contain a NUL character.",
+                "examples": [
+                  {
+                    "HF_HOME": "/workspace/hf"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "get_account": {
+      "tool": "get-account",
+      "description": "Get your account. Returns the account the API key belongs to.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "get_account_limits": {
+      "tool": "get-account-limits",
+      "description": "Get account limits. Returns the limits that apply to the account this request acts for. A create or resume that would go past a limit is refused. Not available for organizations (403).",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "get_balance": {
+      "tool": "get-balance",
+      "description": "Get the account balance. Returns the balance of the account this request acts for: your own account, the team selected for the request, or your organization. An organization with no billing account answers 404.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "get_catalog_repo": {
+      "tool": "get-catalog-repo",
+      "description": "Get a Hub repo. Returns one repo with its listed release, including the GPUs, disk and environment variables the release deploys with. Read the README at `GET /v2/catalog/repos/{id}/readme`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Repo ID, as returned by `list-catalog-repos`."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_catalog_repo_readme": {
+      "tool": "get-catalog-repo-readme",
+      "description": "Get a Hub repo README. Returns the README of the repo's listed release as raw Markdown. Returns `404` when the repo does not exist or its release has no README.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Repo ID, as returned by `list-catalog-repos`."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_catalog_template": {
+      "tool": "get-catalog-template",
+      "description": "Get a public template. Returns one public template. This covers every public template, including ones the list leaves out: your own, and ones below the list's quality bar. For a versioned line, `versions` lists every version with its tags. The top-level fields are the requested tag's when you ask by tag ID, and the first current tag's when you ask by line ID. A line ID resolves only while the line has a current tag; its published tags resolve regardless, with `currentVersion` null when nothing is current.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A template ID from `list-public-templates`, a versioned line's ID, or any of its tags' IDs."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_cluster": {
+      "tool": "get-cluster",
+      "description": "Get a cluster. Returns a single cluster by ID. The pods field is an aggregate summary (total + count by status); fetch the member pods themselves from /v2/clusters/{id}/pods.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Cluster identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_cost_center": {
+      "tool": "get-cost-center",
+      "description": "Get a cost center. Returns one cost center. Its attributed resources are listed by `GET /v2/cost-centers/{id}/resources`. Returns 404 when the cost center does not exist or is not the caller's.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_cpu_type": {
+      "tool": "get-cpu-type",
+      "description": "Get a CPU type. Returns a single CPU type with pricing. Availability details are included only when requested with include=AVAILABILITY, which requires `product` — stock differs by product context.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "include": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/$defs/CatalogInclude"
+            },
+            "description": "Comma-separated optional expansions; see `CatalogInclude` for the supported values."
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CpuProduct"
+            },
+            "example": [
+              "POD",
+              "SERVERLESS"
+            ],
+            "description": "Comma-separated availability product contexts. Supported values for CPUs: POD, SERVERLESS. Required with include=AVAILABILITY, and valid only with it (400 either way). There is no default: availability differs by product."
+          },
+          "vcpuCount": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Availability vCPU count. Valid only with include=AVAILABILITY. Must be a power of two."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "CatalogInclude": {
+            "type": "string",
+            "description": "Catalog include expansion. `AVAILABILITY` is the only supported value.",
+            "enum": [
+              "AVAILABILITY"
+            ]
+          },
+          "CpuProduct": {
+            "type": "string",
+            "description": "CPU catalog product availability context. Availability is product-specific, so this is required whenever availability is requested.",
+            "enum": [
+              "POD",
+              "SERVERLESS"
+            ]
+          }
+        }
+      }
+    },
+    "get_data_center": {
+      "tool": "get-data-center",
+      "description": "Get a data center. Returns a single data center. Availability is included only when requested with include=GPU_AVAILABILITY or include=CPU_AVAILABILITY.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "include": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DataCenterInclude"
+            },
+            "example": [
+              "GPU_AVAILABILITY"
+            ],
+            "description": "Comma-separated optional expansions. Supported value: GPU_AVAILABILITY, CPU_AVAILABILITY."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "DataCenterInclude": {
+            "type": "string",
+            "description": "Data center catalog availability expansion.",
+            "enum": [
+              "GPU_AVAILABILITY",
+              "CPU_AVAILABILITY"
+            ]
+          }
+        }
+      }
+    },
+    "get_endpoint": {
+      "tool": "get-endpoint",
+      "description": "Get a serverless endpoint. Returns a single serverless endpoint by ID.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_endpoint_build": {
+      "tool": "get-endpoint-build",
+      "description": "Get a serverless endpoint build. Returns one of the endpoint's GitHub builds by id, regardless of age — no need to page through `GET /v2/serverless/{id}/builds` to reach it.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "buildId": {
+            "type": "string",
+            "description": "GitHub build identifier (from `list-endpoint-builds` or a release's `buildId`)"
+          }
+        },
+        "required": [
+          "id",
+          "buildId"
+        ]
+      }
+    },
+    "get_endpoint_cold_start_metrics": {
+      "tool": "get-endpoint-cold-start-metrics",
+      "description": "Get serverless endpoint cold start metrics. Returns the cold start series shown on the endpoint's Metrics tab in the console. **Window.** `startTime` is inclusive and `endTime` is exclusive. Both are optional: `endTime` defaults to now and `startTime` to 24 hours before `endTime`, rounded down to the start of an `interval` bucket. An `endTime` in the future is treated as now. Metrics are kept for 90 days, so `startTime` must be within the last 90 days. **Interval.** Each record covers one `interval`-sized bucket, aligned to UTC. Records are oldest first. **Sparse series.** Buckets with no activity are omitted, not zero-filled, so `records` can be shorter than the number of buckets in the window, or empty. **Units.** `durationMs` is how long each cold start took, in milliseconds.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the window (RFC 3339), inclusive. Defaults to 24 hours before endTime, rounded down to the start of an interval bucket. Must be within the last 90 days."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the window (RFC 3339), exclusive. Defaults to now; a future value is treated as now."
+          },
+          "interval": {
+            "$ref": "#/$defs/EndpointMetricsInterval",
+            "description": "Bucket size. Defaults to 1h.",
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "EndpointMetricsInterval": {
+            "type": "string",
+            "enum": [
+              "1m",
+              "5m",
+              "15m",
+              "30m",
+              "1h",
+              "6h",
+              "12h",
+              "1d"
+            ],
+            "default": "1h",
+            "description": "Bucket size for endpoint metrics."
+          }
+        }
+      }
+    },
+    "get_endpoint_request_metrics": {
+      "tool": "get-endpoint-request-metrics",
+      "description": "Get serverless endpoint request metrics. Returns the request series shown on the endpoint's Metrics tab in the console. **Window.** `startTime` is inclusive and `endTime` is exclusive. Both are optional: `endTime` defaults to now and `startTime` to 24 hours before `endTime`, rounded down to the start of an `interval` bucket. An `endTime` in the future is treated as now. Metrics are kept for 90 days, so `startTime` must be within the last 90 days. **Interval.** Each record covers one `interval`-sized bucket, aligned to UTC. Records are oldest first. **Sparse series.** Buckets with no activity are omitted, not zero-filled, so `records` can be shorter than the number of buckets in the window, or empty. **Units.** Durations are milliseconds. `executionTimeMs` is the time a worker spent running a request; `delayTimeMs` is the time a request waited in the queue before a worker picked it up.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the window (RFC 3339), inclusive. Defaults to 24 hours before endTime, rounded down to the start of an interval bucket. Must be within the last 90 days."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the window (RFC 3339), exclusive. Defaults to now; a future value is treated as now."
+          },
+          "interval": {
+            "$ref": "#/$defs/EndpointMetricsInterval",
+            "description": "Bucket size. Defaults to 1h.",
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "EndpointMetricsInterval": {
+            "type": "string",
+            "enum": [
+              "1m",
+              "5m",
+              "15m",
+              "30m",
+              "1h",
+              "6h",
+              "12h",
+              "1d"
+            ],
+            "default": "1h",
+            "description": "Bucket size for endpoint metrics."
+          }
+        }
+      }
+    },
+    "get_endpoint_worker_metrics": {
+      "tool": "get-endpoint-worker-metrics",
+      "description": "Get serverless endpoint worker metrics. Returns the worker state series shown on the endpoint's Metrics tab in the console. For the current worker list, use `GET /v2/serverless/{id}/workers`. **Window.** `startTime` is inclusive and `endTime` is exclusive. Both are optional: `endTime` defaults to now and `startTime` to 24 hours before `endTime`, rounded down to the start of an `interval` bucket. An `endTime` in the future is treated as now. Metrics are kept for 90 days, so `startTime` must be within the last 90 days. **Interval.** Each record covers one `interval`-sized bucket, aligned to UTC. Records are oldest first. **Sparse series.** Buckets with no activity are omitted, not zero-filled, so `records` can be shorter than the number of buckets in the window, or empty. **Snapshots.** Each record holds the last worker-count snapshot in its bucket, as point-in-time counts.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the window (RFC 3339), inclusive. Defaults to 24 hours before endTime, rounded down to the start of an interval bucket. Must be within the last 90 days."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the window (RFC 3339), exclusive. Defaults to now; a future value is treated as now."
+          },
+          "interval": {
+            "$ref": "#/$defs/EndpointMetricsInterval",
+            "description": "Bucket size. Defaults to 1h.",
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "EndpointMetricsInterval": {
+            "type": "string",
+            "enum": [
+              "1m",
+              "5m",
+              "15m",
+              "30m",
+              "1h",
+              "6h",
+              "12h",
+              "1d"
+            ],
+            "default": "1h",
+            "description": "Bucket size for endpoint metrics."
+          }
+        }
+      }
+    },
+    "get_external_volume": {
+      "tool": "get-external-volume",
+      "description": "Get an external volume. Returns a single external volume by ID.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "External volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_global_volume": {
+      "tool": "get-global-volume",
+      "description": "Get a global volume. Returns a single global volume by ID.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Global volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_gpu_type": {
+      "tool": "get-gpu-type",
+      "description": "Get a GPU type. Returns a single GPU type with pricing. Availability details are included only when requested with include=AVAILABILITY, which requires `product` — stock differs by product context.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "include": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/$defs/CatalogInclude"
+            },
+            "description": "Comma-separated optional expansions; see `CatalogInclude` for the supported values."
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Product"
+            },
+            "description": "Comma-separated availability product contexts. Supported values: POD, CLUSTER, SERVERLESS. Required with include=AVAILABILITY, and valid only with it (400 either way)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "description": "GPU count for availability and lowest-price calculations. Valid only with include=AVAILABILITY. Defaults to 1."
+          },
+          "cloud": {
+            "$ref": "#/$defs/GpuCloudFilter",
+            "description": "Cloud type for availability and lowest-price calculations. Valid only with include=AVAILABILITY. Supported values: SECURE, COMMUNITY. Default when omitted: SECURE.",
+            "type": "string"
+          },
+          "countryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "Comma-separated ISO 3166-1 alpha-2 country codes, uppercase, to constrain availability to — e.g. FR or FR,DE. Values within this filter use OR semantics. Valid only with include=AVAILABILITY; a malformed entry is a 422."
+          },
+          "cudaVersions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+$"
+            },
+            "description": "Comma-separated CUDA versions to scope availability and lowest-price calculations to, matched exactly. Format: major.minor, e.g. 12.8 — a bare major is rejected here because it identifies no version."
+          },
+          "minCudaVersion": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Lowest acceptable CUDA version to scope availability and lowest-price calculations to, compared numerically."
+          },
+          "minVcpuCountPerGpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "Minimum host vCPUs per GPU for availability filtering, multiplied by `count` to match pod create's placement. Requires include=AVAILABILITY."
+          },
+          "minRamPerGpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536,
+            "description": "Minimum host system RAM (GB) per GPU for availability filtering, multiplied by `count` to match pod create's placement. This is host RAM, not the GPU VRAM in `memory`. Requires include=AVAILABILITY."
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$defs": {
+          "CatalogInclude": {
+            "type": "string",
+            "description": "Catalog include expansion. `AVAILABILITY` is the only supported value.",
+            "enum": [
+              "AVAILABILITY"
+            ]
+          },
+          "GpuCloudFilter": {
+            "type": "string",
+            "description": "GPU availability cloud filter.",
+            "enum": [
+              "SECURE",
+              "COMMUNITY"
+            ]
+          },
+          "Product": {
+            "type": "string",
+            "description": "Catalog product availability context. Availability is product-specific, so this is required whenever availability is requested.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS"
+            ]
+          }
+        }
+      }
+    },
+    "get_network_volume": {
+      "tool": "get-network-volume",
+      "description": "Get a network volume. Returns a single network volume by ID.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Network volume identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_pod": {
+      "tool": "get-pod",
+      "description": "Get a pod. Returns a single pod by ID.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pod identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_public_template_readme": {
+      "tool": "get-public-template-readme",
+      "description": "Get a public template README. Returns the README of a public catalog template as raw Markdown. `id` is a template ID, a versioned tag's ID or a versioned line's `versionedTemplateId`. A line returns its own README, or its current tag's when it has none. Only public templates are served. Returns `404` when the template does not exist, is not public, or has no README. Use `GET /v2/templates/{id}/readme` for your private templates.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_queued_pod": {
+      "tool": "get-queued-pod",
+      "description": "Get a queued pod. Returns a single queued pod by ID. Poll it after a `202` from `createPod`: `status` moves from `QUEUED` to `DEPLOYED` (with `podId`), `FAILED` (with `failureReason`), `EXPIRED`, or `CANCELLED`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Queued pod identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_registry": {
+      "tool": "get-registry",
+      "description": "Get a container registry credential. Returns a single container registry credential by ID. `username` and `password` are never included in the response — credentials are write-only, matching `createRegistry`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_secret": {
+      "tool": "get-secret",
+      "description": "Get a secret. Returns a single secret's metadata by ID. The value is write-only and never returned.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Secret identifier"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_ssh_keys": {
+      "tool": "get-ssh-keys",
+      "description": "List registered SSH public keys. Returns the account's registered SSH public keys — the keys provisioned into pods created with `startSsh` and used to authenticate the SSH connections reported in a pod's `ssh` block.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {}
+      }
+    },
+    "get_tag": {
+      "tool": "get-tag",
+      "description": "Get a tag. Returns one tag. Its ID stays the same when the key or value changes. Returns 404 when the tag does not exist, is deleted, is not the caller's, or is reserved: a cost center ID is a reserved tag, so read it through `GET /v2/cost-centers/{id}`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_template": {
+      "tool": "get-template",
+      "description": "Get a template. Returns the full configuration of a single template by ID. Serves both templates you own and public catalog templates — everything you can read. Updates and deletes remain restricted to templates you own.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "get_template_readme": {
+      "tool": "get-template-readme",
+      "description": "Get a template README. Returns the template's README as raw Markdown. Serves the same templates as `GET /v2/templates/{id}`: templates you own and public catalog templates. Returns `404` when the template does not exist, is not readable by you, or has no README.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_audit_logs": {
+      "tool": "list-audit-logs",
+      "description": "List audit logs. Returns the account's audit trail, newest first, cursor-paginated. Each entry records who acted (`actorId`, `email`), what they did (`action`), to which resource (`resourceType`, `resourceId`), and the details of the change (`value`). When the caller belongs to an organization the trail is the organization's, and `actorIds` narrows it to specific members; otherwise it is the trail of the account the request acts for. Filters combine with AND. Entries older than the account's audit log retention window are not returned, and an account whose plan does not include audit logs is answered 403.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "actorIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only return entries performed by these users. Comma-separated user IDs. Available to organization accounts only; a personal or team account is answered 400."
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Only return entries whose `action` is one of these names, matched exactly as recorded. Comma-separated."
+          },
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Earliest instant to include, inclusive (RFC 3339). The account's audit log retention window still applies: entries that have aged out are not returned even when this reaches further back."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Latest instant to include, inclusive (RFC 3339). Must be after `startTime` when both are given; 400 otherwise."
+          },
+          "search": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Case-insensitive substring match against `email`, `resourceType`, `resourceId`, `action` and `value`; `actorId` is not searched. Surrounding whitespace is ignored."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_billing": {
+      "tool": "list-billing",
+      "description": "Get aggregated billing history. Returns time-bucketed total spend across all billable Runpod resources for the authenticated user. Use startTime/endTime with bucketSize for an explicit range, or lastN with bucketSize for the most recent buckets. Each record reports one bucket's total plus pod, serverless, storage, public endpoint, and Instant Cluster cost components. The metadata block echoes the resolved query window, record count, and totals across all returned buckets.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_catalog_repos": {
+      "tool": "list-catalog-repos",
+      "description": "List Hub repos. Returns Hub repos: GitHub repositories Runpod builds into images you can deploy. Open one with `GET /v2/catalog/repos/{id}` for its listed release and deploy defaults. Without `search`, repos are ordered most deployed first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Search text, matched case-insensitively. Every word must match."
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/HubProduct"
+            },
+            "description": "Only return items that deploy to one of these products. Comma-separated."
+          },
+          "minReliability": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Only return items whose `health.reliability` is at least this value. Unscored items are excluded when this is set."
+          },
+          "category": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Only return items in this category, matched exactly and case-insensitively."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Only return items carrying every one of these tags, matched exactly and case-insensitively. Comma-separated."
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "official",
+              "community"
+            ],
+            "description": "`official` returns repos Runpod publishes (see `official` on the repo). `community` returns the rest. Omit for all."
+          },
+          "owner": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "description": "Only return repos from this GitHub owner, matched exactly and case-insensitively."
+          },
+          "orderBy": {
+            "$ref": "#/$defs/CatalogOrderBy",
+            "description": "Defaults to `RELEVANCE` when `search` is set and `POPULAR` otherwise. `RELEVANCE` without `search` is rejected.",
+            "type": "string"
+          },
+          "orderDirection": {
+            "$ref": "#/$defs/CatalogOrderDirection",
+            "description": "Sort direction. Defaults to `ASC` for `orderBy=NAME` and `DESC` otherwise.",
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "$defs": {
+          "CatalogOrderBy": {
+            "type": "string",
+            "description": "`RELEVANCE` orders by search match and is only valid with `search`.",
+            "enum": [
+              "RELEVANCE",
+              "POPULAR",
+              "UPDATED",
+              "HEALTH",
+              "NAME"
+            ]
+          },
+          "CatalogOrderDirection": {
+            "type": "string",
+            "description": "Sort direction.",
+            "enum": [
+              "ASC",
+              "DESC"
+            ]
+          },
+          "HubProduct": {
+            "type": "string",
+            "description": "Where a catalog item deploys.",
+            "enum": [
+              "POD",
+              "SERVERLESS"
+            ]
+          }
+        }
+      }
+    },
+    "list_cluster_billing": {
+      "tool": "list-cluster-billing",
+      "description": "Get cluster billing history. Returns Cluster billing history for the authenticated user, split into time buckets by startTime/endTime with bucketSize or by lastN recent buckets. Use clusterId to filter to one cluster; without it, records are emitted per cluster per bucket. Each record includes GPU compute, disk, inter-node networking, and total amounts. Clusters are GPU-only, so no CPU cost component is returned.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "clusterId": {
+            "type": "string",
+            "description": "Filter to a specific cluster."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_cluster_pods": {
+      "tool": "list-cluster-pods",
+      "description": "List a cluster's pods. Returns the full member pods of a cluster. The cluster summary (`GET /v2/clusters/{id}`) carries only aggregate pod counts; this endpoint returns each member as a complete Pod object.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Cluster identifier"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_clusters": {
+      "tool": "list-clusters",
+      "description": "List clusters. Returns clusters owned by the authenticated user, cursor-paginated newest-first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_cost_center_resources": {
+      "tool": "list-cost-center-resources",
+      "description": "List a cost center's resources. Returns the resources attributed to one cost center, cursor-paginated. Each entry is the `{type}/{id}` pair `DELETE /v2/cost-centers/{id}/{resourceType}/{resourceId}` takes. A cost center with nothing attributed returns an empty list; one that does not exist or is not the caller's returns 404.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_cost_centers": {
+      "tool": "list-cost-centers",
+      "description": "List cost centers. Returns the caller's cost centers, cursor-paginated newest-first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "search": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Case-insensitive substring match against `value`."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_cpu_types": {
+      "tool": "list-cpu-types",
+      "description": "List CPU types. Returns available CPU flavors. Availability is included only when requested with include=AVAILABILITY, which requires `product` — stock differs by product context.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/$defs/CatalogInclude"
+            },
+            "description": "Comma-separated optional expansions; see `CatalogInclude` for the supported values."
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/CpuProduct"
+            },
+            "example": [
+              "POD",
+              "SERVERLESS"
+            ],
+            "description": "Comma-separated availability product contexts. Supported values for CPUs: POD, SERVERLESS. Required with include=AVAILABILITY, and valid only with it (400 either way). There is no default: availability differs by product."
+          },
+          "vcpuCount": {
+            "type": "integer",
+            "minimum": 2,
+            "description": "Availability vCPU count. Valid only with include=AVAILABILITY. Must be a power of two."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "CatalogInclude": {
+            "type": "string",
+            "description": "Catalog include expansion. `AVAILABILITY` is the only supported value.",
+            "enum": [
+              "AVAILABILITY"
+            ]
+          },
+          "CpuProduct": {
+            "type": "string",
+            "description": "CPU catalog product availability context. Availability is product-specific, so this is required whenever availability is requested.",
+            "enum": [
+              "POD",
+              "SERVERLESS"
+            ]
+          }
+        }
+      }
+    },
+    "list_data_centers": {
+      "tool": "list-data-centers",
+      "description": "List data centers. Returns available data center locations with region, compliance, supported network volume tiers and their prices, pod disk prices, and global networking support. Use include=GPU_AVAILABILITY or include=CPU_AVAILABILITY to add per-resource availability arrays to each data center. The regions, networkVolumeTypes, compliance, and globalNetwork query parameters filter the list before it is returned.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DataCenterInclude"
+            },
+            "example": [
+              "GPU_AVAILABILITY"
+            ],
+            "description": "Comma-separated optional expansions. Supported value: GPU_AVAILABILITY, CPU_AVAILABILITY."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DataCenterRegion"
+            },
+            "example": [
+              "EUROPE",
+              "ASIA"
+            ],
+            "description": "Comma-separated DataCenterRegion enum values. Values within this filter use OR semantics. Different filter families combine with AND."
+          },
+          "networkVolumeTypes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/VolumeType"
+            },
+            "example": [
+              "STANDARD",
+              "HIGH_PERFORMANCE"
+            ],
+            "description": "Comma-separated volume types. Supported values: STANDARD, HIGH_PERFORMANCE. Values within this filter use AND semantics; volumes=STANDARD,HIGH_PERFORMANCE requires both storage types. Different filter families combine with AND."
+          },
+          "compliance": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Compliance"
+            },
+            "example": [
+              "GDPR",
+              "SOC_2_TYPE_2"
+            ],
+            "description": "Comma-separated Compliance enum values. Values within this filter use AND semantics; compliance=GDPR,SOC_2_TYPE_2 requires both certifications. Different filter families combine with AND."
+          },
+          "globalNetwork": {
+            "type": "boolean",
+            "description": "Filter by global networking support. true returns only data centers that support global networking; false only those that do not. Different filter families combine with AND."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "Compliance": {
+            "type": "string",
+            "description": "Compliance certifications.",
+            "enum": [
+              "GDPR",
+              "ISO_IEC_27001",
+              "ISO_14001",
+              "PCI_DSS",
+              "HITRUST",
+              "SOC_1_TYPE_2",
+              "SOC_2_TYPE_2",
+              "SOC_3_TYPE_2",
+              "ITAR",
+              "FISMA_HIGH",
+              "HIPAA",
+              "RENEWABLE"
+            ]
+          },
+          "DataCenterInclude": {
+            "type": "string",
+            "description": "Data center catalog availability expansion.",
+            "enum": [
+              "GPU_AVAILABILITY",
+              "CPU_AVAILABILITY"
+            ]
+          },
+          "DataCenterRegion": {
+            "type": "string",
+            "description": "Continental region containing the data center.",
+            "examples": [
+              "EUROPE"
+            ],
+            "enum": [
+              "NORTH_AMERICA",
+              "SOUTH_AMERICA",
+              "EUROPE",
+              "ASIA",
+              "MIDDLE_EAST",
+              "AFRICA",
+              "OCEANIA",
+              "ANTARCTICA",
+              "UNKNOWN"
+            ]
+          },
+          "VolumeType": {
+            "type": "string",
+            "description": "Data center network volume storage type.",
+            "enum": [
+              "STANDARD",
+              "HIGH_PERFORMANCE"
+            ]
+          }
+        }
+      }
+    },
+    "list_delegations": {
+      "tool": "list-delegations",
+      "description": "List all ECR delegations",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        }
+      }
+    },
+    "list_endpoint_billing": {
+      "tool": "list-endpoint-billing",
+      "description": "Get public endpoint billing history. Returns Runpod public endpoint billing history for the authenticated user, split into time buckets by startTime/endTime with bucketSize or by lastN recent buckets. Each record reports the endpoint total for one bucket, and metadata echoes the resolved query window, record count, and total endpoint amount across all returned records.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_endpoint_builds": {
+      "tool": "list-endpoint-builds",
+      "description": "List serverless endpoint builds. Returns the endpoint's GitHub build history, newest first (Runpod GitHub-build integration), cursor-paginated. Any build can also be fetched by id via `GET /v2/serverless/{id}/builds/{buildId}`. Stream a build's logs via `/v2/serverless/{id}/builds/{buildId}/logs`.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_endpoint_releases": {
+      "tool": "list-endpoint-releases",
+      "description": "List serverless endpoint releases. Returns the endpoint's release history (newest first) plus a rollout summary of how many workers are running the current version. Each release is a versioned configuration snapshot with a `diff` of what changed; build-driven releases carry a `buildId` (fetch build detail via the builds sub-routes). Releases are cursor-paginated newest-first. The rollout summary always describes the endpoint's current state, independent of the page requested.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_endpoint_workers": {
+      "tool": "list-endpoint-workers",
+      "description": "List serverless endpoint workers. Lists the active workers for a serverless endpoint. **Returns.** A `200` with a `ListEndpointWorkersResponse`: a `workers` array (one entry per active worker, each carrying its `id`, `status`, and runtime details) plus a `summary` of worker counts grouped by status. Only currently active workers are included; scaled-down workers are not returned. **How `status` is determined.** Each worker's `status` is derived by reconciling the worker pod's lifecycle status with the endpoint's live job-queue view (which workers are actively serving requests). When the job-queue view is unavailable, the response degrades gracefully: the shape is unchanged, but each `status` and the summary counts fall back to pod lifecycle alone.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_external_volumes": {
+      "tool": "list-external-volumes",
+      "description": "List external volumes. Returns the external volumes registered to the authenticated account, cursor-paginated newest-first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_global_volumes": {
+      "tool": "list-global-volumes",
+      "description": "List global volumes. Returns global volumes owned by the authenticated user, cursor-paginated newest-first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_gpu_types": {
+      "tool": "list-gpu-types",
+      "description": "List GPU types. Returns available GPU types with pricing. Availability is included only when requested with include=AVAILABILITY, which requires `product` — stock differs by product context. With countryCodes, the list is narrowed to GPU types deployable in those countries, so \"this geography + this chip\" resolves in one read.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "include": {
+            "type": "array",
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/$defs/CatalogInclude"
+            },
+            "description": "Comma-separated optional expansions; see `CatalogInclude` for the supported values."
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Product"
+            },
+            "description": "Comma-separated availability product contexts. Supported values: POD, CLUSTER, SERVERLESS. Required with include=AVAILABILITY, and valid only with it (400 either way)."
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "description": "GPU count for availability and lowest-price calculations. Valid only with include=AVAILABILITY. Defaults to 1."
+          },
+          "cloud": {
+            "$ref": "#/$defs/GpuCloudFilter",
+            "description": "Cloud type for availability and lowest-price calculations. Valid only with include=AVAILABILITY. Supported values: SECURE, COMMUNITY. Default when omitted: SECURE.",
+            "type": "string"
+          },
+          "countryCodes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "Comma-separated ISO 3166-1 alpha-2 country codes, uppercase, to constrain availability to — e.g. FR or FR,DE. Values within this filter use OR semantics. Valid only with include=AVAILABILITY; a malformed entry is a 422."
+          },
+          "cudaVersions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^\\d+\\.\\d+$"
+            },
+            "description": "Comma-separated CUDA versions to scope availability and lowest-price calculations to, matched exactly. Format: major.minor, e.g. 12.8 — a bare major is rejected here because it identifies no version."
+          },
+          "minCudaVersion": {
+            "type": "string",
+            "pattern": "^\\d+(\\.\\d+)?$",
+            "description": "Lowest acceptable CUDA version to scope availability and lowest-price calculations to, compared numerically."
+          },
+          "minVcpuCountPerGpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4096,
+            "description": "Minimum host vCPUs per GPU for availability filtering, multiplied by `count` to match pod create's placement. Requires include=AVAILABILITY."
+          },
+          "minRamPerGpu": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65536,
+            "description": "Minimum host system RAM (GB) per GPU for availability filtering, multiplied by `count` to match pod create's placement. This is host RAM, not the GPU VRAM in `memory`. Requires include=AVAILABILITY."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 100,
+            "description": "Up to this many rows per page, 1-100 (default 100); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "CatalogInclude": {
+            "type": "string",
+            "description": "Catalog include expansion. `AVAILABILITY` is the only supported value.",
+            "enum": [
+              "AVAILABILITY"
+            ]
+          },
+          "GpuCloudFilter": {
+            "type": "string",
+            "description": "GPU availability cloud filter.",
+            "enum": [
+              "SECURE",
+              "COMMUNITY"
+            ]
+          },
+          "Product": {
+            "type": "string",
+            "description": "Catalog product availability context. Availability is product-specific, so this is required whenever availability is requested.",
+            "enum": [
+              "POD",
+              "CLUSTER",
+              "SERVERLESS"
+            ]
+          }
+        }
+      }
+    },
+    "list_network_volume_billing": {
+      "tool": "list-network-volume-billing",
+      "description": "Get network volume billing history. Returns network volume billing history for the authenticated user, split into time buckets by startTime/endTime with bucketSize or by lastN recent buckets. Use networkVolumeId to filter to one volume; without it, records are emitted per volume per bucket. Each record includes standard storage, high-performance storage, and total amounts, plus the storage time and volume size billed, while metadata reports the resolved query, distinct volume count, and totals across the returned records.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "networkVolumeId": {
+            "type": "string",
+            "description": "Filter to a specific network volume."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_network_volumes": {
+      "tool": "list-network-volumes",
+      "description": "List network volumes. Returns network volumes owned by the authenticated user, cursor-paginated newest-first.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_pod_billing": {
+      "tool": "list-pod-billing",
+      "description": "Get pod billing history. Returns pod-only billing detail for the authenticated user, split into time buckets by startTime/endTime with bucketSize or by lastN recent buckets. Use podId to narrow the response to one GPU or CPU pod; without it, records are emitted per pod per bucket; gpuTypeId narrows it to one GPU type. Each record includes podId, GPU, CPU, disk, and total amounts, plus the time and disk size billed, while metadata echoes the resolved query and totals across the pod records. Use listBilling when you need aggregate spend across every billable resource family.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "podId": {
+            "type": "string",
+            "description": "Filter to a specific pod (GPU or CPU)."
+          },
+          "gpuTypeId": {
+            "type": "string",
+            "description": "Filter to spend on one GPU type, as returned by GET /v2/catalog/gpus. CPU pods and CPU serverless workers have no GPU type, so their spend is left out when this is set."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_pods": {
+      "tool": "list-pods",
+      "description": "List pods. Returns pods owned by the authenticated user. Cluster member pods are excluded by default; set `includeClusterPods=true` to include them (each carries a non-null `cluster` membership block). Results are cursor-paginated newest-first. The cluster-member exclusion is applied before the page is cut.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "includeClusterPods": {
+            "type": "boolean",
+            "default": false,
+            "description": "Include cluster member pods in the result. Defaults to false."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_public_templates": {
+      "tool": "list-public-templates",
+      "description": "List public templates. Returns the public template catalog. `source` selects which slice: `official` (the default) is Runpod-curated templates, `verified` is community templates Runpod has verified, and `community` is everything else other users have shared publicly. Both pod and serverless templates appear — use each entry's `serverless` flag to tell them apart. `registry` is always null for templates you don't own. Your own templates (public or private) are managed under `/v2/templates`; fetch any individual template — catalog or owned — via `/v2/templates/{id}`. A versioned template line appears as its current tags: each is a deployable template of its own. Without `search`, templates are ordered most deployed first: by the number of unique users who deployed them.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "official",
+              "verified",
+              "community"
+            ],
+            "default": "official",
+            "description": "Which slice of the catalog to return: `official` for Runpod-curated templates (default), `verified` for Runpod-verified community templates, or `community` for all other publicly shared templates."
+          },
+          "search": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Search text, matched case-insensitively. Every word must match."
+          },
+          "type": {
+            "$ref": "#/$defs/CatalogTemplateType",
+            "description": "Only return standalone (`SINGLE`) or versioned (`VERSIONED`) templates. Omit for both.",
+            "type": "string"
+          },
+          "product": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/HubProduct"
+            },
+            "description": "Only return items that deploy to one of these products. Comma-separated."
+          },
+          "minReliability": {
+            "type": "number",
+            "format": "double",
+            "minimum": 0,
+            "maximum": 1,
+            "description": "Only return items whose `health.reliability` is at least this value. Unscored items are excluded when this is set."
+          },
+          "category": {
+            "$ref": "#/$defs/TemplateCategory",
+            "description": "Only return templates in this category.",
+            "type": "string"
+          },
+          "orderBy": {
+            "$ref": "#/$defs/CatalogOrderBy",
+            "description": "Defaults to `RELEVANCE` when `search` is set and `POPULAR` otherwise. `RELEVANCE` without `search` is rejected.",
+            "type": "string"
+          },
+          "orderDirection": {
+            "$ref": "#/$defs/CatalogOrderDirection",
+            "description": "Sort direction. Defaults to `ASC` for `orderBy=NAME` and `DESC` otherwise.",
+            "type": "string"
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "$defs": {
+          "CatalogOrderBy": {
+            "type": "string",
+            "description": "`RELEVANCE` orders by search match and is only valid with `search`.",
+            "enum": [
+              "RELEVANCE",
+              "POPULAR",
+              "UPDATED",
+              "HEALTH",
+              "NAME"
+            ]
+          },
+          "CatalogOrderDirection": {
+            "type": "string",
+            "description": "Sort direction.",
+            "enum": [
+              "ASC",
+              "DESC"
+            ]
+          },
+          "CatalogTemplateType": {
+            "type": "string",
+            "description": "`SINGLE` is a standalone template. `VERSIONED` is a tag of a versioned template line; the list shows each line's current tags.",
+            "enum": [
+              "SINGLE",
+              "VERSIONED"
+            ]
+          },
+          "HubProduct": {
+            "type": "string",
+            "description": "Where a catalog item deploys.",
+            "enum": [
+              "POD",
+              "SERVERLESS"
+            ]
+          },
+          "TemplateCategory": {
+            "type": "string",
+            "description": "Controls how the template is grouped and filtered in the Runpod console. It does not affect hardware selection, scheduling, or billing. `CPU` — CPU-only workloads. `NVIDIA` — NVIDIA GPU workloads. `AMD` — AMD GPU workloads",
+            "enum": [
+              "CPU",
+              "NVIDIA",
+              "AMD"
+            ]
+          }
+        }
+      }
+    },
+    "list_queued_pods": {
+      "tool": "list-queued-pods",
+      "description": "List queued pods. Returns the caller's queued pods, cursor-paginated newest-first. Every queued pod is listed whatever its `status`, so the outcome of a queued create can be read after the fact.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "list_registries": {
+      "tool": "list-registries",
+      "description": "List container registries. Returns all container registry credentials owned by the authenticated user.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        }
+      }
+    },
+    "list_secrets": {
+      "tool": "list-secrets",
+      "description": "List secrets. Returns the account's secrets — encrypted strings referenced from pod, serverless, and template environment variables with the `{{ RUNPOD_SECRET_<name> }}` placeholder syntax, substituted with the secret's value when the pod or worker boots. Secret values are write-only and are never returned.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "When provided, returns only the secret with this name (case-insensitive)."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        }
+      }
+    },
+    "list_serverless_billing": {
+      "tool": "list-serverless-billing",
+      "description": "Get Serverless billing history, split into time buckets: one record per endpoint per bucket. Pass lastN: 1 (or a bucketSize spanning the whole window) for one record per endpoint, and serverlessId for one endpoint. Distinct from Pod billing, which covers standalone Pods.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "startTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the billing period (RFC 3339). Defaults to 30 days ago."
+          },
+          "endTime": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the billing period (RFC 3339), exclusive. Defaults to now. Snapped up to the end of the bucketSize bucket it lands in (unless already on a boundary) so the window aligns with the returned records."
+          },
+          "bucketSize": {
+            "$ref": "#/$defs/BillingBucketSize",
+            "description": "Length of each billing time bucket. Defaults to day.",
+            "type": "string"
+          },
+          "lastN": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Return the last N buckets of bucketSize, ending with the current (in-progress) bucket — e.g. lastN=100 with bucketSize=day is \"last 100 days\"."
+          },
+          "serverlessId": {
+            "type": "string",
+            "description": "Filter to a specific serverless endpoint."
+          },
+          "gpuTypeId": {
+            "type": "string",
+            "description": "Filter to spend on one GPU type, as returned by GET /v2/catalog/gpus. CPU pods and CPU serverless workers have no GPU type, so their spend is left out when this is set."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          }
+        },
+        "$defs": {
+          "BillingBucketSize": {
+            "type": "string",
+            "enum": [
+              "hour",
+              "day",
+              "week",
+              "month",
+              "year"
+            ],
+            "default": "day",
+            "description": "Length of each billing time bucket.",
+            "examples": [
+              "day"
+            ]
+          }
+        }
+      }
+    },
+    "list_tag_resources": {
+      "tool": "list-tag-resources",
+      "description": "List a tag's resources. Returns the resources a tag is attached to, newest attachment first, cursor-paginated. Each entry is the `{type}/{id}` pair `/v2/tags/{id}/resources/{resourceType}/{resourceId}` takes. A tag attached to nothing returns an empty list; one that does not exist, is deleted, is not the caller's, or is reserved returns 404.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          },
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "list_tags": {
+      "tool": "list-tags",
+      "description": "List tags. Returns the caller's tags, newest first, cursor-paginated. Tags under the reserved `runpod:` prefix, such as cost centers, are never listed.",
+      "class": "read",
+      "idempotency": "natural",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "pagination.nextCursor from the previous page; omit for the first page."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Up to this many rows per page, 1-100 (default 20); a page can hold fewer."
+          }
+        }
+      }
+    },
+    "pod_action": {
+      "tool": "pod-action",
+      "description": "Trigger a pod state transition. Triggers a state transition on a pod. Send a JSON body with a single `action` field, e.g. `{ \"action\": \"stop\" }`. Valid actions: - `start` — boot a stopped pod (`EXITED` or `ERROR`) back toward `RUNNING`. - `stop` — stop a running or provisioning pod, releasing GPU/CPU compute while keeping its disk. The pod moves to `EXITED`. - `restart` — restart a `RUNNING` pod's container in place. - `terminate` — permanently delete the pod and release its resources (equivalent to `deletePod`). Which actions are valid depends on the pod's current status, and the currently permitted set is published in the pod's `actions` field: `RUNNING` allows `stop`/`restart`/`terminate`; `EXITED` and `ERROR` allow `start`/`terminate`; `PROVISIONING` and `STARTING` allow `stop`/`terminate`. `start`, `stop`, and `restart` return `200` with the updated pod. `terminate` returns `204` with no body. Requesting an action that is not valid for the pod's current status returns `409`.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "$ref": "#/$defs/PodActionRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "PodAction": {
+            "type": "string",
+            "description": "State transition to trigger on a pod.",
+            "enum": [
+              "start",
+              "stop",
+              "restart",
+              "terminate"
+            ]
+          },
+          "PodActionRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "action"
+            ],
+            "if": {
+              "required": [
+                "stopAt"
+              ]
+            },
+            "then": {
+              "properties": {
+                "action": {
+                  "const": "start"
+                }
+              }
+            },
+            "properties": {
+              "action": {
+                "$ref": "#/$defs/PodAction"
+              },
+              "stopAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When to stop the started pod automatically, in the future. Valid only with `\"action\": \"start\"`; a `start` without it starts the pod with no automatic stop."
+              }
+            }
+          }
+        }
+      }
+    },
+    "revoke_delegation": {
+      "tool": "revoke-delegation",
+      "description": "Revoke an ECR delegation",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      }
+    },
+    "update_cluster": {
+      "tool": "update-cluster",
+      "description": "Rename a cluster. Renames a cluster. This endpoint only changes the cluster name — compute shape, type, and container configuration are fixed at creation and cannot be updated.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Cluster identifier"
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateClusterRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateClusterRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Request body for updating a cluster. Only the cluster name can be changed — this endpoint is a rename. Compute shape, type, and container configuration are fixed at creation.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "examples": [
+                  "renamed-cluster"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_cost_center": {
+      "tool": "update-cost-center",
+      "description": "Rename a cost center. Renames a cost center. Resources attributed to it are unaffected and follow the new name — the attribution is by identifier, not by name.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Cost center identifier."
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateCostCenterRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateCostCenterRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "value"
+            ],
+            "properties": {
+              "value": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 50,
+                "pattern": "^\\s*\\S",
+                "description": "Leading and trailing whitespace is trimmed.",
+                "examples": [
+                  "team-ml-eu"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_endpoint": {
+      "tool": "update-endpoint",
+      "description": "Partially update a serverless endpoint (PATCH): only fields present in the body change, omitted ones are untouched, with the exceptions below. DESTRUCTIVE GOTCHA: an env you send replaces the endpoint's env instead of merging, so a partial map drops the rest — read the endpoint first with get-endpoint and send the full env map. get-endpoint shows secret-looking values as [redacted]: never send that placeholder back, it would overwrite the secret with the literal string. Supply the real value or a {{ RUNPOD_SECRET_<name> }} reference, and ask the user when you have neither. DESTRUCTIVE GOTCHA: gpu.pools and gpu.excludedTypes are a single selection, so sending pools without excludedTypes clears any exclusions pinned elsewhere (the console or set-endpoint-gpus) — read the endpoint first with get-endpoint and resend excludedTypes if you still want them. An exclusion naming a type outside pools returns 400. A CUDA-only or count-only change does not need pools at all, so omit it unless you mean to replace the selection. Mutable fields: name, gpu, cpu, workers (min/max/idleTimeout), scaling (type plus queueDelay or requestCount), dataCenterIds, networkVolumes, timeout, flashboot, and the container settings (image, args, disk, ports, env, registry). cpu completely replaces a CPU endpoint's flavor selection. Compute family is immutable: gpu on a CPU endpoint, cpu on a GPU one, or both, returns 400. Effect timing differs by field — workers/scaling/timeout reach the autoscaler promptly, while container changes (image, env) cut a new release that rolls out as workers cycle, so in-flight workers keep the previous version. Track rollout with list-endpoint-releases. Call describe-tool for the full argument schema before the first use.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Serverless endpoint identifier"
+          },
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      }
+    },
+    "update_external_volume": {
+      "tool": "update-external-volume",
+      "description": "Update an external volume. Updates mutable fields on an external volume. Only provided fields are changed. The connection is fixed at registration.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "External volume identifier"
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateExternalVolumeRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateExternalVolumeRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Only the provided fields are updated. At least one field must be present; an empty body is rejected. The connection is fixed at registration: register the storage again to change it.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "pattern": "[^\\t-\\r    -     　]",
+                "description": "New human-readable name, 1–191 characters with at least one non-whitespace character. Leading and trailing whitespace is trimmed.",
+                "examples": [
+                  "renamed-volume"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_external_volume_authentication": {
+      "tool": "update-external-volume-authentication",
+      "description": "Replace an external volume's authentication. Replaces the volume's whole `authentication`, including its `type`. The new authentication is checked against the storage first; on failure the stored authentication is unchanged and the request fails with `400`. Pods and serverless workers started afterwards use the new authentication; running ones keep the old one until they restart. Call describe-tool for the full argument schema before the first use.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "External volume identifier"
+          },
+          "body": {
+            "type": "object",
+            "description": "The volume's new authentication, under the volume's `protocol` — a discriminated union on `protocol`."
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      }
+    },
+    "update_global_volume": {
+      "tool": "update-global-volume",
+      "description": "Update a global volume. Updates mutable fields on a global volume. Only provided fields are changed.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Global volume identifier"
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateGlobalVolumeRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateGlobalVolumeRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Only the provided fields are updated. At least one field must be present; an empty body is rejected.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "pattern": "[^\\t-\\r    -     　]",
+                "description": "New human-readable name, 1–191 characters with at least one non-whitespace character. Leading and trailing whitespace is trimmed.",
+                "examples": [
+                  "renamed-volume"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_network_volume": {
+      "tool": "update-network-volume",
+      "description": "Update a network volume. Updates mutable fields on a network volume. Only provided fields are changed. Note: `size` may only increase; attempts to reduce size will be rejected.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Network volume identifier"
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateNetworkVolumeRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateNetworkVolumeRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "Only the provided fields are updated. At least one field must be present; an empty body is rejected.",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "description": "New human-readable name",
+                "examples": [
+                  "renamed-volume"
+                ]
+              },
+              "size": {
+                "type": "integer",
+                "minimum": 10,
+                "maximum": 4096,
+                "description": "New size in GB. Must be greater than or equal to the current size — network volume storage cannot be reduced.",
+                "examples": [
+                  100
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_pod": {
+      "tool": "update-pod",
+      "description": "Update a pod. Partially updates a pod's configuration. This is a PATCH: only the fields present in the body are changed, and omitted fields are left untouched. Use empty values only when you explicitly mean to clear a field (for example, set `registry` to `null` or set `ports` to `[]`). See `UpdatePodRequest` for the full body. Mutable fields: `name`, `image`, `args`, `disk`, `ports`, `env`, `registry`, `mounts`, `locked`, and `globalNetworking`. Some changes apply immediately while others (e.g. `globalNetworking`) take effect on the pod's next start/restart, as noted on the individual fields. Volumes can be mounted, moved, or unmounted after creation through `mounts`, one entry per volume; see `UpdatePodMounts` for the rules — any `mounts` change restarts the pod's container immediately and wipes its ephemeral container disk (`disk`), with no confirmation step and no way to recover what was on it. Pods that belong to a Cluster cannot be updated here — manage them through `/v2/clusters/{id}`. Returns `200` with the full updated pod. Call describe-tool for the full argument schema before the first use.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pod identifier"
+          },
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      }
+    },
+    "update_registry": {
+      "tool": "update-registry",
+      "description": "Update a container registry credential. Replaces the username and password stored in a container registry credential. The ID and `name` stay the same, so every pod, template, and Serverless endpoint that references the credential keeps referencing it and needs no change. Send both `username` and `password`, even when only one of them changed. They are stored together and are write-only, so there is no stored value to keep for an omitted field. The new credentials apply to image pulls that start after the update. Running pods and workers keep the image they already pulled.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateRegistryRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "UpdateRegistryRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "username",
+              "password"
+            ],
+            "properties": {
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 16384,
+                "description": "New registry password (write-only, not returned in responses)"
+              },
+              "username": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 191,
+                "description": "Registry username to store with the new password (write-only, not returned in responses)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_secret": {
+      "tool": "update-secret",
+      "description": "Update a secret. Rotates a secret's value and/or updates its description. Only the provided fields are changed and at least one field is required; the `name` is immutable. Pods and workers receive the new value at their next boot — running instances keep the value they were started with. When both fields are sent, the value is applied first, then the description. The two updates are not atomic: if the description update fails after the value was rotated, the response is an error but the new value has already taken effect. Send the fields in separate requests when that partial outcome matters. Call describe-tool for the full argument schema before the first use.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Secret identifier"
+          },
+          "body": {
+            "type": "object",
+            "description": "Only the provided fields are updated; at least one field is required."
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      }
+    },
+    "update_ssh_keys": {
+      "tool": "update-ssh-keys",
+      "description": "Replace registered SSH public keys. Replaces the account's full set of registered SSH public keys. Existing keys not present in the request are removed; send `[]` to remove all keys. Keys take effect for pods created afterwards with `startSsh` — running pods are not updated.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "body": {
+            "$ref": "#/$defs/UpdateSshKeysRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "body"
+        ],
+        "$defs": {
+          "UpdateSshKeysRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "keys"
+            ],
+            "properties": {
+              "keys": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^(ssh|ecdsa|sk)-[^\\s]+ [^\\s]+([ \\t][^\\n\\r]*)?$"
+                },
+                "description": "The full set of SSH public keys to register — this is a complete replacement, not a merge. Each entry is an authorized_keys-style line: `<type> <base64-key> [comment]`, e.g. from `~/.ssh/id_ed25519.pub`. Send `[]` to remove all keys.",
+                "examples": [
+                  [
+                    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILXGDN/SclOozk1xsDztpmhGiKkkrfQB9SKoO8dSIQQZ me@example.com"
+                  ]
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_tag": {
+      "tool": "update-tag",
+      "description": "Update a tag. Changes a tag's key, value, or both. The tag keeps its ID and stays attached to the same resources. Returns 404 when the tag does not exist or is not the caller's.",
+      "class": "write",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Tag identifier."
+          },
+          "body": {
+            "$ref": "#/$defs/UpdateTagRequest",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ],
+        "$defs": {
+          "TagKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 191,
+            "pattern": "[^\\t-\\r    -     　﻿]",
+            "not": {
+              "pattern": "^[\\t-\\r    -     　﻿]*[Rr][Uu][Nn][Pp][Oo][Dd]:"
+            },
+            "description": "Tag key, 1–191 characters as sent, with at least one that is not whitespace. Leading and trailing whitespace is ignored. Keys under the reserved `runpod:` prefix, in any letter case, are rejected.",
+            "examples": [
+              "env"
+            ]
+          },
+          "TagValue": {
+            "type": "string",
+            "maxLength": 191,
+            "description": "Tag value, at most 191 characters. May be empty. Stored exactly as sent, whitespace included.",
+            "examples": [
+              "dev"
+            ]
+          },
+          "UpdateTagRequest": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "description": "The fields to change; omitted fields are unchanged. Resources the tag is attached to stay attached.",
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/TagKey"
+              },
+              "value": {
+                "$ref": "#/$defs/TagValue"
+              }
+            }
+          }
+        }
+      }
+    },
+    "update_template": {
+      "tool": "update-template",
+      "description": "Update a template. Partially updates a template. This is a PATCH: only the fields present in the body are changed; omitted fields are left untouched. See `UpdateTemplateRequest` for the full body. Mutable fields: `name`, `image`, `args`, `disk`, `ports`, `env`, `registry`, `mounts`, `serverless`, `public`, and `category`. Only the template's owner can update it (authenticated via the request's API key); public catalog templates are readable via GET but return `404` here. Returns `200` with the full updated template. Pods and endpoints already created from this template are not changed retroactively — the template is a snapshot applied at creation time. Call describe-tool for the full argument schema before the first use.",
+      "class": "destructive",
+      "idempotency": "none",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "body"
+        ]
+      }
+    }
+  }
+}

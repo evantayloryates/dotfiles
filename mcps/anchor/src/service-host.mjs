@@ -53,7 +53,9 @@ if (existsSync(join(dir, 'gateway.json'))) {
 // Release check: report what the service implements, then exit without
 // serving. For a gateway, a tool's definition stands in for its source.
 if (process.argv[3] === '--inspect') {
-  process.stdout.write(JSON.stringify({ handlers: sources }))
+  // Exit only once it is written: a pipe takes 64 KB at a time, and a server
+  // with many tools reports more than that.
+  await new Promise((done) => process.stdout.write(JSON.stringify({ handlers: sources }), done))
   process.exit(0)
 }
 const inflight = new Map()
